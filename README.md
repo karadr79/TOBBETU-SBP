@@ -63,6 +63,9 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.4.4** (alt çubuk)
+- Telefonda alt çubukta Kontroller yerine Kılavuz; Kontroller Diğer paneline taşındı (Pano, Hastalar, Yeni hasta, Kılavuz, Diğer).
+
 **1.4.3** (gezinme)
 - Bilgisayar ve tablette sol menü, üstteki "Menüyü daralt" düğmesiyle yalnız simgelerden oluşan dar bir sütuna iner; tercih cihazda hatırlanır. Tablette ilk açılışta dar gelir; dar menüde simgenin üzerine gelince bölüm adı görünür.
 - Telefonda alt gezinme çubuğu: Pano, Hastalar, ortada yükseltilmiş "Yeni hasta" düğmesi, Kontroller ve Diğer. Diğer paneli Kılavuz, Analiz, Doğrulama ve Ayarlar'ı açar. Çalışma kipinde çubuk Doğrulama, Kılavuz ve Diğer'e iner.

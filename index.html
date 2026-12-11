@@ -699,9 +699,8 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
   <a href="#/pano" class="tb-n"><i data-i="home"></i><span>Pano</span></a>
   <a href="#/hastalar" class="tb-n"><i data-i="users"></i><span>Hastalar</span></a>
   <a href="#/yeni" class="tb-n tb-new" aria-label="Yeni hasta kaydı"><span class="tb-plus"><i data-i="plus"></i></span><span>Yeni hasta</span></a>
-  <a href="#/takvim" class="tb-n"><i data-i="calendar"></i><span>Kontroller</span></a>
+  <a href="#/kilavuz"><i data-i="book"></i><span>Kılavuz</span></a>
   <a href="#/dogrulama" class="tb-k"><i data-i="shield"></i><span>Doğrulama</span></a>
-  <a href="#/kilavuz" class="tb-k"><i data-i="book"></i><span>Kılavuz</span></a>
   <button type="button" class="tb-more" id="tbMore" aria-haspopup="dialog" aria-expanded="false" aria-controls="moreSheet"><i data-i="grid"></i><span>Diğer</span></button>
 </nav>
 <div class="more-sheet" id="moreSheet" hidden>
@@ -709,7 +708,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
   <div class="ms-panel" role="dialog" aria-label="Diğer bölümler">
     <div class="ms-grab" aria-hidden="true"></div>
     <div class="ms-grid">
-      <a href="#/kilavuz"><i data-i="book"></i><span>Kılavuz</span></a>
+      <a href="#/takvim" class="ms-n"><i data-i="calendar"></i><span>Kontroller</span></a>
       <a href="#/analiz" class="ms-n"><i data-i="chart"></i><span>Analiz</span></a>
       <a href="#/dogrulama"><i data-i="shield"></i><span>Doğrulama</span></a>
       <a href="#/ayarlar"><i data-i="gear"></i><span>Ayarlar</span></a>
@@ -719,7 +718,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.3';</script>
+<script>window.APP_VERSION='1.4.4';</script>
 <script>
 /** @license
  *
@@ -2231,7 +2230,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
     if (APP.guard) { let red = null; try { red = await APP.guard(parts); } catch (e) { } if (red && red !== parts[0]) { location.hash = '#/' + red; return; } }
     $$('.nav a, .tabbar a, .ms-grid a').forEach(a => { const on = a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    try { const mb = $('#tbMore'); if (mb) { const direct = document.body.classList.contains('kip') ? ['dogrulama', 'kilavuz'] : ['pano', 'hastalar', 'hasta', 'yeni', 'takvim']; mb.classList.toggle('on', !direct.includes(parts[0])); } if (APP.moreClose) APP.moreClose(false); } catch (e) { }
+    try { const mb = $('#tbMore'); if (mb) { const direct = document.body.classList.contains('kip') ? ['dogrulama', 'kilavuz'] : ['pano', 'hastalar', 'hasta', 'yeni', 'kilavuz']; mb.classList.toggle('on', !direct.includes(parts[0])); } if (APP.moreClose) APP.moreClose(false); } catch (e) { }
     document.body.dataset.r = routes[parts[0]] ? parts[0] : 'pano';
     const fn = routes[parts[0]] || routes.pano;
     try { await fn(parts.slice(1), q); try { APP.favUse(); if (document.body.dataset.r === 'pano') APP.favCard($('#favCard')); } catch (e2) { console.warn(e2); } } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }

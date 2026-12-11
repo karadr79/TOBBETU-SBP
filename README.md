@@ -1,0 +1,62 @@
+# TOBB ETÜ Sigara Bırakma Polikliniği — Kayıt, Karar Destek ve Araştırma Uygulaması
+
+**TOBB ETÜ Tıp Fakültesi · Göğüs Hastalıkları Anabilim Dalı · Sigara Bırakma Polikliniği**
+Sorumlu hekim: Doç. Dr. Bilge YILMAZ KARA
+
+Uygulama sigara bırakma polikliniğinde hasta kaydı, ilk değerlendirme, kişiye özel farmakoterapi önerisi, izlem, ilaç verilişi ve akademik analiz için hazırlanmıştır. Klinik içerik şu kaynaklara dayanır: T.C. Sağlık Bakanlığı *Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı* (2026), kurumun ilaç karşılaştırma tablosu (kontrendikasyon, etkileşim, uyarılar), SBP kurallar ve kısıtlamalar belgesi (02.11.2026), SBP form şablonları ve TİTCK kısa ürün bilgileri. Uygulama **karar destek aracıdır; nihai karar hekime aittir.**
+
+- **Çevrimdışı çalışır.** İlk açılıştan sonra internet bağlantısı gerekmez.
+- **Kurulabilir (PWA).** Bilgisayara, tablete ve telefona uygulama olarak eklenebilir.
+- **Veriler cihazda kalır.** Sunucu yoktur; kayıtlar tarayıcının yerel veritabanında (IndexedDB) saklanır.
+
+## Modüller
+
+| Modül | İçerik |
+|---|---|
+| Pano | Bugünkü, geciken ve 7 gün içindeki kontroller; aylık başvuru; 1/3/6/12. ay CO doğrulamalı bırakma oranı; 12. ay başarısının eylem planı hedefiyle (%42) karşılaştırılması |
+| İlk değerlendirme | Tütün öyküsü ve paket-yıl; önceki girişimler (yarar gören, yetersiz yanıt, tolere edilemeyen ilaç); bırakma isteği, önem ve güven cetvelleri; değişim evresi; Fagerström testi, HSI; E/H/B güvenlik soruları; klinik durumlar; 38 ilaçlık etkileşim kataloğu; muayene, BKİ, CO, eGFR (CKD-EPI 2021), spirometri |
+| Karar desteği | İlaç bazında uygunluk (kontrendike, önerilmez, veri yetersiz, dikkat, kullanılabilir) ve gerekçesi; etkileşim matrisi; sigarayı bırakmanın CYP1A2 üzerinden ilaç düzeylerine etkisi; sıralı rejim önerisi (vareniklin, kombine NRT, sitizin, bant, bupropion, kısa etkili NRT, kombinasyonlar); evreye göre davranışsal yaklaşım (5A, 5R, motivasyonel görüşme); hastaya özgü doz şeması |
+| Plan | Hekim seçimi, motor önerisiyle uyum (araştırma değişkeni), doz, gerekçe taslağı, bırakma tarihi, izlem takvimi (1., 2., 4. hafta; 3., 6., 12. ay), onam |
+| İzlem | Russell standardına uygun kayıt (bırakmadan beri içim, son 7 gün, CO), yoksunluk belirtileri ve yönetim önerileri, yan etkiler ve ciddi yan etki uyarısı |
+| İlaç verilişi | HSYS kurallarının denetimi ve en erken veriliş tarihi: yılda 1 çeşit tablet ilaç + 12 kutu bant; 3 kutu Dupons, 2 kutu Qsmok, 1 kutu Nikitabs; kutular arası 20 gün; bantta kutu × 5 gün; ilaç değişikliğinde 20.–25. gün penceresi |
+| HSYS aktarımı | HSYS ilk muayene ve kontrol formu sırasıyla alanlar; tek tıkla kopyalama; HSYS işlem durumu; HSYS giriş özeti PDF |
+| Analiz | Akış şeması, Tablo 1 (Kruskal–Wallis, Fisher, ki-kare), sonlanımlar (7 gün PPA ve sürekli abstinans; beyan ve CO doğrulamalı; İTT ve yalnız izlenenler; Wilson %95 GA), tedaviye göre karşılaştırma, Kaplan–Meier + log-rank, yan etkiler, yöntem metni taslağı |
+| Kılavuz | İlaç uygunluk matrisi, etkileşimler, doz şemaları, 5A/5R/motivasyonel görüşme, yoksunluk yönetimi, HSYS kuralları, kaynaklar, kısaltmalar |
+
+### Çıktılar
+
+- **PDF:** hasta dosyası, karar destek raporu, hasta bilgilendirme ve bırakma planı (sade dil), HSYS giriş özeti, analiz raporu (tablolar ve Kaplan–Meier şekli)
+- **Excel (.xlsx):** kimlikli hasta listesi, takma adlı araştırma veri seti (161 değişken), değişken sözlüğü, Tablo 1, sonlanımlar, Kaplan–Meier tablosu, izlemler, ilaç verilişleri, yan etkiler, yöntem
+- **CSV:** SPSS, R ve Stata için UTF-8 veri seti
+
+## HSYS entegrasyonu hakkında
+
+HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadığından uygulama HSYS'ye otomatik veri gönderemez. Bunun yerine HSYS ekran sırasına göre kopyalama sayfası, HSYS kurallarını önceden denetleyen ilaç verilişi ekranı ve HSYS'den alınan Excel/CSV hasta listesinin içe aktarılması sağlanmıştır. Resmî bir web servisi açılırsa veri yapısı bu entegrasyona hazırdır; başvuru kurumun bilgi işlem birimi üzerinden Bakanlık Yazılım Destek'e yapılabilir.
+
+## GitHub Pages ile yayımlama
+
+1. GitHub'da yeni bir depo açın (örn. `TOBBETU-SBP`).
+2. Bu klasördeki tüm dosyaları depoya yükleyin (**Add file › Upload files**).
+3. **Settings › Pages:** *Deploy from a branch*, *main / (root)*.
+4. Uygulama birkaç dakika içinde `https://<kullanici>.github.io/TOBBETU-SBP/` adresinde yayında olur.
+
+Çevrimdışı çalışma ve kurulum HTTPS üzerinden açıldığında etkinleşir. Güncelleme yayımlarken `sw.js` içindeki `VERSION` değerini artırın.
+
+| Cihaz | Kurulum |
+|---|---|
+| Bilgisayar (Chrome / Edge) | Adres çubuğundaki yükle simgesi ya da uygulamadaki **Uygulamayı yükle** |
+| Android (Chrome) | Menü › **Uygulamayı yükle** |
+| iPhone / iPad (Safari) | Paylaş › **Ana Ekrana Ekle** |
+
+## Veri güvenliği (KVKK)
+
+- Hasta verileri yalnız kullanılan cihazın tarayıcısında tutulur; uygulama ağ üzerinden veri göndermez.
+- **Ayarlar › Tam yedek al** ile düzenli JSON yedeği alın. Yedek şifrelenmemiştir; kurumun güvenli alanında saklayın.
+- İsteğe bağlı PIN kilidi açılışta ve 10 dakika işlem yapılmadığında uygulamayı kilitler (veriyi şifrelemez).
+- Araştırma veri seti takma ad (çalışma kodu) kullanır; "yalnız araştırma onamı olanlar" süzgeci vardır. Etik kurul onayı ayrıca gereklidir.
+
+## Örnek veri
+
+**Ayarlar › Örnek veri yükle** 48 kurgusal hasta oluşturur (analiz ve raporları denemek için). **Örnek verileri sil** ile tek seferde kaldırılır.
+
+> Tek dosyalık paket: CSS ve JavaScript `index.html` içine gömülüdür. Üçüncü taraf bileşenler: jsPDF ve jsPDF-AutoTable (MIT), Open Sans (SIL OFL 1.1), Lucide simgeleri (ISC), Healthicons (CC0).

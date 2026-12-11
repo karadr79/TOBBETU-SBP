@@ -63,6 +63,12 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.5.1** (hastaya verilen belgeler)
+- Hastaya verilen belgelerden (hasta bilgilendirme, takip çizelgesi, ilaç karşılaştırma kartı) hekime yönelik içerik çıkarıldı: değişim evresi, görüşme tekniği, motor gerekçesi, HSYS ilaç verme kuralları, klinik doz notları (eGFR, KÜB, idame), kısaltmalar.
+- Hasta bilgilendirmede hekimin plan metni yerine tarihli, sade doz tablosu; değişim evresine göre sade dille "Sıradaki adımınız" bölümü. Onaylanmamış planda taslak filigranı.
+- TOBB ETÜ kurum logosu: üst başlıkta, kenar menüde, PIN kilit ekranında ve tüm PDF başlıklarında (Ayarlar'dan farklı logo yüklenebilir). Uygulama simgesi değişmedi.
+- Hekim belgeleri (hasta dosyası, karar destek raporu, HSYS özeti) her sayfada "HEKİM İÇİNDİR · HASTAYA VERİLMEZ" ibaresi taşır; düğmelerde "(hekim)" etiketi.
+
 **1.5.0** (veri tamlığı, onay kilidi, muayene notu)
 - Zorunlu alan tamlığı: her hasta için "Veri %N" göstergesi (başlıkta ve Hastalar listesinde), eksik alan listesi ve "Git" ile ilgili alana gitme; formlarda zorunlu alan yıldızı ve bölüm başına eksik sayısı; listede "Eksik verisi olanlar" süzgeci. Ölçüt: El Kitabı ilk değerlendirme veri seti ve Russell standardı (4. hafta, 6. ve 12. ayda soluk CO); yalnız tarihi bir haftadan fazla geçmiş izlem noktaları sayılır.
 - Onaydan sonra kilit: onaylanan tedavi planı düzenlemeye kapanır; değişiklik için gerekçe yazılarak kilit açılır, düzeltme kaydı tutulur ve plan yeniden onay ister. Onaylanmamış planlı PDF'lerde (hasta dosyası, karar özeti, takip çizelgesi) "TASLAK" filigranı ve uyarı.

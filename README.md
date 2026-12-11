@@ -63,6 +63,8 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.1.2** — Kombine tedavi kartlarında aynı gerekçenin iki kez görünmesi düzeltildi.
+
 **1.1.1**
 - Bupropion, nöroleptik/antipsikotik kullanımında kontrendike (El Kitabı 01.12.2026).
 - Yakın ağır kardiyak olay (yakın MI/AKS, unstabil anjina) ve ciddi aritmide NRT "önerilmez" (El Kitabı); yalnız kardiyoloji onayıyla hekim kararı.

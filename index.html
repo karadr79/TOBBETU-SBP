@@ -544,7 +544,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.1.1';</script>
+<script>window.APP_VERSION='1.1.2';</script>
 <script>
 /** @license
  *
@@ -2223,7 +2223,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div class="score" title="Uygunluk puanı ${r.score}"><span style="width:${Math.max(3, Math.min(100, r.score))}%"></span></div>
         ${r.why.length ? `<ul class="plus">${r.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         ${r.minus.length ? `<ul class="minus">${r.minus.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-        ${r.sts.flatMap(s => s.reasons.filter(x => x.lv !== 'izlem' || r.sts.length === 1).slice(0, 6).map(x => `<div class="sm"><span class="cell ${KB.LV[x.lv].c}" style="min-width:0">${esc(KB.LV[x.lv].l)}</span> <b>${esc(x.ad)}</b> — ${esc(x.t)}</div>`)).join('')}
+        ${r.sts.flatMap(s => s.reasons.filter(x => x.lv !== 'izlem' || r.sts.length === 1)).filter((x, j, a) => a.findIndex(y => y.lv === x.lv && y.ad === x.ad && y.t === x.t) === j).slice(0, 8).map(x => `<div class="sm"><span class="cell ${KB.LV[x.lv].c}" style="min-width:0">${esc(KB.LV[x.lv].l)}</span> <b>${esc(x.ad)}</b> — ${esc(x.t)}</div>`).join('')}
         ${!r.excluded ? `<details class="more"><summary>Doz şeması</summary>${doseD.map(d => `<div class="sm" style="margin-top:4px"><b>${esc(KB.DRUGS[d].ad)}</b></div><ul class="dose">${KB.DOSE[d](ctx).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
         <div class="ev">${esc(r.R.kanit)}</div>
         ${!r.excluded ? `<button class="btn sm ${n === 0 ? 'primary' : 'ghost'}" data-pick="${r.R.id}"><i data-i="check"></i> Bu tedaviyi plana aktar</button>` : ''}</div>`;

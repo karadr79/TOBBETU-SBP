@@ -63,6 +63,8 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.1.4** — El Kitabı uyumu (s.55): gebelikte, emzirmede, gebelik dışlanmamışken ve yaygın deri hastalığında (psoriazis, ürtiker) NRT "Önerilmez"; gebelikte yoğun danışmanlıkla bırakamayanda danışmanlıkla birlikte hekim kararıyla seçilebilir notu eklendi. Emzirmede vareniklin ve bupropion da önerilmez (El Kitabı); gebelik ve emzirmede sıralamada NRT, vareniklin/bupropion/sitizinin önünde kalır.
+
 **1.1.3** — Güncelleme sırasında yeni sürüm dosyaları tarayıcı önbelleği atlanarak indirilir (yayından sonraki ilk dakikalarda eski sürümün kalması önlendi).
 
 **1.1.2** — Kombine tedavi kartlarında aynı gerekçenin iki kez görünmesi düzeltildi.
@@ -75,7 +77,7 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 - Tarih hesapları yerel saate göre yapılır (Türkiye saatinde izlem takvimi ve SBP en erken veriliş tarihi 1 gün erken çıkıyordu).
 - Son dönem böbrek hastalığı / diyaliz ayrı koşul (eGFR <15'te otomatik): NRT öncelikli; vareniklin önerilmez, kaçınılmazsa en çok 0,5 mg/gün.
 - Güvenlik sorusuna "Evet" verilip ilgili hastalık seçilmemişse (nöbet, gebelik) motor ihtiyatlı davranır ve uyarı verir; antiepileptik kullanımında epilepsi sorgulatılır.
-- Gebelik/emzirmede önce psikososyal destek vurgusu; ilaç gerekirse aralıklı kısa etkili NRT öne alınır.
+- Gebelik/emzirmede önce psikososyal destek vurgusu; El Kitabı'na göre tüm ilaçlar önerilmez, hekim NRT'ye karar verirse aralıklı kısa etkili form öne alınır.
 - ≥65 yaşta sitizin "önerilmez" (El Kitabı 01.12.2026, sitizin bölümü).
 - T.C. kimlik numarasında algoritma denetimi.
 - Telefonda hasta listesi kart görünümünde.

@@ -63,6 +63,8 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.1.3** — Güncelleme sırasında yeni sürüm dosyaları tarayıcı önbelleği atlanarak indirilir (yayından sonraki ilk dakikalarda eski sürümün kalması önlendi).
+
 **1.1.2** — Kombine tedavi kartlarında aynı gerekçenin iki kez görünmesi düzeltildi.
 
 **1.1.1**

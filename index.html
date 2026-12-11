@@ -1235,9 +1235,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   'use strict';
   const KB = window.KB;
   const DAY = 864e5;
-  const dd = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d; };
+  // Tarihler yerel saatle işlenir (UTC'ye çevrilince Türkiye'de 1 gün kayıyordu).
+  const pad2 = n => String(n).padStart(2, '0');
+  const isoLocal = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const dd = s => { const m = typeof s === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s); d.setHours(0, 0, 0, 0); return d; };
+  const todayLocal = () => isoLocal(new Date());
   const daysBetween = (a, b) => Math.round((dd(b) - dd(a)) / DAY);
-  const addDays = (s, n) => { const d = dd(s); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const addDays = (s, n) => { const d = dd(s); d.setDate(d.getDate() + n); return isoLocal(d); };
   const age = (dob, at) => { if (!dob) return null; const b = new Date(dob), a = at ? new Date(at) : new Date(); let y = a.getFullYear() - b.getFullYear(); const m = a.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && a.getDate() < b.getDate())) y--; return y; };
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 
@@ -1344,7 +1348,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   // ürün için en erken veriliş tarihi (bugünden başlayarak tarar)
   function earliest(disps, urun, kutu, from) {
-    const start = from || new Date().toISOString().slice(0, 10);
+    const start = from || todayLocal();
     for (let i = 0; i <= 400; i++) { const t = addDays(start, i); if (sbpCheck(disps, urun, t, kutu).ok) return t; }
     return null;
   }
@@ -1366,7 +1370,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const oncekiMonoBasarisiz = yetersiz.size > 0;
 
     // HSYS: son 1 yıl içinde verilmiş tablet ilaç
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     const tabDrugInYear = (disps || []).filter(x => KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
 
     const regs = KB.REGIMENS.map(R => {
@@ -1466,7 +1470,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const q = p.plan && p.plan.birakmaTarihi; if (!q) return { eligible: false };
     const target = addDays(q, tpDays);
     const lo = tpDays - (winBefore != null ? winBefore : Math.max(7, Math.round(tpDays * 0.25))), hi = tpDays + (winAfter != null ? winAfter : Math.max(7, Math.round(tpDays * 0.35)));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayLocal();
     const eligible = daysBetween(q, today) >= hi || visits.some(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; });
     const vs = visits.filter(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; }).sort((a, b) => Math.abs(daysBetween(target, a.tarih)) - Math.abs(daysBetween(target, b.tarih)));
     const v = vs[0];
@@ -1900,7 +1904,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const due = dueList(); const late = due.filter(d => d.gun < 0), week = due.filter(d => d.gun >= 0 && d.gun <= 7), bugun = due.filter(d => d.gun === 0);
     const A = APP.analytics(P);
     const h = new Date().getHours(); const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
+    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
     main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
@@ -2666,7 +2670,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const AD_K = ['Ayşe', 'Fatma', 'Elif', 'Zeynep', 'Hatice', 'Emine', 'Selin', 'Merve', 'Gül', 'Sevgi'], AD_E = ['Mehmet', 'Ahmet', 'Mustafa', 'Ali', 'Hasan', 'Hüseyin', 'İbrahim', 'Murat', 'Emre', 'Burak'], SOY = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Koç', 'Kurt'];
     const now = new Date();
     for (let n = 0; n < 48; n++) {
-      const kad = rnd() < 0.38, yas = 24 + Math.floor(rnd() * 50), bas = new Date(now.getTime() - Math.floor(rnd() * 470) * 864e5).toISOString().slice(0, 10);
+      const kad = rnd() < 0.38, yas = 24 + Math.floor(rnd() * 50), bas = E.addDays(today(), -Math.floor(rnd() * 470));
       const adet = [8, 10, 15, 20, 20, 25, 30, 40][Math.floor(rnd() * 8)], yil = Math.max(3, yas - 16 - Math.floor(rnd() * 6));
       const f = ['≤5 dk', '6–30 dk', '31–60 dk', '>60 dk'][Math.min(3, Math.floor(rnd() * (adet > 20 ? 2.2 : 4)))];
       const kos = []; if (rnd() < .18) kos.push('htKontrollu'); if (rnd() < .12) kos.push('dmT2'); if (rnd() < .1) kos.push('stabilKVH'); if (rnd() < .14) kos.push('depresyon'); if (rnd() < .05) kos.push('epilepsi');
@@ -2679,7 +2683,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
           kosullar: kos, ekHastalik: ek, ilaclar: kos.includes('htKontrollu') && rnd() < .5 ? ['betabloker'] : kos.includes('dmT2') ? ['metformin'] : [], alkol: pick(['Kullanmıyor', 'Kullanmıyor', 'Sosyal']), risk: { kv: 'H', nobet: kos.includes('epilepsi') ? 'E' : 'H', psik: kos.includes('depresyon') ? 'E' : 'H', intihar: 'H', yeme: 'H', gebe: 'H', alerji: 'H', alkolKesilme: 'H', meslek: 'H' },
           co: String(adet > 20 ? 18 + Math.floor(rnd() * 20) : 8 + Math.floor(rnd() * 14)), tas: String(115 + Math.floor(rnd() * 35)), tad: String(70 + Math.floor(rnd() * 20)), boy: String(kad ? 158 + Math.floor(rnd() * 14) : 168 + Math.floor(rnd() * 16)), kilo: String(58 + Math.floor(rnd() * 40)), kreatinin: (0.6 + rnd() * .7).toFixed(2) }, plan: {} };
       p.kod = await A.nextCode();
-      if (tutum === 'İstiyor' || rnd() < .3) {
+      if (tutum === 'İstiyor' || (tutum === 'Kararsız' && rnd() < .3)) { // farkındalık öncesi hastaya ilaç planı atanmaz
         const rec = E.recommend(p, [], A.settings); const top = rec.top; const alt = rec.regs.filter(r => !r.excluded && !r.R.kombine);
         const ch = rnd() < .8 && top ? top : pick(alt);
         const q = E.addDays(bas, ch.R.id === 'sit' ? 5 : 8);

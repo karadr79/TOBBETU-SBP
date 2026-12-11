@@ -63,6 +63,12 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.3.0** (uzman uyumu çalışmasına hazırlık)
+- Doğrulama › Hazırlık sekmesi.
+- Çalışma kipi: açıkken uzman kararını kaydettikten sonra motor önerisini görmez; Sonuçlar, puan dışa aktarma, hasta dosyaları, karar ekranları, Pano, Kontroller ve Analiz kapanır (Kılavuz ve Ayarlar açık). Kipin açılış ve kapanış zamanları kaydedilir; kipte alınan değerlendirmeler işaretlenir ve Sonuçlar'da ayrıca süzülebilir.
+- Kimliksiz çalışma kopyası: değerlendirme cihazına yüklenecek, isteğe bağlı parolayla şifreli dosya. Kimlik ve iletişim bilgileri, serbest metinler, tedavi planı, izlem kayıtları ve ilk değerlendirmeden sonraki ilaç verme kayıtları çıkarılır; tarihler hasta başına rastgele (en çok 60 gün) kaydırılır, doğum tarihi yerine ilk değerlendirmedeki yaşı koruyan yapay tarih yazılır. Varsayılan olarak yalnız araştırma onamı alınmış hastalar alınır. Kopya Ayarlar › Yedekten geri yükle ile açılır, cihazdaki hasta kayıtlarının yerine geçer, değerlendirme puanlarını korur ve çalışma kipini açar.
+- Doğrulamada motor, ilk değerlendirme günündeki bilgiyle çalıştırılır (o güne kadar verilen ilaçlar; sonradan verilenler ve bugünün tarihi hesaba katılmaz). Önceden motor, değerlendirmenin yapıldığı günkü ilaç kayıtlarına göre çalışıyordu; hastaya sonradan verilen tablet ilaç sıralamayı değiştirebiliyordu.
+
 **1.2.0**
 - Cihazda şifreleme (isteğe bağlı): kayıtlar AES-GCM 256 ile, paroladan PBKDF2 (600.000 tekrar) ile türetilen anahtarla saklanır; açılışta parola sorulur. Parola unutulursa veri kurtarılamaz; açmadan önce yedek alma adımı ve uyarı vardır. Şifreli yedek dosyası.
 - Kontroller: geciken hastalar için arama listesi (Ara, hazır mesaj, ulaşıldı/ulaşılamadı kaydı, 3 başarısız denemede "izlem dışı say") ve yaklaşan kontroller için takvim dosyası (.ics; yalnız çalışma kodu içerir). Mesaj şablonu Ayarlar'dan düzenlenir.

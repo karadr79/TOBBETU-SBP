@@ -364,6 +364,10 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 .lock-box img { width: 78px; height: 78px; } .lock-box p { margin: 0 0 6px; } .lock-box input { text-align: center; font-size: 1.3rem; letter-spacing: .3em; }
 .shake { animation: sh .35s; } @keyframes sh { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 
+/* ---------- çalışma kipi (uzman uyumu çalışması) */
+body.kip .nav a[href="#/pano"], body.kip .nav a[href="#/hastalar"], body.kip .nav a[href="#/takvim"], body.kip .nav a[href="#/analiz"] { display: none !important; }
+body.kip .nav a.nav-extra { display: flex !important; }
+
 /* ---------- duyarlı düzen */
 @media (max-width: 1180px) { .new-grid { grid-template-columns: repeat(3, 1fr); } .stats { grid-template-columns: repeat(2, 1fr); } .qgrid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1000px) {
@@ -556,7 +560,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.2.0';</script>
+<script>window.APP_VERSION='1.3.0';</script>
 <script>
 /** @license
  *
@@ -1389,7 +1393,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   // ------------------------------------------------------------ öneri
-  function recommend(p, disps, settings) {
+  function recommend(p, disps, settings, at) { // at: değerlendirme anı (YYYY-AA-GG); verilmezse bugün
     const ctx = context(p, settings);
     const i = ctx.ilk;
     const st = {}; Object.keys(KB.DRUGS).forEach(d => st[d] = drugStatus(ctx, d));
@@ -1405,7 +1409,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const oncekiMonoBasarisiz = yetersiz.size > 0;
 
     // HSYS: son 1 yıl içinde verilmiş tablet ilaç
-    const today = todayLocal();
+    const today = at || todayLocal();
     const tabDrugInYear = (disps || []).filter(x => KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
 
     const regs = KB.REGIMENS.map(R => {
@@ -1998,6 +2002,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const h = location.hash.replace(/^#\/?/, '') || 'pano';
     const [path, qs] = h.split('?'); const parts = path.split('/');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
+    if (APP.guard) { let red = null; try { red = await APP.guard(parts); } catch (e) { } if (red && red !== parts[0]) { location.hash = '#/' + red; return; } }
     $$('.nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar')));
     const fn = routes[parts[0]] || routes.pano;
     try { await fn(parts.slice(1), q); } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }
@@ -2806,16 +2811,24 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     let d = JSON.parse(await fl.text());
     if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
     if (d.encrypted) { const pw = await askPass('Yedek parolası', 'Bu yedek dosyası şifreli.'); if (pw == null) return; busy(true, 'Yedek çözülüyor…'); try { d = JSON.parse(await DB.crypto.openText(pw, d.payload)); } finally { busy(false); } }
-    const n = (d.patients || []).length;
-    const rep = await confirmBox(`Yedekte ${n} hasta var. Mevcut kayıtlar silinip yedek yüklensin mi?`, 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir (aynı kayıt varsa yedektekiyle güncellenir).');
+    const n = (d.patients || []).length, kopya = d.calismaKopyasi;
+    let rep;
+    if (kopya) { // kimliksiz çalışma kopyası mevcut kayıtların yerine yüklenir; değerlendirmeye ayrılmış cihaz için
+      const real = A.patients.filter(p => !p.ornek && !p.calismaKopyasi).length;
+      if (!await confirmBox(`Kimliksiz çalışma kopyası (${n} vaka) yüklensin mi?`, 'Yükle', true, `Bu cihazdaki hasta, izlem ve ilaç kayıtları silinir; değerlendirme puanları korunur.${real ? ` Bu cihazda ${real} gerçek hasta kaydı var: kopyayı klinikte kullanılan cihaza değil, değerlendirme için ayrılmış cihaza yükleyin ve önce yedek alın.` : ''}`)) return;
+      rep = true;
+    } else rep = await confirmBox(`Yedekte ${n} hasta var. Mevcut kayıtlar silinip yedek yüklensin mi?`, 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir (aynı kayıt varsa yedektekiyle güncellenir).');
     busy(true, 'Yedek yükleniyor…');
     try {
       if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st);
       for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x);
-      for (const m of d.meta || []) if (m.key !== 'pin' && m.key !== 'crypto') await DB.put('meta', m);
-      await A.loadAll(); header(); toast(`Yedek yüklendi (${n} hasta)`); A.router();
+      for (const m of d.meta || []) if (m.key !== 'pin' && m.key !== 'crypto' && !(kopya && m.key === 'dogrulama')) await DB.put('meta', kopya && m.key === 'settings' ? { key: 'settings', value: Object.assign({}, m.value, { pinHash: A.settings.pinHash || null }) } : m);
+      await A.loadAll(); header();
+      if (kopya && A.VALID && A.VALID.fromCopy) await A.VALID.fromCopy(kopya);
+      toast(kopya ? `Çalışma kopyası yüklendi (${n} vaka)` : `Yedek yüklendi (${n} hasta)`); if (kopya) location.hash = '#/dogrulama'; A.router();
     } finally { busy(false); }
   };
+  A.busy = busy; A.passOk = passOk;
   async function encEnable() {
     let backed = false;
     const m = modal(`<h3><i data-i="lock"></i> Cihazda şifrelemeyi aç</h3>
@@ -3129,6 +3142,109 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   async function load() { if (!D) { D = (await DB.meta(KEY)) || {}; D.ratings = D.ratings || []; } return D; }
   async function persist() { await DB.meta(KEY, D); }
 
+  // ------------------------------------------------------------ çalışma kipi: öneri, sonuçlar ve hasta dosyaları çalışma süresince gizli
+  const KIP_OK = new Set(['dogrulama', 'kilavuz', 'ayarlar']);
+  const kipOn = d => !!(d && d.kip && d.kip.acik);
+  const dt = x => x ? new Date(x).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  A.guard = async parts => {
+    let d = null; try { d = await DB.meta(KEY); } catch (e) { }
+    const on = kipOn(d); document.body.classList.toggle('kip', on);
+    if (on && !KIP_OK.has(parts[0])) { toast('Çalışma kipi açık: hasta dosyaları ve öneri ekranları kapalı.', 'warn'); return 'dogrulama'; }
+    return null;
+  };
+  async function kipSet(on, kaynak) {
+    await load();
+    if (on && !kipOn(D)) D.kip = { acik: true, acilis: new Date().toISOString(), kaynak: kaynak || 'el' };
+    if (!on && kipOn(D)) { (D.kipGecmis = D.kipGecmis || []).push({ acilis: D.kip.acilis, kaynak: D.kip.kaynak, kapanis: new Date().toISOString() }); D.kip = null; }
+    await persist(); document.body.classList.toggle('kip', kipOn(D));
+  }
+  async function fromCopy(info) { D = null; await load(); D.kopya = { tarih: info.tarih || null, n: info.n || 0, surum: info.surum || '' }; if (info.kip) await kipSet(true, 'kopya'); else await persist(); }
+
+  // ------------------------------------------------------------ kimliksiz çalışma kopyası
+  // Uzmanın gördüğü vaka özeti ve motorun kullandığı yapılandırılmış alanlar dışındaki her şey çıkarılır.
+  const ILK_NUM = ['adet', 'kreatinin', 'egfr', 'kilo', 'hadsA', 'hadsD', 'onem', 'istek', 'guven'];
+  const ILK_TXT = ['alkol', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'girisim', 'tutum', 'zaman', 'durum', 'yalnizGorusme', 'veliOnam'];
+  const ILK_ARR = ['urunler', 'engeller', 'oncekiYararli', 'oncekiYetersiz', 'oncekiIntolerans'];
+  const SET_KEEP = ['coCut', 'ftndOlcek', 'kodOnEk', 'mevcut', 'sbpKural', 'hedef1y', 'kurum1', 'kurum2', 'kurum3'];
+  const shiftRnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % 121) - 60; };
+  function synthDob(at, yas) { // ilk değerlendirme anındaki yaşı koruyan yapay doğum tarihi
+    let d = E.addDays(String(+at.slice(0, 4) - yas).padStart(4, '0') + at.slice(4, 10), -182);
+    for (let k = 0; k < 3 && E.age(d, at) !== yas; k++) d = E.addDays(d, E.age(d, at) > yas ? 30 : -30);
+    return d;
+  }
+  function cleanIlk(i, at) {
+    const o = { tarih: at }, ok = v => v !== undefined && v !== null && v !== '';
+    ILK_NUM.forEach(k => { if (ok(i[k]) && isFinite(parseFloat(String(i[k]).replace(',', '.')))) o[k] = i[k]; });
+    ILK_TXT.forEach(k => { if (typeof i[k] === 'string' && i[k] && i[k].length <= 80) o[k] = i[k]; });
+    ILK_ARR.forEach(k => { if (Array.isArray(i[k])) { const a = i[k].filter(x => typeof x === 'string' && x.length <= 80); if (a.length) o[k] = a; } });
+    if (Array.isArray(i.kosullar)) o.kosullar = i.kosullar.filter(k => typeof k === 'string' && KB.COND[k]);
+    if (Array.isArray(i.ilaclar)) o.ilaclar = i.ilaclar.filter(k => typeof k === 'string' && KB.MEDS.some(m => m.id === k));
+    if (i.risk && typeof i.risk === 'object') o.risk = Object.fromEntries(Object.entries(i.risk).filter(([, v]) => ['E', 'H', 'B'].includes(v)));
+    return o;
+  }
+  function buildCopy(o, rnd) {
+    rnd = rnd || shiftRnd;
+    const ps = eligible().filter(p => p.ornek ? o.ornek : (!o.onam || p.arastirmaOnam === 'Alındı'));
+    const patients = [], disps = [];
+    ps.forEach(p => {
+      const at0 = String(p.ilk.tarih || p.basvuru || today()).slice(0, 10), sh = rnd(), at = E.addDays(at0, sh), yas = E.age(p.dogum, at0), id = DB.uid('p');
+      const q = { id, kod: p.kod, cinsiyet: p.cinsiyet, basvuru: at, ilk: cleanIlk(p.ilk, at), calismaKopyasi: true };
+      if (yas != null && isFinite(yas)) q.dogum = synthDob(at, yas);
+      if (p.ornek) q.ornek = true;
+      patients.push(q);
+      A.dispsOf(p.id).filter(x => x.tarih && String(x.tarih).slice(0, 10) < at0 && x.urun).forEach(x => disps.push({ id: DB.uid('d'), patientId: id, tarih: E.addDays(String(x.tarih).slice(0, 10), sh), urun: x.urun, kutu: x.kutu }));
+    });
+    const st = Object.fromEntries(SET_KEEP.filter(k => A.settings[k] !== undefined).map(k => [k, JSON.parse(JSON.stringify(A.settings[k]))]));
+    Object.assign(st, { hekim: '', altBilgi: '', logo: null, mesajSablon: '' });
+    const now = new Date().toISOString();
+    return { app: 'sbp-tobbetu', version: 1, appVersion: window.APP_VERSION, exportedAt: now, calismaKopyasi: { tarih: now, surum: window.APP_VERSION, n: patients.length, onam: !!o.onam, ornek: !!o.ornek, kip: !!o.kip, kaydirma: 60 }, patients, visits: [], disps, meta: [{ key: 'settings', value: st }] };
+  }
+  function copyDialog() {
+    const o = { onam: true, ornek: false, kip: true };
+    const m = modal(`<h3><i data-i="download"></i> Kimliksiz çalışma kopyası</h3>
+      <label class="tg"><input type="checkbox" id="cpOn" checked><span></span>Yalnız araştırma onamı “Alındı” olan hastalar</label>
+      <label class="tg"><input type="checkbox" id="cpOr"><span></span>Örnek vakaları ekle (deneme için)</label>
+      <label class="tg"><input type="checkbox" id="cpKp" checked><span></span>Kopya yüklenince çalışma kipi açılsın</label>
+      <p class="sm" id="cpN"></p>
+      <input type="password" id="cp1" autocomplete="new-password" placeholder="Kopya parolası (en az 8 karakter)"><input type="password" id="cp2" autocomplete="new-password" placeholder="Kopya parolası (tekrar)" style="margin-top:8px">
+      <div class="modal-actions"><button class="btn ghost" id="cpPlain">Şifresiz indir</button><button class="btn primary" id="cpEnc"><i data-i="lock"></i> Şifreli indir</button></div>`);
+    const cnt = () => { o.onam = $('#cpOn', m).checked; o.ornek = $('#cpOr', m).checked; o.kip = $('#cpKp', m).checked; const c = buildCopy(o, () => 0); $('#cpN', m).textContent = `${c.patients.length} vaka kopyaya girecek${c.disps.length ? ` (${c.disps.length} önceki ilaç verme kaydıyla)` : ''}.`; return c.patients.length; };
+    ['#cpOn', '#cpOr', '#cpKp'].forEach(x => $(x, m).onchange = cnt); cnt();
+    const run = async pass => {
+      if (!cnt()) return toast('Kopyaya girecek vaka yok.', 'warn');
+      A.busy(true, 'Kopya hazırlanıyor…');
+      try {
+        const d = buildCopy(o); let out = d, name = fileName('SBP_calisma_kopyasi', today());
+        if (pass) { out = { app: 'sbp-tobbetu', version: 1, encrypted: true, calismaKopyasi: true, exportedAt: d.exportedAt, appVersion: window.APP_VERSION, payload: await DB.crypto.sealText(pass, JSON.stringify(d)) }; name += '_sifreli'; }
+        download(new Blob([JSON.stringify(out)], { type: 'application/json' }), name + '.json');
+        toast(`Çalışma kopyası hazırlandı (${d.patients.length} vaka)`); m.remove();
+      } catch (er) { toast(er.message, 'bad'); } finally { A.busy(false); }
+    };
+    $('#cpEnc', m).onclick = () => { const a = $('#cp1', m).value, e = A.passOk(a, $('#cp2', m).value); if (e) return toast(e, 'warn'); run(a); };
+    $('#cpPlain', m).onclick = async () => { if (await confirmBox('Kopya şifresiz indirilsin mi?', 'Şifresiz indir', true, 'Dosya takma adlı sağlık verisi içerir; ele geçirilirse okunabilir.')) run(null); };
+  }
+
+  function setup(el) {
+    const on = kipOn(D), G = D.kipGecmis || [];
+    el.innerHTML = `<div class="card"><div class="card-h"><h2>Çalışma kipi</h2>${on ? '<span class="pill ok"><i data-i="lock"></i> Açık</span>' : '<span class="pill gray">Kapalı</span>'}</div>
+        <p class="sm">Açıkken uzman kararını kaydettikten sonra motor önerisini görmez. Sonuçlar sekmesi, puan dışa aktarma, hasta dosyaları, karar ekranları, Pano, Kontroller ve Analiz kapanır; uygulama yalnız değerlendirme, Kılavuz ve Ayarlar için kullanılır. Kipin açılış ve kapanış zamanları kaydedilir, bu kipte alınan değerlendirmeler ayrıca işaretlenir.</p>
+        <p class="small-note">Bu kipi değerlendirme için ayrılmış cihazda açın. Klinikte kullanılan cihazda açarsanız hasta dosyaları kip kapanana dek açılmaz.</p>
+        ${on ? `<p class="sm">Açılış: ${esc(dt(D.kip.acilis))}${D.kip.kaynak === 'kopya' ? ' (çalışma kopyası yüklenirken)' : ''}</p>` : ''}
+        <div class="btn-row">${on ? '<button class="btn ghost" id="kipOff">Çalışmayı bitir ve kipi kapat</button>' : '<button class="btn primary" id="kipOn"><i data-i="lock"></i> Çalışma kipini aç</button>'}</div>
+        ${G.length ? `<h3 class="sub-h">Önceki dönemler</h3><ul class="sm">${G.map(g => `<li>${esc(dt(g.acilis))} – ${esc(dt(g.kapanis))}</li>`).join('')}</ul>` : ''}</div>
+      <div class="card"><div class="card-h"><h2>Kimliksiz çalışma kopyası</h2></div>
+        <p class="sm">Değerlendirme cihazına yüklenecek, vaka özetinde ve motorun karar verirken kullandığı alanlarla sınırlı bir dosya hazırlar. Değerlendirme cihazında Ayarlar › Yedekten geri yükle ile açılır.</p>
+        <ul class="sm"><li><b>Çıkarılanlar:</b> ad, soyad, T.C. kimlik no, dosya no, telefon, ikinci kişi, e-posta, meslek, eğitim, il, medeni ve çalışma durumu, veli adı, serbest metin notları, tedavi planı, izlem kayıtları, ilk değerlendirmeden sonraki ilaç verme kayıtları, hekim adı ve logo.</li>
+        <li><b>Kalanlar:</b> çalışma kodu, cinsiyet, ilk değerlendirmedeki yapılandırılmış klinik alanlar (FTND, sigara sayısı, evre, klinik durumlar, kullandığı ilaçlar, kreatinin ve eGFR, HADS, alkol, önceki girişimler, güvenlik soruları), ilk değerlendirmeden önceki ilaç verme kayıtları, kurumda bulunan ilaçlar.</li>
+        <li><b>Tarihler:</b> her hastanın tarihleri rastgele ve kopyada saklanmayan bir gün sayısı kadar (en çok 60 gün) kaydırılır. Doğum tarihi yerine ilk değerlendirmedeki yaşı koruyan yapay bir tarih yazılır.</li></ul>
+        <p class="small-note">Kopya anonim değil, takma adlı veridir: kaynak cihazda çalışma koduyla eşleşebildiği için kişisel veri olarak korunmalıdır. Parolayla şifreleyin ve yalnız etik kurul onaylı çalışma için kullanın.</p>
+        <div class="btn-row"><button class="btn primary" id="cpMk"><i data-i="download"></i> Çalışma kopyası hazırla</button></div></div>`;
+    A.icons(el);
+    if ($('#kipOn')) $('#kipOn').onclick = async () => { if (!await confirmBox('Çalışma kipi açılsın mı?', 'Aç', false, 'Hasta dosyaları, karar ekranları ve sonuçlar kip kapanana dek kapanır.')) return; await kipSet(true, 'el'); toast('Çalışma kipi açıldı'); setup(el); };
+    if ($('#kipOff')) $('#kipOff').onclick = async () => { if (!await confirmBox('Çalışma bitirilip kip kapatılsın mı?', 'Kipi kapat', true, 'Sonuçlar ve motor önerileri görünür olur. Kip kapandıktan sonra bu cihazda alınan değerlendirmeler kör sayılmaz; kapanış zamanı kaydedilir.')) return; await kipSet(false); toast('Çalışma kipi kapatıldı'); setup(el); };
+    $('#cpMk').onclick = copyDialog;
+  }
+
   // ------------------------------------------------------------ istatistik
   function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function cohen(pairs) { // pairs: [[a,b]]
@@ -3194,8 +3310,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     ];
     return { ctx, L };
   }
-  function engineOf(p) {
-    const rec = E.recommend(p, A.dispsOf(p.id), A.settings);
+  function engineOf(p) { // motor, ilk değerlendirme anındaki bilgiyle çalıştırılır: o güne kadar verilen ilaçlar ve o günün tarihi
+    const at = String((p.ilk && p.ilk.tarih) || p.basvuru || '').slice(0, 10) || undefined;
+    const prior = A.dispsOf(p.id).filter(x => !at || String(x.tarih || '').slice(0, 10) < at);
+    const rec = E.recommend(p, prior, A.settings, at);
     return { ilk: rec.top ? rec.top.R.id : 'yok', duzey: rec.top ? rec.top.lv : '', sira: rec.regs.filter(r => !r.excluded).map(r => r.R.id), rec };
   }
   function order(ps, who) { const r = rng([...who].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7)); return ps.map(p => [r(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]); }
@@ -3204,12 +3322,14 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   A.route('dogrulama', async (parts) => {
     D = null; await load();
     const tab = parts[0] || 'degerlendir';
-    const TABS = [['degerlendir', 'Değerlendir'], ['sonuclar', 'Sonuçlar'], ['yontem', 'Yöntem']];
-    main(`<div class="page-h"><div><h1>Uzman uyumu doğrulaması</h1><p class="muted">Uzman, motorun önerisini görmeden ilk tercihini kaydeder; ardından öneri açılır. Uyum Cohen ve Fleiss κ ile hesaplanır.</p></div></div>
+    const TABS = [['degerlendir', 'Değerlendir'], ['sonuclar', 'Sonuçlar'], ['hazirlik', 'Hazırlık'], ['yontem', 'Yöntem']], on = kipOn(D);
+    document.body.classList.toggle('kip', on);
+    main(`<div class="page-h"><div><h1>Uzman uyumu doğrulaması${on ? ' <span class="pill ok"><i data-i="lock"></i> Çalışma kipi</span>' : ''}</h1><p class="muted">${on ? 'Çalışma kipi açık: uzman ilk tercihini kaydeder; motor önerisi ve sonuçlar çalışma kapanana dek gizli kalır.' : 'Uzman, motorun önerisini görmeden ilk tercihini kaydeder; ardından öneri açılır. Uyum Cohen ve Fleiss κ ile hesaplanır.'}</p></div></div>
       <nav class="tabs">${TABS.map(([k, l]) => `<a href="#/dogrulama/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav><div id="dgc"></div>`);
     const el = $('#dgc');
     if (tab === 'sonuclar') return results(el);
     if (tab === 'yontem') return method(el);
+    if (tab === 'hazirlik') return setup(el);
     return rate(el, parts[1]);
   });
 
@@ -3239,7 +3359,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${f.multi('uzmanKabul', 'Kabul edilebilir diğer seçenekler', OPTS.map(o => o[1]))}
         ${f.seg('guven', 'Kararınızdan ne kadar eminsiniz?', ['1', '2', '3', '4', '5'], { w: 12, hint: '1: hiç emin değilim · 5: tamamen eminim' })}
         ${f.ta('gerekce', 'Gerekçe (kısaca)', { rows: 2 })}</div>
-        <div class="form-foot"><button class="btn primary" id="dgSave"><i data-i="eye"></i> Kaydet ve motor önerisini göster</button></div></div><div id="dgRes"></div>`;
+        <div class="form-foot"><button class="btn primary" id="dgSave">${kipOn(D) ? '<i data-i="check"></i> Kaydet' : '<i data-i="eye"></i> Kaydet ve motor önerisini göster'}</button></div></div><div id="dgRes"></div>`;
     A.bind($('#dgForm'), r, () => { });
     A.icons(el);
     $('#rcCh').onclick = () => { rater = ''; rate(el); };
@@ -3248,9 +3368,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       const kab = (r.uzmanKabul || []).map(t => (OPTS.find(o => o[1] === t) || [])[0]).filter(k => k && k !== r.uzmanIlk);
       const en = engineOf(p);
       const alt = Object.fromEntries(SUB.map(([k, , fn]) => [k, !!fn(V.ctx.conds)]));
-      const rec = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rater, caseId: p.kod, pid: p.id, ornek: !!p.ornek, tarih: new Date().toISOString(), uzmanIlk: r.uzmanIlk, uzmanKabul: kab, guven: r.guven ? +r.guven : null, gerekce: (r.gerekce || '').trim(), motorIlk: en.ilk, motorDuzey: en.duzey, motorSira: en.sira, altgrup: alt, surum: window.APP_VERSION };
+      const rec = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rater, caseId: p.kod, pid: p.id, ornek: !!p.ornek, tarih: new Date().toISOString(), uzmanIlk: r.uzmanIlk, uzmanKabul: kab, guven: r.guven ? +r.guven : null, gerekce: (r.gerekce || '').trim(), motorIlk: en.ilk, motorDuzey: en.duzey, motorSira: en.sira, motorAn: 'ilk', kip: kipOn(D), altgrup: alt, surum: window.APP_VERSION };
       D.ratings.push(rec); await persist();
       $('#dgSave').disabled = true; $$('#dgForm input, #dgForm select, #dgForm textarea, #dgForm [data-seg], #dgForm [data-multi]').forEach(x => { x.disabled = true; x.style.pointerEvents = 'none'; });
+      if (rec.kip) {
+        $('#dgRes').innerHTML = `<div class="card"><div class="alert ok"><i data-i="check"></i><span><b>Kararınız kaydedildi.</b> Motor önerisi çalışma kapanana dek gizli. Kayıt değiştirilemez.</span></div><div class="form-foot"><button class="btn primary" id="dgNext"><i data-i="next"></i> Sıradaki vaka</button></div></div>`;
+        A.icons($('#dgRes')); $('#dgNext').onclick = () => rate(el); $('#dgRes').scrollIntoView({ behavior: 'smooth' }); return;
+      }
       const ok = exact(rec), ac = accept(rec);
       $('#dgRes').innerHTML = `<div class="card"><div class="sec-h"><i data-i="spark"></i><h3>Motor önerisi</h3></div>
         <div class="alert ${ok ? 'ok' : ac ? 'warn' : 'bad'}"><i data-i="${ok ? 'check' : 'alert'}"></i><span><b>${esc(AD[en.ilk])}</b> — ${ok ? 'ilk tercihinizle aynı.' : ac ? 'ilk tercihiniz değil, ama kabul edilebilir saydıklarınız arasında.' : 'sizin seçiminizden farklı.'}</span></div>
@@ -3262,11 +3386,20 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   function results(el) {
+    if (kipOn(D)) {
+      const by = {}; D.ratings.forEach(r => { const k = r.rater; by[k] = by[k] || { n: 0, kip: 0 }; by[k].n++; if (r.kip) by[k].kip++; });
+      el.innerHTML = `<div class="card"><div class="card-h"><h2>Sonuçlar çalışma bitene dek gizli</h2><span class="pill ok"><i data-i="lock"></i> Çalışma kipi</span></div>
+        <p class="sm">Uyum tabloları, motor önerileri, ayrışan vakalar ve puan dosyası çalışma kipi kapanana dek açılmaz. Çalışma bitince koordinatör Hazırlık sekmesinden kipi kapatır; puanlar o zaman dışa aktarılıp birleştirilir.</p>
+        ${Object.keys(by).length ? `<div class="tbl-scroll"><table class="mx"><thead><tr><th>Değerlendirici</th><th class="c">Değerlendirme</th><th class="c">Bu kipte</th></tr></thead><tbody>${Object.keys(by).sort().map(k => `<tr><td>${esc(k)}</td><td class="c">${by[k].n}</td><td class="c">${by[k].kip}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Henüz değerlendirme yok.</p>'}
+        <p class="small-note">Değerlendirmeye uygun vaka sayısı: ${eligible().length}.</p></div>`;
+      A.icons(el); return;
+    }
     const R = D.ratings, Rr = R.filter(r => !r.ornek), useAll = !Rr.length || (A._dgOrnek ?? false);
-    const X = useAll ? R : Rr, an = analyse(X);
+    const hasKip = R.some(r => r.kip), onlyKip = hasKip && (A._dgKip ?? true);
+    const X = (useAll ? R : Rr).filter(r => !onlyKip || r.kip), an = analyse(X);
     const tr = x => `<tr><td><b>${esc(x.label)}</b></td><td class="c">${x.n}</td><td>${pTxt(x.ex, x.n)}</td><td>${pTxt(x.ac, x.n)}</td><td>${kTxt(x.b)}</td><td>${LK(x.b.k)}</td></tr>`;
     const th = '<thead><tr><th></th><th class="c">n</th><th>Birebir uyum (%95 GA)</th><th>Kabul edilebilir uyum (%95 GA)</th><th>Cohen κ (%95 GA)</th><th>Yorum</th></tr></thead>';
-    el.innerHTML = `<div class="card"><div class="card-h"><h2>Motor ile uzman uyumu</h2><div class="btns"><label class="tg"><input type="checkbox" id="dgO" ${useAll ? 'checked' : ''}><span></span>Örnek vakaları dahil et</label>
+    el.innerHTML = `<div class="card"><div class="card-h"><h2>Motor ile uzman uyumu</h2><div class="btns"><label class="tg"><input type="checkbox" id="dgO" ${useAll ? 'checked' : ''}><span></span>Örnek vakaları dahil et</label>${hasKip ? `<label class="tg"><input type="checkbox" id="dgK" ${onlyKip ? 'checked' : ''}><span></span>Yalnız çalışma kipinde alınanlar</label>` : ''}
         <button class="btn sm primary" id="dgXl"><i data-i="sheet"></i> Excel</button><button class="btn sm ghost" id="dgJs"><i data-i="download"></i> Puanları dışa aktar</button><label class="btn sm ghost"><i data-i="upload"></i> Puanları içe aktar<input type="file" id="dgIm" accept=".json" hidden></label></div></div>
       ${X.length < 30 ? `<div class="alert warn"><i data-i="alert"></i><span>${X.length} değerlendirme var. Güven aralıkları geniş; yorum için en az 30, tercihen 50 ve üzeri vaka gerekir.</span></div>` : ''}
       ${X.length ? `<div class="tbl-scroll"><table class="mx">${th}<tbody>${an.perRater.map(tr).join('')}${an.perRater.length > 1 ? tr(an.pooled) : ''}</tbody></table></div>
@@ -3279,6 +3412,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       ${R.length ? `<div class="tbl-scroll"><table class="mx"><thead><tr><th>Tarih</th><th>Vaka</th><th>Uzman</th><th>Uzman</th><th>Motor</th><th></th></tr></thead><tbody>${R.slice().reverse().slice(0, 200).map(r => `<tr><td class="sm">${trDate(r.tarih.slice(0, 10))}</td><td>${esc(r.caseId)}${r.ornek ? ' <span class="pill gray">örnek</span>' : ''}</td><td>${esc(r.rater)}</td><td class="sm">${esc(AD[r.uzmanIlk])}</td><td class="sm">${esc(AD[r.motorIlk])}</td><td><button class="btn sm ghost" data-del="${r.id}">Sil</button></td></tr>`).join('')}</tbody></table></div>` : ''}</div>`;
     A.icons(el);
     $('#dgO').onchange = e => { A._dgOrnek = e.target.checked; results(el); };
+    if ($('#dgK')) $('#dgK').onchange = e => { A._dgKip = e.target.checked; results(el); };
     $('#dgXl').onclick = () => { if (!X.length) return toast('Dışa aktarılacak değerlendirme yok.', 'warn'); exportXlsx(X, an); };
     $('#dgJs').onclick = () => { const out = D.ratings.map(({ pid, ...r }) => r); download(new Blob([JSON.stringify({ tur: 'sbp-dogrulama', surum: window.APP_VERSION, tarih: new Date().toISOString(), ratings: out }, null, 1)], { type: 'application/json' }), fileName('SBP_dogrulama_puanlar', today()) + '.json'); };
     $('#dgIm').onchange = async e => {
@@ -3295,10 +3429,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const METHOD = [
     'Tasarım: Karar destek motorunun farmakoterapi önerisinin uzman hekim kararıyla uyumunu değerlendiren, kör, vaka temelli bir uyum çalışması.',
     'Vakalar: İlk değerlendirmesinde günlük sigara sayısı ya da Fagerström yanıtları bulunan poliklinik hastaları; uzmana yalnız çalışma kodu ve klinik özet (yaş, cinsiyet, bağımlılık düzeyi, değişim evresi, klinik durumlar, kullandığı ilaçlar, eGFR, HADS, alkol, önceki girişimler, kurumda bulunan ilaçlar) gösterilir.',
-    'Körleme: Uzman ilk tercihini, kabul edilebilir alternatifleri, kararından eminlik düzeyini (1–5) ve gerekçesini kaydetmeden motor önerisini göremez. Vaka sırası her değerlendirici için rastgele ve sabittir.',
+    'Körleme: Uzman ilk tercihini, kabul edilebilir alternatifleri, kararından eminlik düzeyini (1–5) ve gerekçesini kaydetmeden motor önerisini göremez. Çalışma kipinde motor önerisi, sonuçlar ve hasta dosyaları çalışma bitene dek hiç gösterilmez; kipin açılış ve kapanış zamanları kaydedilir. Vaka sırası her değerlendirici için rastgele ve sabittir.',
+    'Motor çıktısı: Motor, ilk değerlendirme günündeki bilgiyle çalıştırılır; o güne kadar verilmiş ilaçlar hesaba katılır, sonra verilenler katılmaz.',
     'Sonlanımlar: Birincil, motorun ilk önerisi ile uzmanın ilk tercihi arasındaki uyum (Cohen κ). İkincil: birebir uyum yüzdesi, kabul edilebilir uyum yüzdesi (motor önerisi uzmanın ilk tercihi ya da kabul edilebilir saydıkları arasında), uzmanlar arası uyum (Fleiss κ; vaka başına değişken değerlendirici sayısına göre genellenmiş), önceden tanımlı alt gruplarda uyum (gebelik/emzirme, psikiyatrik hastalık, kardiyovasküler hastalık, eGFR <60, <18 yaş, ≥65 yaş).',
     'İstatistik: Oranlar için %95 GA Wilson yöntemiyle; κ için %95 GA vakalar üzerinden 2000 tekrarlı bootstrap (yüzdelik yöntem, sabit tohum) ile hesaplanır. κ yorumu Landis–Koch ölçütüne göredir. Kategoriler: 8 farmakoterapi rejimi ve "yalnız davranışsal destek".',
-    'Veri: Değerlendirmeler cihazda saklanır (şifreleme açıksa şifreli). Dışa aktarılan dosyalarda kimlik bilgisi yoktur; vakalar çalışma koduyla tanımlanır. Birden fazla cihazdaki değerlendirmeler puan dosyasıyla birleştirilebilir.',
+    'Veri: Değerlendirmeler cihazda saklanır (şifreleme açıksa şifreli). Dışa aktarılan dosyalarda kimlik bilgisi yoktur; vakalar çalışma koduyla tanımlanır. Değerlendirme cihazına kimlik bilgileri, serbest metinler, tedavi planı ve izlem kayıtları çıkarılmış, tarihleri hasta başına rastgele kaydırılmış bir çalışma kopyası yüklenir. Birden fazla cihazdaki değerlendirmeler puan dosyasıyla birleştirilebilir.',
     'Sınırlılıklar: Motor ve uzmanlar aynı kılavuza (Sağlık Bakanlığı El Kitabı 2026) dayandığından uyum yüksek çıkabilir (dahil edilme yanlılığı). Uzman tercihi doğru tedavi için altın standart değildir. Uyum klinik sonlanımı (abstinans) göstermez.',
     'Etik: Gerçek hasta verisiyle yapılacak bir çalışma için etik kurul onayı ve hastaların araştırma onamı gerekir.'
   ];
@@ -3307,8 +3442,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function exportXlsx(R, an) {
     const s = A.settings, title = t => [[t], [`${s.kurum1} · ${s.kurum2} · ${s.kurum3} · oluşturma ${new Date().toLocaleString('tr-TR')}`]];
     const sheets = [];
-    sheets.push({ name: 'Puanlar', header: 0, filter: true, rows: [['Değerlendirme no', 'Vaka (çalışma kodu)', 'Örnek vaka', 'Değerlendirici', 'Tarih', 'Uzman ilk tercih', 'Kabul edilebilir alternatifler', 'Eminlik (1-5)', 'Motor ilk öneri', 'Motor öneri düzeyi', 'Motor sırası', 'Birebir uyum', 'Kabul edilebilir uyum', 'Uzman tercihinin motor sırasındaki yeri', ...SUB.map(x => x[1]), 'Gerekçe', 'Uygulama sürümü'],
-      ...R.map(r => [r.id, r.caseId, r.ornek ? 1 : 0, r.rater, r.tarih.slice(0, 10), AD[r.uzmanIlk], (r.uzmanKabul || []).map(k => AD[k]).join('; '), r.guven ?? '', AD[r.motorIlk], r.motorDuzey ? (KB.LV[r.motorDuzey] || {}).l || r.motorDuzey : '', (r.motorSira || []).map(k => AD[k]).join(' > '), exact(r) ? 1 : 0, accept(r) ? 1 : 0, (r.motorSira || []).indexOf(r.uzmanIlk) + 1 || '', ...SUB.map(x => r.altgrup && r.altgrup[x[0]] ? 1 : 0), r.gerekce || '', r.surum || ''])] });
+    sheets.push({ name: 'Puanlar', header: 0, filter: true, rows: [['Değerlendirme no', 'Vaka (çalışma kodu)', 'Örnek vaka', 'Değerlendirici', 'Tarih', 'Uzman ilk tercih', 'Kabul edilebilir alternatifler', 'Eminlik (1-5)', 'Motor ilk öneri', 'Motor öneri düzeyi', 'Motor sırası', 'Birebir uyum', 'Kabul edilebilir uyum', 'Uzman tercihinin motor sırasındaki yeri', ...SUB.map(x => x[1]), 'Gerekçe', 'Uygulama sürümü', 'Çalışma kipinde', 'Motor ilk değerlendirme anına göre'],
+      ...R.map(r => [r.id, r.caseId, r.ornek ? 1 : 0, r.rater, r.tarih.slice(0, 10), AD[r.uzmanIlk], (r.uzmanKabul || []).map(k => AD[k]).join('; '), r.guven ?? '', AD[r.motorIlk], r.motorDuzey ? (KB.LV[r.motorDuzey] || {}).l || r.motorDuzey : '', (r.motorSira || []).map(k => AD[k]).join(' > '), exact(r) ? 1 : 0, accept(r) ? 1 : 0, (r.motorSira || []).indexOf(r.uzmanIlk) + 1 || '', ...SUB.map(x => r.altgrup && r.altgrup[x[0]] ? 1 : 0), r.gerekce || '', r.surum || '', r.kip ? 1 : 0, r.motorAn === 'ilk' ? 1 : 0])] });
     const row = x => [x.label, x.n, x.ex, x.n ? +(100 * x.ex / x.n).toFixed(1) : '', ...ci(x.ex, x.n), x.ac, x.n ? +(100 * x.ac / x.n).toFixed(1) : '', ...ci(x.ac, x.n), r3(x.b.k), r3(x.b.lo), r3(x.b.hi), LK(x.b.k)];
     const hd = ['', 'n', 'Birebir uyum (n)', '%', '%95 GA alt', '%95 GA üst', 'Kabul edilebilir uyum (n)', '%', '%95 GA alt', '%95 GA üst', 'Cohen κ', 'κ %95 GA alt', 'κ %95 GA üst', 'Yorum (Landis–Koch)'];
     sheets.push({ name: 'Özet', title: true, rows: [...title('Motor–uzman uyumu'), hd, ...an.perRater.map(row), row(an.pooled), [], ['Uzmanlar arası uyum (Fleiss κ)', an.nMulti, '', '', '', '', '', '', '', '', r3(an.fl.k), r3(an.fl.lo), r3(an.fl.hi), LK(an.fl.k)], [], ['κ için %95 GA: vakalar üzerinden 2000 tekrarlı bootstrap (yüzdelik). Oranlar için %95 GA: Wilson.']] });
@@ -3320,7 +3455,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   const r3 = v => v == null ? '' : +v.toFixed(3);
   const ci = (k, n) => { if (!n) return ['', '']; const w = S.wilson(k, n); return [+(100 * w.lo).toFixed(1), +(100 * w.hi).toFixed(1)]; };
-  A.VALID = { cohen, fleiss, boot, analyse, LK };
+  A.VALID = { cohen, fleiss, boot, analyse, LK, buildCopy, synthDob, engineOf, fromCopy, kipSet };
 })();
 </script><script>/* PDF raporları (jsPDF + AutoTable, gömülü Open Sans ile Türkçe karakter desteği) */
 (function () {

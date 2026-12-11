@@ -670,6 +670,26 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 }
 @keyframes msup { from { transform: translateY(24px); opacity: 0; } }
 @media print { .tabbar, .more-sheet, .nav-tog { display: none !important; } }
+
+/* v1.5.0: veri tamlığı, plan kilidi, muayene notu */
+.pill.dq { cursor: default; font-variant-numeric: tabular-nums; }
+button.pill.dq { cursor: pointer; font: inherit; font-size: .76rem; font-weight: 650; }
+button.pill.dq:focus-visible { outline: 2px solid var(--teal2); outline-offset: 2px; }
+.dq-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.dq-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .9rem; }
+.dq-list li:first-child { border-top: 0; }
+.dq-g { margin: 14px 0 2px; font-size: .95rem; display: flex; gap: 8px; align-items: baseline; }
+.dq-card { border-left: 3px solid var(--warn, #b45309); }
+.sec-h .sec-dq { margin-left: auto; font-size: .72rem; font-weight: 650; padding: 2px 8px; border-radius: 99px; background: var(--warn-soft, #fff4e5); color: var(--warn, #b45309); white-space: nowrap; }
+.sec-h .sec-dq.ok { background: var(--ok-soft); color: var(--ok); }
+.req.dqr { font-weight: 700; }
+fieldset.planset { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.planset[disabled] { opacity: .78; }
+fieldset.planset[disabled] input, fieldset.planset[disabled] textarea, fieldset.planset[disabled] select { background: var(--soft); }
+.lockinfo { margin-bottom: 12px; }
+.dz-log { margin-top: 10px; } .dz-log ul { margin: 6px 0 0 18px; font-size: .86rem; }
+.note-ta { width: 100%; font: .88rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
+@media print { #dqBtn, #ntHasta { display: none !important; } }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');var n=null;try{n=localStorage.getItem('sbp-nav');}catch(e){}if(n==='mini'||(!n&&window.innerWidth<=1000))r.classList.add('nav-mini');})();</script>
 </head>
@@ -718,7 +738,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.4';</script>
+<script>window.APP_VERSION='1.5.0';</script>
 <script>
 /** @license
  *
@@ -2284,18 +2304,18 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     main(`<div class="page-h"><div><h1>Hastalar</h1><p class="muted">${APP.patients.length} kayıt · yalnız bu cihazda</p></div><div class="btns"><a class="btn cta" href="#/yeni"><i data-i="plus"></i> Yeni hasta kaydı</a></div></div>
       <div class="card"><div class="filters"><div class="searchbox"><i data-i="find"></i><input id="q" placeholder="Ad, soyad, T.C., dosya no, çalışma kodu" value="${esc(q.q || '')}"></div>
       <select id="fd"><option value="">Tüm durumlar</option>${['Değerlendirmede', 'Tedavide', 'Bırakmış', 'Azalttı', 'İçiyor', 'Nüks', 'Tamamlandı', 'Ulaşılamadı', 'İzlemden çıktı'].map(x => `<option ${x === st ? 'selected' : ''}>${x}</option>`).join('')}</select>
-      <select id="fr"><option value="">Tüm tedaviler</option>${KB.REGIMENS.map(r => `<option>${esc(r.ad)}</option>`).join('')}<option>Yalnız davranışsal destek</option></select></div><div id="list"></div></div>`);
+      <select id="fr"><option value="">Tüm tedaviler</option>${KB.REGIMENS.map(r => `<option>${esc(r.ad)}</option>`).join('')}<option>Yalnız davranışsal destek</option></select><select id="fq" title="Veri tamlığı"><option value="">Veri tamlığı: tümü</option><option value="eksik" ${q.veri === 'eksik' ? 'selected' : ''}>Eksik verisi olanlar</option></select></div><div id="list"></div></div>`);
     const draw = () => {
-      const t = $('#q').value.toLocaleLowerCase('tr'), d = $('#fd').value, r = $('#fr').value;
+      const t = $('#q').value.toLocaleLowerCase('tr'), d = $('#fd').value, r = $('#fr').value, fq = $('#fq').value;
       const L = APP.patients.filter(p => {
         const S = summary(p);
-        if (d && S.durum !== d) return false; if (r && S.rejim !== r) return false;
+        if (d && S.durum !== d) return false; if (r && S.rejim !== r) return false; if (fq === 'eksik' && !completeness(p).miss.length) return false;
         if (!t) return true; return [p.ad, p.soyad, p.tc, p.dosyaNo, p.kod, p.tel].some(x => (x || '').toLocaleLowerCase('tr').includes(t));
       }).sort((a, b) => (b.basvuru || '').localeCompare(a.basvuru || ''));
-      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl tbl-m"><thead><tr><th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}"><td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td data-l="Kod">${esc(p.kod || '')}</td><td data-l="Başvuru">${trDate(p.basvuru)}</td><td data-l="Yaş">${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td data-l="FTND">${S.ft ?? '—'}</td><td data-l="Evre">${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td data-l="Tedavi">${esc(S.rejim || '—')}</td><td data-l="Bırakma">${trDate(p.plan && p.plan.birakmaTarihi)}</td><td data-l="Durum">${durumPill(S.durum)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
+      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl tbl-m"><thead><tr><th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th><th>Veri</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}"><td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td data-l="Kod">${esc(p.kod || '')}</td><td data-l="Başvuru">${trDate(p.basvuru)}</td><td data-l="Yaş">${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td data-l="FTND">${S.ft ?? '—'}</td><td data-l="Evre">${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td data-l="Tedavi">${esc(S.rejim || '—')}</td><td data-l="Bırakma">${trDate(p.plan && p.plan.birakmaTarihi)}</td><td data-l="Durum">${durumPill(S.durum)}</td><td data-l="Veri">${dqPill(completeness(p))}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
       icons($('#list'));
     };
-    $('#q').oninput = draw; $('#fd').onchange = draw; $('#fr').onchange = draw; draw();
+    $('#q').oninput = draw; $('#fd').onchange = draw; $('#fr').onchange = draw; $('#fq').onchange = draw; draw();
   });
 
   // ------------------------------------------------------------ yeni hasta / kimlik
@@ -2369,7 +2389,53 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     });
   });
 
-  Object.assign(APP, { $, $$, esc, num, today, trDate, fmt, icons, svgIcon, toast, modal, confirmBox, download, fileName, main, copyText, form, bind, debounce, barChart, kmChart, router, loadAll, saveSettings, patient, pname, initials, visitsOf, dispsOf, savePatient, saveVisit, saveDisp, nextCode, summary, durumPill, dueList, plist, idForm });
+
+  // ------------------------------------------------------------ v1.5.0: zorunlu alan tamlığı
+  // Asgari veri seti: El Kitabı ilk değerlendirme alanları + Russell standardı (4. hafta, 6. ve 12. ayda CO doğrulaması).
+  const DQ_SIG = ['Sigara', 'Sarma tütün'];
+  function completeness(p) {
+    const i = p.ilk || {}, pl = p.plan || {}, items = [];
+    const has = v => Array.isArray(v) ? v.length > 0 : !(v === '' || v == null);
+    const add = (g, tab, k, l, v) => items.push({ g, tab, k, l, ok: has(v) });
+    add('Kimlik', 'kimlik', 'tel', 'Cep telefonu (izlem araması)', p.tel);
+    add('Kimlik', 'kimlik', 'arastirmaOnam', 'Araştırma onamı', p.arastirmaOnam);
+    const I = (k, l) => add('İlk değerlendirme', 'ilk', k, l, i[k]);
+    I('tarih', 'Değerlendirme tarihi'); I('durum', 'Tütün kullanım durumu'); I('urunler', 'Kullandığı ürünler');
+    const ya = E.age(p.dogum, i.tarih || p.basvuru);
+    if (ya != null && ya < 18) I('veliOnam', 'Veli/vasi onamı');
+    const sig = (i.urunler || []).some(u => DQ_SIG.includes(u)) || num(i.adet) != null;
+    if (sig) { I('adet', 'Günlük sigara sayısı'); I('yil', 'Aktif içilen süre'); KB.FTND.forEach((q, n) => I(q.k, `Fagerström ${n + 1}. madde`)); }
+    I('baslamaYasi', 'Başlama yaşı'); I('girisim', 'Önceki ciddi girişim'); I('tutum', 'Bırakma konusundaki tutum'); I('zaman', 'Bırakmayı düşündüğü zaman');
+    I('alkol', 'Alkol kullanımı'); I('co', 'Soluk CO (başlangıç)'); I('tas', 'TA sistolik'); I('tad', 'TA diyastolik'); I('boy', 'Boy'); I('kilo', 'Kilo');
+    if (has(i.tarih) || has(pl.rejimId)) {
+      const Pl = (k, l, v) => add('Tedavi planı', 'karar', k, l, v === undefined ? pl[k] : v);
+      Pl('rejimId', 'Farmakoterapi kararı');
+      if (has(pl.rejimId)) {
+        if (pl.rejimId !== 'yok') { Pl('birakmaTarihi', 'Hedef bırakma tarihi'); Pl('onam', 'Bilgilendirilmiş olur formu'); }
+        Pl('onayTarihi', 'Hekim onayı');
+      }
+    }
+    const st = p.izlemDurum || 'Aktif';
+    if (pl.birakmaTarihi && !['Ulaşılamadı', 'İzlemden çıktı'].includes(st)) {
+      const vs = visitsOf(p.id), lim = E.addDays(today(), -7);
+      E.schedule(pl.birakmaTarihi).forEach(sc => {
+        if (sc.tarih > lim) return;
+        const v = vs.find(x => x.nokta === sc.k) || vs.find(x => !x.nokta && Math.abs(E.daysBetween(sc.tarih, x.tarih)) <= Math.max(3, sc.gun * .15));
+        add('İzlem', 'takip', 'v:' + sc.k, `${sc.ad} izlemi (${trDate(sc.tarih)})`, v ? 1 : '');
+        if (!v) return;
+        add('İzlem', 'takip', 'ed:' + v.id, `${sc.ad}: sigara bırakma durumu`, v.durum);
+        if (['h4', 'a6', 'a12'].includes(sc.k) && v.durum === 'Bıraktı') {
+          add('İzlem', 'takip', 'ed:' + v.id, `${sc.ad}: soluk CO (Russell doğrulaması)`, v.co);
+          add('İzlem', 'takip', 'ed:' + v.id, `${sc.ad}: bırakma gününden beri içme`, v.icti);
+        }
+      });
+    }
+    const miss = items.filter(x => !x.ok), tot = items.length;
+    return { tot, ok: tot - miss.length, pct: tot ? Math.round((tot - miss.length) / tot * 100) : 100, miss, items };
+  }
+  const dqCls = q => q.pct >= 90 ? 'ok' : q.pct >= 70 ? 'warn' : 'bad';
+  const dqPill = (q, id) => id ? `<button type="button" class="pill dq ${dqCls(q)}" id="${id}" title="Zorunlu alan tamlığı ${q.ok}/${q.tot}; eksikleri görmek için dokunun">Veri %${q.pct}</button>` : `<span class="pill dq ${dqCls(q)}" title="Zorunlu alan tamlığı ${q.ok}/${q.tot}">%${q.pct}</span>`;
+  Object.assign(APP, { completeness, dqPill, dqCls, $, $$, esc, num, today, trDate, fmt, icons, svgIcon, toast, modal, confirmBox, download, fileName, main, copyText, form, bind, debounce, barChart, kmChart, router, loadAll, saveSettings, patient, pname, initials, visitsOf, dispsOf, savePatient, saveVisit, saveDisp, nextCode, summary, durumPill, dueList, plist, idForm });
 })();
 </script><script>/* Hasta dosyası: özet, kimlik, ilk değerlendirme, karar desteği ve plan, izlem, ilaç verilişi, HSYS aktarımı */
 (function () {
@@ -2405,18 +2471,117 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     main(`<a class="back" href="#/hastalar"><i data-i="back"></i> Hastalar</a>
       <div class="card"><div class="proc-head"><div class="pt-head"><span class="avatar">${esc(initials(p))}</span><div><h1>${esc(pname(p))}</h1>
         <div class="muted sm">${esc(p.kod || '')}${p.dosyaNo ? ' · Dosya ' + esc(p.dosyaNo) : ''} · ${S.yas ?? '—'} yaş · ${esc(p.cinsiyet || '—')} · Başvuru ${trDate(p.basvuru)}${p.ornek ? ' · <span class="pill gray">örnek veri</span>' : ''}</div>
-        <div class="calcline" style="margin-top:6px">${durumPill(S.durum)} ${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : ''} <span class="pill">FTND ${S.ft ?? '—'}${S.ft != null ? ' · ' + (A.settings.ftndOlcek == 3 ? KB.ftndLevel3(S.ft) : KB.ftndLevel5(S.ft)) : ''}</span> ${S.pky != null ? `<span class="pill">${fmt(S.pky)} paket-yıl</span>` : ''} ${S.rejim ? `<span class="pill acc">${esc(S.rejim)}</span>` : ''}</div></div></div>
-        <div class="btns"><button class="btn ghost sm" id="pdfDosya"><i data-i="pdf"></i> Hasta dosyası PDF</button><button class="btn ghost sm" id="pdfHasta"><i data-i="doc"></i> Hasta bilgilendirme</button><button class="btn ghost sm" id="tkHasta"><i data-i="calendar"></i> Takip çizelgesi</button>
+        <div class="calcline" style="margin-top:6px">${durumPill(S.durum)} ${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : ''} <span class="pill">FTND ${S.ft ?? '—'}${S.ft != null ? ' · ' + (A.settings.ftndOlcek == 3 ? KB.ftndLevel3(S.ft) : KB.ftndLevel5(S.ft)) : ''}</span> ${S.pky != null ? `<span class="pill">${fmt(S.pky)} paket-yıl</span>` : ''} ${S.rejim ? `<span class="pill acc">${esc(S.rejim)}</span>` : ''} ${A.dqPill(A.completeness(p), 'dqBtn')}</div></div></div>
+        <div class="btns"><button class="btn ghost sm" id="pdfDosya"><i data-i="pdf"></i> Hasta dosyası PDF</button><button class="btn ghost sm" id="pdfHasta"><i data-i="doc"></i> Hasta bilgilendirme</button><button class="btn ghost sm" id="tkHasta"><i data-i="calendar"></i> Takip çizelgesi</button><button class="btn ghost sm" id="ntHasta"><i data-i="copy"></i> Muayene notu</button>
         <select id="izd" title="İzlem durumu" style="width:auto">${['Aktif', 'Tamamlandı', 'Ulaşılamadı', 'İzlemden çıktı'].map(x => `<option ${x === (p.izlemDurum || 'Aktif') ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div></div>
       <nav class="tabs">${TABS.map(([k, l, ic]) => `<a href="#/hasta/${p.id}/${k}" class="${k === tab ? 'on' : ''}"><i data-i="${ic}"></i>${l}${k === 'takip' && nV ? `<em>${nV}</em>` : ''}${k === 'ilac' && nD ? `<em>${nD}</em>` : ''}</a>`).join('')}</nav>
       <div id="tabc"></div>`);
     $('#pdfDosya').onclick = () => A.PDF.patientFile(p);
     $('#pdfHasta').onclick = () => A.PDF.patientInfo(p);
     $('#tkHasta').onclick = () => A.takipCard(p);
+    $('#ntHasta').onclick = () => noteModal(p);
+    $('#dqBtn').onclick = () => dqModal(p);
     $('#izd').onchange = async e => { p.izlemDurum = e.target.value; await savePatient(p); toast('İzlem durumu: ' + p.izlemDurum); };
     const T = { ozet: tabOzet, ilk: tabIlk, karar: tabKarar, takip: tabTakip, ilac: tabIlac, hsys: tabHsys, kimlik: tabKimlik }[tab] || tabOzet;
     await T(p, $('#tabc')); icons($('#tabc'));
+    if (A.jump) { const k = A.jump; A.jump = null; setTimeout(() => dqJump(k), 80); }
   });
+
+  // ------------------------------------------------------------ v1.5.0: eksik veri listesi, alana gitme, işaretleme
+  function dqGo(p, tab, k) { A.jump = k; const h = `#/hasta/${p.id}/${tab}`; if (location.hash === h) A.router(); else location.hash = h; }
+  const dqField = (root, k) => root.querySelector(`[data-b="${k}"],[data-seg="${k}"],[data-scale="${k}"],[data-multi="${k}"]`);
+  function dqJump(k) {
+    const tc = $('#tabc'); if (!tc) return;
+    if (k.startsWith('ed:')) { const b = tc.querySelector(`[data-ed="${k.slice(3)}"]`); if (b) b.click(); return; }
+    let el = k.startsWith('v:') ? tc.querySelector('.sched') : k === 'onayTarihi' ? $('#onay') : dqField(tc, k);
+    const box = el && (el.closest('.fld') || el);
+    if (!box) return;
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash');
+    if (el.matches('input,select,textarea')) el.focus({ preventScroll: true });
+  }
+  function dqListHtml(L) { return `<ul class="dq-list">${L.map(x => `<li><span>${esc(x.l)}</span><button type="button" class="btn ghost sm" data-dqgo="${esc(x.tab)}|${esc(x.k)}">Git <i data-i="next"></i></button></li>`).join('')}</ul>`; }
+  function dqModal(p) {
+    const q = A.completeness(p), groups = [...new Set(q.items.map(x => x.g))];
+    const m = modal(`<h3><i data-i="checkc"></i> Veri tamlığı: %${q.pct} (${q.ok}/${q.tot} zorunlu alan)</h3>
+      <p class="muted sm">Zorunlu alanlar El Kitabı ilk değerlendirme veri seti ve Russell standardına (4. hafta, 6. ve 12. ayda soluk CO doğrulaması) göre belirlenir. Yalnız tarihi bir haftadan fazla geçmiş izlem noktaları sayılır.</p>
+      ${q.miss.length ? groups.map(g => { const L = q.miss.filter(x => x.g === g); return L.length ? `<h4 class="dq-g">${esc(g)} <span class="muted sm">${L.length} eksik</span></h4>${dqListHtml(L)}` : ''; }).join('') : '<div class="alert ok"><i data-i="check"></i><span>Zorunlu alanların tümü dolu.</span></div>'}
+      <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Kapat</button></div>`);
+    m.addEventListener('click', e => { const b = e.target.closest('[data-dqgo]'); if (!b) return; const [tab, k] = b.getAttribute('data-dqgo').split('|'); m.remove(); dqGo(p, tab, k); });
+  }
+  // zorunlu alanlara yıldız, bölüm başlığına eksik sayısı; başlıktaki yüzdeyi günceller
+  function dqMark(root, p, tab) {
+    if (!root) return;
+    const q = A.completeness(p), its = q.items.filter(x => x.tab === tab);
+    $$('.req.dqr', root).forEach(x => x.remove());
+    its.forEach(x => { const el = dqField(root, x.k), f = el && el.closest('.fld'), lb = f && f.querySelector('.lbl'); if (lb && !lb.querySelector('.req')) lb.insertAdjacentHTML('beforeend', '<span class="req dqr" title="Zorunlu alan">*</span>'); });
+    $$('.card', root).forEach(c => { const h = c.querySelector('.sec-h'); if (!h) return; const L = its.filter(x => dqField(c, x.k)); let b = h.querySelector('.sec-dq'); if (!L.length) { if (b) b.remove(); return; } const n = L.filter(x => !x.ok).length; if (!b) { b = document.createElement('span'); b.className = 'sec-dq'; h.appendChild(b); } b.textContent = n ? `${n} eksik` : 'tamam'; b.classList.toggle('ok', !n); });
+    const hb = $('#dqBtn'); if (hb) { hb.textContent = 'Veri %' + q.pct; hb.className = 'pill dq ' + A.dqCls(q); hb.title = `Zorunlu alan tamlığı ${q.ok}/${q.tot}; eksikleri görmek için dokunun`; }
+  }
+
+  // ------------------------------------------------------------ v1.5.0: muayene notu taslağı (kimlik bilgisi içermez)
+  function noteText(p, mode) {
+    const i = p.ilk || {}, pl = p.plan || {}, S = summary(p), ctx = E.context(p, A.settings), cut = A.settings.coCut;
+    const list = a => Array.isArray(a) ? a.filter(Boolean).join(', ') : (a || '');
+    const semi = a => a.filter(x => x != null && x !== false && String(x).trim() !== '').join('; ');
+    const L = [];
+    if (mode === 'kontrol') {
+      const vs = visitsOf(p.id), v = vs[vs.length - 1]; if (!v) return 'Kayıtlı izlem yok.';
+      const nk = E.SCHEDULE.find(s => s.k === v.nokta);
+      L.push(`SİGARA BIRAKMA POLİKLİNİĞİ · KONTROL MUAYENESİ (${nk ? nk.ad : 'ara kontrol'}, ${trDate(v.tarih)}${v.tip ? ', ' + v.tip.toLocaleLowerCase('tr') : ''})`);
+      if (pl.birakmaTarihi) L.push(`Bırakma günü ${trDate(pl.birakmaTarihi)} (${E.daysBetween(pl.birakmaTarihi, v.tarih)}. gün). Tedavi: ${pl.rejim || 'belirtilmemiş'}.`);
+      L.push('Sigara durumu: ' + semi([v.durum || 'belirtilmemiş', v.icti && 'bırakma gününden beri içme: ' + v.icti, v.sonSigara && 'en son sigara: ' + v.sonSigara, v.gunlukAdet && 'şu an günde ' + v.gunlukAdet + ' adet']) + '.');
+      if (num(v.co) != null) L.push(`Soluk CO ${v.co} ppm${v.durum === 'Bıraktı' ? (num(v.co) <= cut ? ` (≤${cut} ppm; abstinans doğrulandı)` : ` (>${cut} ppm; abstinans doğrulanamadı)`) : ''}.`);
+      else if (v.durum === 'Bıraktı') L.push('Soluk CO ölçülmedi; abstinans biyokimyasal olarak doğrulanmadı.');
+      const k0 = num(i.kilo), k1 = num(v.kilo);
+      const vit = semi([k1 != null && `kilo ${v.kilo} kg${k0 != null ? ` (başlangıca göre ${k1 - k0 >= 0 ? '+' : ''}${fmt(k1 - k0)} kg)` : ''}`, v.ta && `TA ${v.ta} mmHg`]);
+      if (vit) L.push(vit.charAt(0).toLocaleUpperCase('tr') + vit.slice(1) + '.');
+      L.push(`Yan etki: ${list(v.yanEtki) || 'bildirilmedi'}. Yoksunluk belirtileri: ${list(v.yoksunluk) || 'yok'}.${v.uyum ? ' İlaç uyumu: ' + v.uyum + '.' : ''}`);
+      L.push('Sonuç: ' + semi([v.tedavi || 'belirtilmemiş', v.yeniTedavi, v.sonrakiKontrol && 'sonraki kontrol ' + trDate(v.sonrakiKontrol)]) + '.');
+      if (v.not) L.push('Not: ' + v.not);
+    } else {
+      L.push(`SİGARA BIRAKMA POLİKLİNİĞİ · İLK MUAYENE (${trDate(i.tarih || p.basvuru)})`);
+      if (i.yonlendiren || i.yonlendirmeNedeni) L.push(`Başvuru: ${semi([i.yonlendiren, i.yonlendirmeNedeni])}.`);
+      const tob = semi([i.durum, list(i.urunler), i.adet && i.adet + ' adet/gün', i.yil && i.yil + ' yıl', S.pky != null && fmt(S.pky) + ' paket-yıl', i.baslamaYasi && i.baslamaYasi + ' yaşında başlamış', i.geceIcme === 'Evet' && 'gece uyanıp içiyor', i.digerUrun]);
+      if (tob) L.push('Tütün öyküsü: ' + tob + '.');
+      if (i.girisim === 'Var') L.push('Önceki girişim: ' + semi([`${i.girisimSayisi || '?'} kez`, i.enUzun && 'en uzun ' + i.enUzun, list(i.oncekiYontemler) && 'yöntemler: ' + list(i.oncekiYontemler), list(i.oncekiYararli) && 'yarar gördüğü: ' + list(i.oncekiYararli), list(i.oncekiYetersiz) && 'yetersiz yarar: ' + list(i.oncekiYetersiz), list(i.oncekiIntolerans) && 'yan etki nedeniyle bıraktığı: ' + list(i.oncekiIntolerans)]) + '.');
+      else if (i.girisim) L.push(`Önceki ciddi girişim: ${i.girisim.toLocaleLowerCase('tr')}.`);
+      if (S.ft != null) L.push(`Bağımlılık: FTND ${S.ft}/10 (${KB.ftndLevel3(S.ft).toLocaleLowerCase('tr')})${KB.hsi(i) != null ? ', HSI ' + KB.hsi(i) + '/6' : ''}.`);
+      const mot = semi([i.tutum, i.zaman, [i.istek, i.onem, i.guven].some(x => x !== undefined && x !== '') && `istek/önem/güven ${i.istek ?? '–'}/${i.onem ?? '–'}/${i.guven ?? '–'} (0–10)`, S.st && 'değişim evresi: ' + S.st.ad.toLocaleLowerCase('tr')]);
+      if (mot) L.push('Motivasyon: ' + mot + '.');
+      const conds = [...ctx.conds].filter(k => KB.COND[k] && !['yas18', 'yas65'].includes(k)).map(k => KB.COND[k].ad);
+      const ek = (i.ekHastalik || []).map(k => (KB.COMORB_EXTRA.find(c => c.k === k) || {}).ad || k);
+      const meds = KB.MEDS.filter(m => ctx.meds.has(m.id)).map(m => m.ad);
+      L.push(`Tedavi seçimini etkileyen durumlar: ${conds.join(', ') || 'yok'}.${ek.length ? ' Diğer hastalıklar: ' + ek.join(', ') + '.' : ''}`);
+      if (meds.length || i.ilacNot) L.push('Düzenli ilaçlar: ' + semi([meds.join(', '), i.ilacNot]) + '.');
+      const psy = semi([i.alkol && 'alkol: ' + i.alkol.toLocaleLowerCase('tr'), i.digerMadde && 'diğer madde: ' + i.digerMadde, (i.hadsA || i.hadsD) && `HADS-A/D ${i.hadsA || '–'}/${i.hadsD || '–'}`]);
+      if (psy) L.push(psy.charAt(0).toLocaleUpperCase('tr') + psy.slice(1) + '.');
+      const boy = num(i.boy), kilo = num(i.kilo);
+      const mu = semi([i.tas && `TA ${i.tas}/${i.tad || '–'} mmHg`, i.nabiz && `nabız ${i.nabiz}/dk`, i.spo2 && `SpO₂ %${i.spo2}`, boy && kilo && `BKİ ${fmt(kilo / (boy / 100) ** 2)} kg/m²`, i.co && `soluk CO ${i.co} ppm${i.coSure ? ' (son sigaradan ' + i.coSure + ' sonra)' : ''}`, ctx.egfr != null && `eGFR ${ctx.egfr}`, i.alt && `ALT ${i.alt}`]);
+      if (mu) L.push('Muayene ve tetkik: ' + mu + '.' + (i.bulgular ? ' ' + i.bulgular : ''));
+      if (pl.rejimId) {
+        L.push('Plan: ' + semi([list(pl.mudahale), 'farmakoterapi: ' + (pl.rejim || pl.rejimId), pl.birakmaTarihi && 'hedef bırakma günü ' + trDate(pl.birakmaTarihi), pl.ilkKontrol && 'ilk kontrol ' + trDate(pl.ilkKontrol)]) + '.');
+        if (pl.doz) L.push('Doz: ' + pl.doz.replace(/\n+•?\s*/g, '; ').replace(/:\s*;/g, ':').replace(/;\s*;/g, ';') + (/[.;]$/.test(pl.doz.trim()) ? '' : '.'));
+        if (pl.onam || (pl.bilgi || []).length) L.push(semi([pl.onam && 'Bilgilendirilmiş olur formu ' + pl.onam.toLocaleLowerCase('tr'), list(pl.bilgi)]) + '.');
+        L.push(pl.onayTarihi ? `Plan ${trDate(pl.onayTarihi)} tarihinde hekim tarafından onaylandı.` : 'Plan henüz onaylanmadı (taslak).');
+      }
+    }
+    const hk = pl.hekim || A.settings.hekim; if (hk) L.push('Değerlendiren hekim: ' + hk);
+    return L.join('\n');
+  }
+  function noteModal(p) {
+    const hasV = visitsOf(p.id).length; let mode = hasV ? 'kontrol' : 'ilk';
+    const m = modal(`<h3><i data-i="doc"></i> Muayene notu taslağı</h3>
+      <div class="seg sm" role="radiogroup" id="ntM" style="margin-bottom:10px"><button type="button" role="radio" data-m="ilk">İlk muayene</button><button type="button" role="radio" data-m="kontrol" ${hasV ? '' : 'disabled title="Kayıtlı izlem yok"'}>Son kontrol</button></div>
+      <textarea id="ntT" rows="14" class="note-ta" aria-label="Muayene notu"></textarea>
+      <p class="small-note">Kayıtlı yapılandırılmış veriden oluşturulur; ad, T.C. kimlik no ve iletişim bilgisi içermez. Yapıştırmadan önce okuyup gerekirse düzeltin. HSYS açıklama alanına veya hastane bilgi sistemindeki muayene notuna yapıştırılabilir.</p>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:8px"><button class="btn ghost" data-close>Kapat</button><button class="btn primary" id="ntC"><i data-i="copy"></i> Kopyala</button></div>`, { wide: true });
+    const draw = () => { $('#ntT', m).value = noteText(p, mode); $$('#ntM [data-m]', m).forEach(b => { const on = b.getAttribute('data-m') === mode; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
+    $('#ntM', m).onclick = e => { const b = e.target.closest('[data-m]'); if (!b || b.disabled) return; mode = b.getAttribute('data-m'); draw(); };
+    $('#ntC', m).onclick = () => A.copyText($('#ntT', m).value);
+    draw();
+  }
+  A.noteText = noteText;
 
   // ------------------------------------------------------------ özet
   function tabOzet(p, el) {
@@ -2430,6 +2595,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div><span>İstek · önem · güven</span><b>${esc(i.istek || '—')} · ${esc(i.onem || '—')} · ${esc(i.guven || '—')}</b></div>
         <div><span>Soluk CO</span><b>${i.co ? esc(i.co) + ' ppm' : '—'}</b></div><div><span>eGFR</span><b>${ctx.egfr ?? '—'}</b></div>
       </div>
+      ${(() => { const q = A.completeness(p); return q.miss.length ? `<div class="card dq-card"><div class="card-h"><h2>Eksik veriler</h2><span class="muted sm">${q.ok}/${q.tot} zorunlu alan dolu</span><button type="button" class="btn ghost sm" id="dqAll">Tümü (${q.miss.length})</button></div>${dqListHtml(q.miss.slice(0, 4))}</div>` : ''; })()}
       <div class="grid" style="align-items:start">
         <div class="card w6"><div class="card-h"><h2>Önerilen tedavi</h2><a class="btn ghost sm" href="#/hasta/${p.id}/karar">Ayrıntı</a></div>
           ${rec.top ? `<p><b>${esc(rec.top.R.ad)}</b> <span class="pill ${KB.LV[rec.top.lv].c}">${esc(KB.LV[rec.top.lv].l)}</span></p><p class="muted sm">${esc(rec.beh.baslik)}</p>` : rec.behOnly && (KB.ftnd(p.ilk) != null || p.ilk.adet) ? `<p><b>Yalnız davranışsal destek (ilaç yok)</b> <span class="pill ok">İlk basamak</span></p><p class="muted sm">${esc(rec.behOnly.neden)}</p>` : '<p class="muted">İlk değerlendirme tamamlandığında öneri oluşur.</p>'}
@@ -2437,6 +2603,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
           ${p.plan.rejimId && p.plan.rejimId !== 'yok' ? `<div class="btn-row" style="margin-top:10px"><span class="muted sm" style="align-self:center">Hastaya verilecekler:</span><button class="btn sm primary" data-mat="tk"><i data-i="calendar"></i> Takip çizelgesi</button><button class="btn sm ghost" data-mat="bilgi"><i data-i="doc"></i> Bilgilendirme</button><button class="btn sm ghost" data-mat="kars"><i data-i="users"></i> İlaç karşılaştırma</button></div>` : ''}</div>
         <div class="card w6"><div class="card-h"><h2>İzlem</h2><a class="btn ghost sm" href="#/hasta/${p.id}/takip">İzlem ekle</a></div>${schedBoxes(p, sch, vs)}</div>
       </div>`;    el.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => ({ tk: () => A.takipCard(p), bilgi: () => A.PDF.patientInfo(p), kars: () => A.compareCard(p) })[b.dataset.mat]());
+    if ($('#dqAll', el)) $('#dqAll', el).onclick = () => dqModal(p);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-dqgo]'); if (!b) return; const [tab, k] = b.getAttribute('data-dqgo').split('|'); dqGo(p, tab, k); });
   }
   function schedBoxes(p, sch, vs) {
     if (!sch.length) return '<p class="muted">Bırakma günü belirlendiğinde izlem takvimi oluşur.</p>';
@@ -2447,7 +2615,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function tabKimlik(p, el) {
     el.innerHTML = `<div class="card" id="kf">${A.idForm(p)}<div class="form-foot"><span class="savestate muted sm" id="ss">Değişiklikler otomatik kaydedilir</span><button class="btn danger ghost sm" id="del"><i data-i="trash"></i> Hastayı sil</button></div></div>`;
     const save = debounce(async () => { await savePatient(p); $('#ss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
-    bind($('#kf'), p, save); A.leave = () => save.flush();
+    bind($('#kf'), p, () => { save(); dqMark($('#kf'), p, 'kimlik'); }); dqMark($('#kf'), p, 'kimlik'); A.leave = () => save.flush();
     $('#del').onclick = async () => {
       if (!await confirmBox(`${pname(p)} ve tüm izlem / ilaç kayıtları silinsin mi?`, 'Sil', true, 'HSYS\'de işleme alınmış hasta HSYS\'den silinemez (tutanak gerekir); bu işlem yalnız bu cihazdaki kaydı siler.')) return;
       for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id);
@@ -2552,11 +2720,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     bind(root, i, k => {
       if (k === 'adet' && num(i.adet) != null) { const f4 = KB.adetToF4(i.adet); if (f4 && i.f4 !== f4) { i.f4 = f4; $$('[data-seg="f4"]', root).forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === f4)); } }
       if (k === 'tarih') p.basvuru = p.basvuru || i.tarih;
-      calc(); save();
+      calc(); save(); dqMark(root, p, 'ilk');
     });
     root.addEventListener('click', e => { const b = e.target.closest('[data-rk]'); if (!b) return; const k = b.getAttribute('data-rk'), v = b.getAttribute('data-v'); i.risk[k] = i.risk[k] === v ? '' : v; $$(`[data-rk="${k}"]`, root).forEach(x => x.classList.toggle('on', x.getAttribute('data-v') === i.risk[k])); calc(); save(); });
     $('#medq').oninput = e => { const t = e.target.value.toLocaleLowerCase('tr'); $$('#meds .chip').forEach(c => c.hidden = t && !c.getAttribute('data-n').includes(t) && !c.classList.contains('on')); $$('#meds .medgrp').forEach(g => g.hidden = !$$('.chip', g).some(c => !c.hidden)); };
-    calc(); A.leave = () => save.flush();
+    calc(); dqMark(root, p, 'ilk'); A.leave = () => save.flush();
   }
 
   // ------------------------------------------------------------ karar desteği
@@ -2576,7 +2744,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${r.sts.flatMap(s => s.reasons.filter(x => x.lv !== 'izlem' || r.sts.length === 1)).filter((x, j, a) => a.findIndex(y => y.lv === x.lv && y.ad === x.ad && y.t === x.t) === j).slice(0, 8).map(x => `<div class="sm"><span class="cell ${KB.LV[x.lv].c}" style="min-width:0">${esc(KB.LV[x.lv].l)}</span> <b>${esc(x.ad)}</b> — ${esc(x.t)}</div>`).join('')}
         ${!r.excluded ? `<details class="more"><summary>Doz şeması</summary>${doseD.map(d => `<div class="sm" style="margin-top:4px"><b>${esc(KB.DRUGS[d].ad)}</b></div><ul class="dose">${KB.DOSE[d](ctx).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}</details>` : ''}
         <div class="ev">${esc(r.R.kanit)}</div>
-        ${!r.excluded ? `<button class="btn sm ${isTop ? 'primary' : 'ghost'}" data-pick="${r.R.id}"><i data-i="check"></i> Bu tedaviyi plana aktar</button>` : ''}</div>`;
+        ${!r.excluded ? `<button class="btn sm ${isTop ? 'primary' : 'ghost'}" data-pick="${r.R.id}" ${pl.onayTarihi ? 'disabled title="Plan onaylı ve kilitli"' : ''}><i data-i="check"></i> Bu tedaviyi plana aktar</button>` : ''}</div>`;
     };
     const ixRows = KB.MEDS.filter(m => ctx.meds.has(m.id));
     el.innerHTML = `${!ok ? '<div class="alert info"><i data-i="info"></i><span>İlk değerlendirmede günlük sigara sayısı ve Fagerström yanıtları girilmeden öneri sınırlı kalır.</span></div>' : ''}
@@ -2598,11 +2766,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
           ${ixRows.length ? `<div class="tbl-scroll"><table class="mx"><thead><tr><th>Hastanın ilacı</th>${['VAR', 'BUP', 'SİT', 'NRT'].map(x => `<th class="c">${x}</th>`).join('')}</tr></thead><tbody>${ixRows.map(m => `<tr><td><b>${esc(m.ad)}</b><div class="sm muted">${esc(m.sinif)}</div></td>${['var', 'bup', 'sit', 'nrt'].map(d => { const [lv, t] = m.ix[d]; return `<td class="c" title="${esc(t)}"><span class="cell ${KB.IXLV[lv].c}" style="min-width:70px">${esc(KB.IXLV[lv].l)}</span><div class="sm muted" style="max-width:150px">${lv !== 'yok' ? esc(t) : ''}</div></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="muted">Katalogdaki ilaçlardan seçili ilaç yok.' + (i.ilacNot ? ' Katalog dışı ilaçlar: ' + esc(i.ilacNot) + ' — hekim tarafından değerlendirilmeli.' : '') + '</p>'}
           ${rec.kes.length ? `<h3 style="margin:12px 0 6px">Sigarayı bırakmanın ilaç düzeylerine etkisi</h3>${rec.kes.map(k => `<div class="alert warn"><i data-i="alert"></i><span><b>${esc(k.ad)}:</b> ${esc(k.t)}</span></div>`).join('')}` : ''}</div>
       </div>
-      <div class="card" id="plan"><div class="card-h"><h2>Hekim kararı ve tedavi planı</h2>${pl.onayTarihi ? `<span class="pill ok">Onaylandı ${trDate(pl.onayTarihi)}</span>` : '<span class="pill warn">Taslak</span>'}</div><div id="planf"></div></div>`;
+      <div class="card" id="plan"><div class="card-h"><h2>Hekim kararı ve tedavi planı</h2>${pl.onayTarihi ? `<span class="pill ok"><i data-i="lock"></i> Onaylandı ${trDate(pl.onayTarihi)}</span>` : '<span class="pill warn">Taslak</span>'}</div><div id="planf"></div></div>`;
     const drawPlan = () => {
-      const f = form(pl);
+      const f = form(pl), locked = !!pl.onayTarihi, dz = pl.duzeltme || [];
+      const lockHtml = locked ? `<div class="alert info lockinfo"><i data-i="lock"></i><span>Plan ${trDate(pl.onayTarihi)} tarihinde onaylandı ve kilitlendi. Değiştirmek için <b>Düzeltme için kilidi aç</b> düğmesini kullanın; düzeltme nedeni kaydedilir ve plan yeniden onay gerektirir.</span></div>` : dz.length ? `<div class="alert warn"><i data-i="edit"></i><span>Plan düzeltme için açıldı; değişiklikten sonra yeniden onaylayın.</span></div>` : '';
+      const dzHtml = dz.length ? `<details class="more dz-log"><summary>Düzeltme kayıtları (${dz.length})</summary><ul>${dz.map(d => `<li><b>${trDate(String(d.tarih).slice(0, 10))}</b>${d.onceOnay ? ` · önceki onay ${trDate(d.onceOnay)}` : ''}: ${esc(d.neden)}</li>`).join('')}</ul></details>` : '';
       const suggestQuit = E.addDays(today(), pl.rejimId && ['var', 'bup'].some(d => (KB.REGIMENS.find(r => r.id === pl.rejimId) || { ilac: [] }).ilac.includes(d)) ? 8 : pl.rejimId === 'sit' ? 5 : 7);
-      $('#planf').innerHTML = `<div class="grid">
+      $('#planf').innerHTML = `${lockHtml}<fieldset class="planset"${locked ? ' disabled' : ''}><div class="grid">
         ${f.multi('mudahale', 'Davranışsal müdahale', MUDAHALE)}
         ${f.sel('rejimId', 'Seçilen farmakoterapi', [...KB.REGIMENS.map(r => [r.id, r.ad]), ['yok', 'Yalnız davranışsal destek (ilaç yok)']], { w: 6 })}
         <div class="fld w6"><label class="lbl">Motor önerisi ile uyum</label><div class="info" id="uyum"></div></div>
@@ -2612,8 +2782,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${f.ta('kriz', 'Kriz / nüks önleme planı', { rows: 2, ph: 'örn. istek geldiğinde 10 dk geciktir, yürüyüş, su; ağız spreyi; eşini ara' })}
         ${f.multi('bilgi', 'Bilgilendirme', ['Kullanım ve yan etkiler anlatıldı', 'Yazılı bilgi verildi', 'İzlem planı anlatıldı', 'ALO 171 bilgisi verildi'])}
         ${f.seg('onam', 'Bilgilendirilmiş olur formu', ['Alındı', 'Alınmadı'], { w: 6 })}${f.seg('izlemSekli', 'Planlanan izlem şekli', ['Yüz yüze', 'Uzaktan görüşme uygun', 'Karma'], { w: 6, sm: 1 })}
-        <div class="fld w6"><label class="lbl">İzlem takvimi</label><div class="info sm" id="schedI"></div></div></div>
-        <div class="form-foot"><span class="savestate muted sm" id="ss">Taslak otomatik kaydedilir</span><div class="btn-row"><button class="btn ghost" id="pdfKarar"><i data-i="pdf"></i> Karar destek raporu</button><button class="btn ghost" id="tkPlan"><i data-i="calendar"></i> Takip çizelgesi</button><button class="btn primary" id="onay"><i data-i="check"></i> Planı onayla</button></div></div>`;
+        <div class="fld w6"><label class="lbl">İzlem takvimi</label><div class="info sm" id="schedI"></div></div></div></fieldset>${dzHtml}
+        <div class="form-foot"><span class="savestate muted sm" id="ss">${locked ? '<i data-i="lock"></i> Onaylı plan kilitli' : 'Taslak otomatik kaydedilir'}</span><div class="btn-row"><button class="btn ghost" id="pdfKarar"><i data-i="pdf"></i> Karar destek raporu</button><button class="btn ghost" id="tkPlan"><i data-i="calendar"></i> Takip çizelgesi</button>${locked ? '<button class="btn ghost" id="unlock"><i data-i="edit"></i> Düzeltme için kilidi aç</button>' : '<button class="btn primary" id="onay"><i data-i="check"></i> Planı onayla</button>'}</div></div>`;
       icons($('#planf'));
       const upd = () => {
         const top = rec.top; const sel = pl.rejimId; const mid = top ? top.R.id : 'yok', mad = top ? top.R.ad : 'Yalnız davranışsal destek';
@@ -2621,9 +2791,9 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         const sch = E.schedule(pl.birakmaTarihi); $('#schedI').innerHTML = sch.length ? sch.map(s => `${esc(s.ad)}: ${trDate(s.tarih)}`).join(' · ') : 'Bırakma tarihi girildiğinde oluşur.';
       };
       const save = debounce(async () => { const R = KB.REGIMENS.find(r => r.id === pl.rejimId); pl.rejim = R ? R.ad : pl.rejimId === 'yok' ? 'Yalnız davranışsal destek' : ''; pl.motorOneri = rec.top ? rec.top.R.id : 'yok'; await savePatient(p); $('#ss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
-      bind($('#planf'), pl, k => { if (k === 'birakmaTarihi' && pl.birakmaTarihi && !pl.ilkKontrol) { pl.ilkKontrol = E.addDays(pl.birakmaTarihi, 7); $('[data-b="ilkKontrol"]').value = pl.ilkKontrol; } upd(); save(); });
-      if (!pl.hekim) { pl.hekim = A.settings.hekim; $('[data-b="hekim"]').value = pl.hekim; }
-      upd(); A.leave = () => save.flush();
+      bind($('#planf'), pl, k => { if (pl.onayTarihi) return; if (k === 'birakmaTarihi' && pl.birakmaTarihi && !pl.ilkKontrol) { pl.ilkKontrol = E.addDays(pl.birakmaTarihi, 7); $('[data-b="ilkKontrol"]').value = pl.ilkKontrol; } upd(); save(); dqMark($('#planf'), p, 'karar'); });
+      if (!pl.hekim && !locked) { pl.hekim = A.settings.hekim; $('[data-b="hekim"]').value = pl.hekim; }
+      upd(); dqMark($('#planf'), p, 'karar'); A.leave = () => save.flush();
       $('#dozAl').onclick = () => { const R = KB.REGIMENS.find(r => r.id === pl.rejimId); if (!R) return toast('Önce farmakoterapiyi seçin.', 'warn'); pl.doz = R.ilac.map(d => `${KB.DRUGS[d].ad} (${KB.DRUGS[d].urun}):\n` + KB.DOSE[d](ctx).map(x => '• ' + x).join('\n')).join('\n\n'); $('[data-b="doz"]').value = pl.doz; save(); };
       $('#gerAl').onclick = () => {
         const r = rec.regs.find(x => x.R.id === pl.rejimId);
@@ -2633,20 +2803,32 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         if (pl.rejimId && pl.rejimId !== (rec.top ? rec.top.R.id : 'yok')) parts.push(`Motor önerisi (${rec.top ? rec.top.R.ad : 'yalnız davranışsal destek'}) yerine bu seçenek tercih edildi: `);
         pl.gerekce = parts.join(' '); $('[data-b="gerekce"]').value = pl.gerekce; save();
       };
-      $('#onay').onclick = async () => {
+      if (locked) $('#unlock').onclick = () => {
+        const m = modal(`<h3><i data-i="edit"></i> Onaylı planda düzeltme</h3>
+          <p class="muted sm">Plan ${trDate(pl.onayTarihi)} tarihinde onaylandı. Kilit açılınca plan taslağa döner ve yeniden onay gerekir. Düzeltme nedeni hasta dosyasına ve PDF raporlarına işlenir.</p>
+          <div class="fld w12"><label class="lbl" for="dzN">Düzeltme nedeni<span class="req">*</span></label><textarea id="dzN" rows="3" placeholder="örn. doz yazımı düzeltildi; bırakma günü hastanın isteğiyle ertelendi"></textarea></div>
+          <div class="btn-row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="dzOk"><i data-i="edit"></i> Kilidi aç</button></div>`);
+        setTimeout(() => $('#dzN', m).focus(), 30);
+        $('#dzOk', m).onclick = async () => {
+          const neden = $('#dzN', m).value.trim(); if (neden.length < 5) return toast('Düzeltme nedenini yazın.', 'warn');
+          pl.duzeltme = [...(pl.duzeltme || []), { tarih: new Date().toISOString(), onceOnay: pl.onayTarihi, neden }];
+          delete pl.onayTarihi; delete pl.onayZamani; await savePatient(p); m.remove(); toast('Kilit açıldı; plan taslak'); A.router();
+        };
+      };
+      if (!locked) $('#onay').onclick = async () => {
         if (!pl.rejimId) return toast('Farmakoterapi seçimini yapın (ilaç yoksa "Yalnız davranışsal destek").', 'warn');
         const r = rec.regs.find(x => x.R.id === pl.rejimId);
         if (r && (r.excluded || r.lv === 'onerilmez')) { if (!await confirmBox(`${r.R.ad} bu hasta için "${KB.LV[r.lv].l}" olarak değerlendirildi. Yine de onaylansın mı?`, 'Gerekçeyle onayla', true, 'Gerekçe alanına kontrendikasyona rağmen seçim nedenini yazınız.')) return; }
         if (ctx.has('yas18') && i.veliOnam !== 'Alındı' && !await confirmBox('18 yaş altı hasta: veli/vasi onamı kaydedilmedi. Plan yine de onaylansın mı?', 'Onayla', true, 'Onam İlk değerlendirme › Adolesan bölümüne kaydedilir.')) return;
         if (pl.onam !== 'Alındı' && pl.rejimId !== 'yok') toast('Bilgilendirilmiş olur formu alınmadı olarak işaretli.', 'warn');
-        pl.onayTarihi = today(); await save.flush(); toast('Tedavi planı onaylandı'); location.hash = `#/hasta/${p.id}/ozet`;
+        pl.onayTarihi = today(); pl.onayZamani = new Date().toISOString(); await save.flush(); toast('Tedavi planı onaylandı ve kilitlendi'); location.hash = `#/hasta/${p.id}/ozet`;
       };
       $('#pdfKarar').onclick = async () => { await save.flush(); A.PDF.decision(p); };
       $('#tkPlan').onclick = async () => { await save.flush(); A.takipCard(p); };
     };
     drawPlan();
     $('#pcmpBtn').onclick = () => A.compareCard(p);
-    el.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; pl.rejimId = b.getAttribute('data-pick'); drawPlan(); $('#plan').scrollIntoView({ behavior: 'smooth' }); $('[data-b="rejimId"]').dispatchEvent(new Event('change', { bubbles: true })); });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; if (pl.onayTarihi) return toast('Plan onaylı ve kilitli; önce kilidi açın.', 'warn'); pl.rejimId = b.getAttribute('data-pick'); drawPlan(); $('#plan').scrollIntoView({ behavior: 'smooth' }); $('[data-b="rejimId"]').dispatchEvent(new Event('change', { bubbles: true })); });
   }
 
   // ------------------------------------------------------------ izlem
@@ -2754,13 +2936,14 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       <div class="card"><div class="card-h"><h2>HSYS işlem durumu</h2></div><div class="grid" id="hf">${f.text('islemeAlindi', 'HSYS\'de işleme alındığı tarih', { w: 4, type: 'date', hint: 'İşleme alınan hasta HSYS\'den silinemez' })}${f.seg('ilkForm', 'İlk muayene formu', ['Girildi', 'Girilmedi'], { w: 4 })}${f.seg('onam', 'Onam formu HSYS\'ye işlendi', ['Evet', 'Hayır'], { w: 4 })}${f.text('not', 'Not', { w: 12 })}</div></div>
       ${rows.map(([t, rs]) => `<div class="card"><div class="card-h"><h2>${esc(t)}</h2><button class="btn ghost sm" data-cpall="${esc(t)}"><i data-i="copy"></i> Tümünü metin olarak kopyala</button></div>${rs.map(([l, v]) => `<div class="copyrow"><span class="l">${esc(l)}</span><span class="v ${v ? '' : 'empty'}">${v ? esc(v) : 'boş'}</span>${v ? `<button class="btn ghost sm" data-cp="${esc(v)}"><i data-i="copy"></i></button>` : '<span></span>'}</div>`).join('')}</div>`).join('')}
       ${lv ? `<div class="card"><div class="card-h"><h2>Son kontrol muayenesi (${trDate(lv.tarih)})</h2></div>${[['Bırakma tarihinden itibaren bir nefes kadar bile içti mi?', lv.icti === "5'ten fazla" ? "5'den fazla" : lv.icti], ['En son sigara', lv.sonSigara], ['Sigara bırakma durumu', lv.durum === 'Bıraktı' ? 'Bıraktı' : lv.durum ? 'Bırakmadı' : ''], ['Günde kaç adet içiyor', lv.gunlukAdet], ['CO', lv.co], ['Kontrol sonucu', lv.tedavi === 'Tedaviye devam' ? 'Tedaviye Devam' : lv.tedavi === 'Tedavi değişikliği' ? 'Tedavi Değişikliği' : lv.tedavi === 'Tedaviyi sonlandır' ? 'Tedaviyi Sonlandır' : ''], ['Sonraki kontrol tarihi', trDate(lv.sonrakiKontrol)], ['Notlar', lv.not]].map(([l, v]) => `<div class="copyrow"><span class="l">${esc(l)}</span><span class="v ${v ? '' : 'empty'}">${v ? esc(v) : 'boş'}</span>${v ? `<button class="btn ghost sm" data-cp="${esc(v)}"><i data-i="copy"></i></button>` : '<span></span>'}</div>`).join('')}</div>` : ''}
-      <div class="btn-row"><button class="btn ghost" id="hsysPdf"><i data-i="pdf"></i> HSYS giriş özeti (PDF)</button><a class="btn ghost" href="https://hsys2.saglik.gov.tr/giris" target="_blank" rel="noopener"><i data-i="link"></i> HSYS'yi aç</a></div>`;
+      <div class="btn-row"><button class="btn ghost" id="hsysPdf"><i data-i="pdf"></i> HSYS giriş özeti (PDF)</button><button class="btn ghost" id="hsysNot"><i data-i="copy"></i> Muayene notu taslağı</button><a class="btn ghost" href="https://hsys2.saglik.gov.tr/giris" target="_blank" rel="noopener"><i data-i="link"></i> HSYS'yi aç</a></div>`;
     const save = debounce(() => savePatient(p)); bind($('#hf'), H, save); A.leave = () => save.flush();
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-cp]'); if (b) A.copyText(b.getAttribute('data-cp'));
       const a = e.target.closest('[data-cpall]'); if (a) { const r = rows.find(x => x[0] === a.getAttribute('data-cpall')); A.copyText(r[1].map(([l, v]) => `${l}: ${v || ''}`).join('\n')); }
     });
     $('#hsysPdf').onclick = () => A.PDF.hsys(p);
+    $('#hsysNot').onclick = () => noteModal(p);
   }
 })();
 </script><script>/* Analiz (araştırma), dışa aktarma, kılavuz, ayarlar, örnek veri ve başlangıç */
@@ -3926,6 +4109,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       if (m.sub) { doc.setFont('OS', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED); doc.text(m.sub, w - M, 34, { align: 'right' }); }
       doc.setDrawColor(...LINE); doc.setLineWidth(0.3); doc.line(M, h - 13, w - M, h - 13);
       doc.setFont('OS', 'normal'); doc.setFontSize(7.3); doc.setTextColor(...MUTED); if (m.foot) doc.text(m.foot, M, h - 9);
+      if (doc._draft) {
+        try { doc.saveGraphicsState(); if (doc.GState) doc.setGState(new doc.GState({ opacity: 0.07 })); doc.setFont('OS', 'bold'); doc.setFontSize(64); doc.setTextColor(...BAD); doc.text('TASLAK', w / 2 - 52, h / 2 + 40, { angle: 35 }); doc.restoreGraphicsState(); } catch (e) { }
+        doc.setFont('OS', 'bold'); doc.setFontSize(7.4); doc.setTextColor(...BAD); doc.text('ONAYLANMAMIŞ TASLAK', w - M, 7, { align: 'right' }); doc.setFont('OS', 'normal'); doc.setFontSize(7.3); doc.setTextColor(...MUTED);
+      }
       doc.text(`Sayfa ${i}/${n}`, w - M, h - 9, { align: 'right' }); doc.setFontSize(6.6);
       doc.text(doc.splitTextToSize(`${st.altBilgi ? st.altBilgi + ' · ' : ''}Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) temelinde · Oluşturma: ${new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}`, w - 2 * M)[0], M, h - 5.5);
     }
@@ -3977,8 +4164,9 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function planBlock(doc, y, p) {
     const pl = p.plan || {}; if (!pl.rejimId && !pl.birakmaTarihi) return y;
     y = sec(doc, y, 'Hekim kararı ve tedavi planı');
+    if (!pl.onayTarihi) { doc._draft = true; y = alertBox(doc, y, 'Onaylanmamış taslak plan: hekim onayı verilmeden uygulanmamalı ve hastaya verilmemelidir.', 'bad'); }
     const top = pl.motorOneri && KB.REGIMENS.find(r => r.id === pl.motorOneri);
-    y = kv(doc, y, [['Farmakoterapi', pl.rejim, false, { fontStyle: 'bold' }], ['Motor önerisi', top ? top.ad + (pl.rejimId === pl.motorOneri ? ' (uyumlu)' : ' (farklı)') : ''], ['Davranışsal müdahale', (pl.mudahale || []).join(', '), true], ['İlaç, doz ve süre', pl.doz, true], ['Gerekçe', pl.gerekce, true], ['Hedef bırakma tarihi', trDate(pl.birakmaTarihi)], ['İlk kontrol', trDate(pl.ilkKontrol)], ['Kriz / nüks planı', pl.kriz, true], ['Bilgilendirme', (pl.bilgi || []).join(', '), true], ['Onam', pl.onam], ['Onay tarihi', trDate(pl.onayTarihi)]]);
+    y = kv(doc, y, [['Farmakoterapi', pl.rejim, false, { fontStyle: 'bold' }], ['Motor önerisi', top ? top.ad + (pl.rejimId === pl.motorOneri ? ' (uyumlu)' : ' (farklı)') : ''], ['Davranışsal müdahale', (pl.mudahale || []).join(', '), true], ['İlaç, doz ve süre', pl.doz, true], ['Gerekçe', pl.gerekce, true], ['Hedef bırakma tarihi', trDate(pl.birakmaTarihi)], ['İlk kontrol', trDate(pl.ilkKontrol)], ['Kriz / nüks planı', pl.kriz, true], ['Bilgilendirme', (pl.bilgi || []).join(', '), true], ['Onam', pl.onam], ['Onay tarihi', trDate(pl.onayTarihi)], ['Düzeltmeler', (pl.duzeltme || []).map(d => `${trDate(String(d.tarih).slice(0, 10))}: ${d.neden}`).join('; '), true]]);
     return y;
   }
   function followBlock(doc, y, p) {
@@ -4165,6 +4353,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function takip(p) {
     const D = A.takipData(p); if (D.err) { A.toast(D.err, 'warn'); return; }
     const doc = begin('Sigara bırakma takip çizelgesi', A.pname(p), `${A.pname(p)} · ALO 171 Sigara Bırakma Danışma Hattı`);
+    if (!(p.plan || {}).onayTarihi) doc._draft = true;
     let y = heading(doc, TOP + 1, 'Sigara Bırakma Takip Çizelgeniz', A.pname(p));
     const w = W(doc), boxH = 22;
     doc.setFillColor(227, 244, 243); doc.roundedRect(M, y, w - 2 * M, boxH, 3, 3, 'F');

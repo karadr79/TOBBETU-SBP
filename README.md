@@ -63,6 +63,11 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.5.0** (veri tamlığı, onay kilidi, muayene notu)
+- Zorunlu alan tamlığı: her hasta için "Veri %N" göstergesi (başlıkta ve Hastalar listesinde), eksik alan listesi ve "Git" ile ilgili alana gitme; formlarda zorunlu alan yıldızı ve bölüm başına eksik sayısı; listede "Eksik verisi olanlar" süzgeci. Ölçüt: El Kitabı ilk değerlendirme veri seti ve Russell standardı (4. hafta, 6. ve 12. ayda soluk CO); yalnız tarihi bir haftadan fazla geçmiş izlem noktaları sayılır.
+- Onaydan sonra kilit: onaylanan tedavi planı düzenlemeye kapanır; değişiklik için gerekçe yazılarak kilit açılır, düzeltme kaydı tutulur ve plan yeniden onay ister. Onaylanmamış planlı PDF'lerde (hasta dosyası, karar özeti, takip çizelgesi) "TASLAK" filigranı ve uyarı.
+- Muayene notu taslağı: ilk muayene veya son kontrol için yapılandırılmış veriden kimlik bilgisi içermeyen, kopyalanabilir not (hasta başlığında ve HSYS sekmesinde).
+
 **1.4.4** (alt çubuk)
 - Telefonda alt çubukta Kontroller yerine Kılavuz; Kontroller Diğer paneline taşındı (Pano, Hastalar, Yeni hasta, Kılavuz, Diğer).
 

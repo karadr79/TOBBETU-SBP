@@ -63,6 +63,12 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.4.1** (görsel düzenleme)
+- Yeni hasta kaydı öne çıkarıldı: panoda karşılama alanında büyük "Yeni hasta kaydı" düğmesi, iki sütun genişliğinde vurgulu kart (dönen renkli kenarlık), sol menünün en üstünde ayrı düğme, telefonda pano, hastalar ve kontroller sayfalarında yüzen düğme.
+- Renkli kenarlıklar: hızlı erişim kartları ve istatistik kartları kendi renkleriyle; kart başlıklarında renk işareti; üzerine gelince renkli kenar.
+- Yeni hasta sayfasında adım göstergesi (Kimlik → İlk değerlendirme → Tedavi planı) ve hareketli üst kenar.
+- Hareketler hafif tutuldu ve cihazda "hareketi azalt" açıksa tümü kapanır; düğme yazılarında kontrast WCAG AA (≥4.5:1).
+
 **1.4.0** (hasta takip çizelgeleri)
 - Hasta takip çizelgesi (ekran ve PDF): seçilen ilaca göre tarihli doz takvimi, her doz için işaret kutusu, vurgulu bırakma günü, kutu/reçete planı, kullanım notları, yan etkiler ve ne zaman doktora başvurulacağı. Dupons, Nicorette bant ve Nikitabs kâğıt tablolarından uyarlandı; Qsmok için de eklendi. Kombine tedavide her ilaç ayrı sayfada, kısa etkili NRT ayrı bölümde.
 - Tarihler bırakma gününden hesaplanır (sabit yıl yok): vareniklin ve bupropion bırakmadan 7 gün önce, sitizin 4 gün önce başlar (bırakma 8. ve 5. gün); bant bırakma günü başlar. Başlangıç tarihi değiştirilebilir; bırakma günü şemanın dışına düşerse (vareniklin 8.–14., bupropion 7.–14., sitizin ≤5. gün) uyarı verilir. Başlangıç tarihi geçmişse de uyarı verilir.

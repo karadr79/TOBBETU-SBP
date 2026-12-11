@@ -977,12 +977,15 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     gebelik: { ad: 'Gebelik / gebelik planı', grup: 'Özel durum', ilac: K(['onerilmez', 'Gebelik kategorisi C; gebelikte tavsiye edilmez (El Kitabı, gebelik önerileri)'], ['kontr', 'Gebelikte kontrendike / önerilmez (karşılaştırma tablosu; El Kitabı)'], ['kontr', 'Gebelik kategorisi D; kontrendike'], ['dikkat', 'Bant kategori D. Yalnız danışmanlıkla bırakamayan gebede ikinci basamak; yarar-zarar değerlendirmesiyle (El Kitabı)'], ['dikkat', 'Kısa etkili NRT kategori C. Danışmanlıkla bırakamayanda ikinci basamak; aralıklı form tercih edilir']) },
     emzirme: { ad: 'Emzirme', grup: 'Özel durum', ilac: K(['dikkat', 'Süte geçiş verisi sınırlı; yarar-zarar değerlendirmesi'], ['dikkat', 'Süte geçer; laktasyonda kullanımı önerilmez (El Kitabı)'], ['kontr', 'Laktasyonda kontrendike'], ['dikkat', 'NRT süte geçer; hekim kontrolünde'], ['dikkat', 'Kısa etkili form emzirdikten hemen sonra; hekim kontrolünde (El Kitabı)']) },
     yas18: { ad: '18 yaş altı', grup: 'Özel durum', ilac: K(['onerilmez', '<18 yaşta onaylı değil'], ['onerilmez', '<18 yaşta kullanılmamalı'], ['onerilmez', '<18 yaşta kullanılmaz'], ['dikkat', 'NRT ürünleri 18 yaş üzeri için; ergende uzman değerlendirmesi'], ['dikkat', 'Ergende uzman değerlendirmesi']) },
-    yas65: { ad: '≥65 yaş', grup: 'Özel durum', ilac: K(['izlem', 'Kullanılabilir; böbrek işlevini değerlendir'], ['dikkat', 'Kullanılabilir; günlük doz yarıya (150 mg/gün) indirilir (El Kitabı)'], ['veri', '>65 yaşta veri yetersiz; kullanılması önerilmez (El Kitabı Tablo 11)'], ['uygun', 'Geriatrik popülasyonda NRT oldukça güvenilir (El Kitabı)']) },
+    yas65: { ad: '≥65 yaş', grup: 'Özel durum', ilac: K(['izlem', 'Kullanılabilir; böbrek işlevini değerlendir'], ['dikkat', 'Kullanılabilir; günlük doz yarıya (150 mg/gün) indirilir (El Kitabı)'], ['onerilmez', '>65 yaşta veri yetersiz; kullanılmaz (El Kitabı, sitizin bölümü ve Tablo 11)'], ['uygun', 'Geriatrik popülasyonda NRT oldukça güvenilir (El Kitabı)']) },
     bobrekHafif: { ad: 'Böbrek hastalığı (eGFR 30–59)', grup: 'Böbrek / karaciğer', ilac: K(['izlem', 'Hafif–orta böbrek yetmezliğinde doz ayarı gerekmez'], ['dikkat', 'Dikkatli kullan; düşük doz düşünülebilir'], ['onerilmez', 'Böbrek yetmezliğinde veri yok; önerilmez (doz %64 idrarla atılır)'], ['izlem', 'Dikkatli kullanım (El Kitabı)']) },
-    bobrekAgir: { ad: 'Ağır böbrek yetmezliği (eGFR <30) / diyaliz', grup: 'Böbrek / karaciğer', ilac: K(['dikkat', 'Doz ayarı: 3 gün 1×0,5 mg, sonra en çok 1×1 mg/gün. Son dönem böbrek hastalığında önerilmez'], ['dikkat', 'Ağır böbrek yetmezliğinde doz yarıya (150 mg/gün) indirilir'], ['onerilmez', 'Böbrek yetmezliğinde kullanılmaz (El Kitabı Tablo 11)'], ['dikkat', 'Dikkatli kullanım; nikotin klirensi azalabilir']) },
+    bobrekAgir: { ad: 'Ağır böbrek yetmezliği (eGFR 15–29)', grup: 'Böbrek / karaciğer', ilac: K(['dikkat', 'Doz ayarı: 3 gün 1×0,5 mg, sonra en çok 1×1 mg/gün. eGFR <15 / diyalizde ayrı kural uygulanır'], ['dikkat', 'Ağır böbrek yetmezliğinde doz yarıya (150 mg/gün) indirilir'], ['onerilmez', 'Böbrek yetmezliğinde kullanılmaz (El Kitabı Tablo 11)'], ['dikkat', 'Dikkatli kullanım; nikotin klirensi azalabilir']) },
+    bobrekSon: { ad: 'Son dönem böbrek hastalığı (eGFR <15) / diyaliz', grup: 'Böbrek / karaciğer', ilac: K(['onerilmez', 'AB KÜB: son dönem böbrek hastalığında deneyim yetersiz, önerilmez. Kaçınılmazsa hemodiyalizde en çok 0,5 mg/gün (FDA etiketi); diyalizle uzaklaşır'], ['dikkat', 'En çok 150 mg/gün; aktif metabolitler birikir, nöbet eşiği düşebilir. Diyalizle uzaklaşmaz'], ['onerilmez', 'Böbrek yetmezliğinde kullanılmaz (El Kitabı Tablo 11)'], ['dikkat', 'NRT kullanılabilir; nikotin/kotinin klirensi azalır, düşük dozla başlayıp yoksunluğa göre ayarla'], ['dikkat', 'Kısa etkili NRT ihtiyaca göre ayarlanabilir; klirens azalır'])},
     karaciger: { ad: 'Karaciğer hastalığı (hafif–orta)', grup: 'Böbrek / karaciğer', ilac: K(['uygun', 'Karaciğer yetmezliğinde doz değişikliği gerekmez'], ['dikkat', 'Dikkat; doz 150 mg/gün'], ['onerilmez', 'Karaciğer yetmezliğinde veri yok; önerilmez'], ['izlem', 'Dikkatli kullanım']) },
     karacigerAgir: { ad: 'Ağır karaciğer yetmezliği / siroz', grup: 'Böbrek / karaciğer', ilac: K(['uygun', 'Doz ayarı gerekmez (renal atılım)'], ['kontr', 'Ağır hepatik sirozda kontrendike (KÜB)'], ['onerilmez', 'Önerilmez'], ['dikkat', 'Nikotin klirensi azalır; dikkatli kullanım']) },
     epilepsi: { ad: 'Epilepsi / nöbet öyküsü', grup: 'Nöropsikiyatrik', ilac: K(['dikkat', 'Nöbet bildirimleri var; yakın takip'], ['kontr', 'Aktif ya da geçirilmiş nöbet öyküsünde kontrendike'], ['veri', 'Veri sınırlı'], ['uygun', 'Kısıtlama yok']) },
+    nobetSupheli: { ad: 'Nöbet riski doğrulanmadı (güvenlik sorusu "Evet" ya da antiepileptik kullanımı)', grup: 'Otomatik', ilac: K(['dikkat', 'Nöbet öyküsü netleşene kadar yakın takip'], ['kontr', 'Nöbet öyküsü netleşene kadar bupropion verilmez'], ['veri', 'Veri sınırlı'], ['uygun', 'Kullanılabilir']) },
+    gebeSupheli: { ad: 'Gebelik/emzirme olasılığı doğrulanmadı (güvenlik sorusu "Evet")', grup: 'Otomatik', ilac: K(['onerilmez', 'Gebelik dışlanana kadar önerilmez (gebelik testi)'], ['kontr', 'Gebelik dışlanana kadar verilmez'], ['kontr', 'Gebelik dışlanana kadar verilmez'], ['dikkat', 'Gebelik dışlanana kadar yalnız danışmanlıkla bırakamayanda'], ['dikkat', 'Gebelik dışlanana kadar aralıklı kısa etkili form tercih edilir']) },
     mssTravma: { ad: 'Kafa travması / MSS tümörü / inme sonrası bilinç kaybı', grup: 'Nöropsikiyatrik', ilac: K(['dikkat', 'Yakın takip'], ['kontr', 'Nöbet eşiğini düşüren durum: kontrendike'], ['veri', 'Veri sınırlı'], ['uygun', 'Kısıtlama yok']) },
     yemeBoz: { ad: 'Anoreksiya nervoza / bulimiya (öykü)', grup: 'Nöropsikiyatrik', ilac: K(['uygun', 'Kullanılabilir'], ['kontr', 'Nöbet riski: kontrendike'], ['uygun', 'Kullanılabilir'], ['uygun', 'Kullanılabilir']) },
     bipolar: { ad: 'Bipolar bozukluk', grup: 'Nöropsikiyatrik', ilac: K(['dikkat', 'Psikiyatrik izlem; stabil dönemde'], ['kontr', 'Bipolar bozuklukta kontrendike (El Kitabı); manik kayma riski'], ['dikkat', 'Psikiyatrik izlem'], ['uygun', 'Kullanılabilir; psikiyatrik izlem']) },
@@ -1097,12 +1100,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   // ------------------------------------------------------------ doz şemaları
   const DOSE = {
     var: p => {
+      if (p.has('bobrekSon')) return ['Son dönem böbrek hastalığı / diyaliz: AB KÜB önermez; başka seçenek (NRT) öncelikli', 'Kaçınılmazsa (FDA): 0,5 mg günde 1 kez, en yüksek doz 0,5 mg/gün; tolerans yakından izlenir', 'Vareniklin diyalizle uzaklaşır', 'Bırakma günü: tedavinin 8.–14. günü', 'Bulantı ve nöropsikiyatrik yakınmalar her izlemde sorgulanır'];
       const agir = p.egfr != null && p.egfr < 30;
       return agir ? ['1.–3. gün: 0,5 mg günde 1 kez', '4. günden itibaren: 1 mg günde 1 kez (en yüksek doz 1 mg/gün; eGFR <30)', 'Bırakma günü: tedavinin 8.–14. günü (tercihen 7. gün sonu)', 'Süre: 12 hafta; bırakmış olanda +12 hafta idame düşünülebilir', 'Tok karnına, bir bardak suyla; bulantıda yemekle alınır']
         : ['1.–3. gün: 0,5 mg günde 1 kez', '4.–7. gün: 0,5 mg günde 2 kez', '8. günden itibaren: 1 mg günde 2 kez', 'Bırakma günü: tedavinin 8.–14. günü (tercihen 7. gün sonu)', 'Süre: en az 12 hafta; bırakmış olanda +12 hafta idame düşünülebilir', 'Tok karnına, bir bardak suyla. Bulantı sürerse günlük doz 1 mg\'a indirilir, sonra yeniden artırma denenir. Kesilirken azaltmaya gerek yoktur'];
     },
     bup: p => {
-      const yarim = (p.yas != null && p.yas >= 65) || p.has('karaciger') || p.has('bobrekHafif') || p.has('bobrekAgir') || (p.kilo != null && p.kilo < 45) || p.medHas('klopidogrel');
+      const yarim = (p.yas != null && p.yas >= 65) || p.has('karaciger') || p.has('bobrekHafif') || p.has('bobrekAgir') || p.has('bobrekSon') || (p.kilo != null && p.kilo < 45) || p.medHas('klopidogrel');
       return yarim ? ['Günde 1 kez 150 mg (yaş ≥65, böbrek/karaciğer yetmezliği, <45 kg ya da CYP2B6 inhibitörü nedeniyle yarım doz)', 'Bırakma günü: tedavinin 7.–14. günü', 'Süre: 7–12 hafta; nüks riski sürüyorsa 6 aya uzatılabilir', 'Sabah alınır; uykusuzluk olursa daha erken saatte']
         : ['1.–3. gün: 150 mg günde 1 kez (sabah)', '4. günden itibaren: 150 mg günde 2 kez (dozlar arası en az 8 saat; örn. 08.00 ve 16.00)', 'Bırakma günü: tedavinin 7.–14. günü', 'Süre: 7–12 hafta; nüks riski sürüyorsa 6 aya uzatılabilir', 'Son doz yatmadan önce alınmaz (uykusuzluk)'];
     },
@@ -1260,7 +1264,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const auto = [];
     if (yas != null && yas < 18) { conds.add('yas18'); auto.push('yas18'); }
     if (yas != null && yas >= 65) { conds.add('yas65'); auto.push('yas65'); }
-    if (eg != null && eg < 30) { conds.add('bobrekAgir'); auto.push('bobrekAgir'); conds.delete('bobrekHafif'); }
+    if (conds.has('bobrekSon') || (eg != null && eg < 15)) { if (!conds.has('bobrekSon')) { conds.add('bobrekSon'); auto.push('bobrekSon'); } conds.delete('bobrekAgir'); conds.delete('bobrekHafif'); }
+    else if (eg != null && eg < 30) { conds.add('bobrekAgir'); auto.push('bobrekAgir'); conds.delete('bobrekHafif'); }
     else if (eg != null && eg < 60 && !conds.has('bobrekAgir')) { conds.add('bobrekHafif'); auto.push('bobrekHafif'); }
     if (p.cinsiyet === 'Erkek') { conds.delete('gebelik'); conds.delete('emzirme'); }
     // E/H/B güvenlik soruları → koşullar
@@ -1271,6 +1276,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (rf.meslek === 'E') conds.add('meslek');
     if (i.alkol === 'Riskli kullanım' || i.alkol === 'Alkol kullanım bozukluğu') conds.add('alkolBag');
     const meds = new Set(i.ilaclar || []);
+    // Güvenlik sorusu "Evet" ama ilgili koşul seçilmemişse ihtiyatlı davran (hekim koşulu seçince kalkar)
+    const riskBos = [];
+    const nobetC = ['epilepsi', 'mssTravma'].some(k => conds.has(k));
+    if (!nobetC && (rf.nobet === 'E' || meds.has('antiepileptik') || meds.has('valproat'))) { conds.add('nobetSupheli'); auto.push('nobetSupheli'); if (rf.nobet === 'E') riskBos.push('nöbet / MSS'); }
+    if (p.cinsiyet !== 'Erkek' && rf.gebe === 'E' && !conds.has('gebelik') && !conds.has('emzirme')) { conds.add('gebeSupheli'); auto.push('gebeSupheli'); riskBos.push('gebelik / emzirme'); }
+    if (rf.kv === 'E' && !['yakinMI', 'unstabil', 'aritmi', 'yakinInme'].some(k => conds.has(k))) riskBos.push('akut kardiyovasküler olay');
+    if (rf.psik === 'E' && !['bipolar', 'depresyon', 'sizofreni', 'anksiyete'].some(k => conds.has(k))) riskBos.push('psikiyatrik hastalık');
     if (i.alkol && i.alkol !== 'Kullanmıyor') meds.add('alkol');
     const ftnd = KB.ftnd(i);
     const adet = num(i.adet);
@@ -1278,7 +1290,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const has = k => conds.has(k);
     const medHas = k => meds.has(k);
     const unknown = Object.entries(rf).filter(([, v]) => v === 'B').map(([k]) => k);
-    return { p, ilk: i, yas, egfr: eg, cr, conds, auto, meds, ftnd, adet, kilo, has, medHas, unknown, settings: settings || {}, stage: KB.stage(i) };
+    return { p, ilk: i, yas, egfr: eg, cr, conds, auto, riskBos, meds, ftnd, adet, kilo, has, medHas, unknown, settings: settings || {}, stage: KB.stage(i) };
   }
 
   // ------------------------------------------------------------ ilaç uygunluğu
@@ -1397,6 +1409,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         if (ctx.has('depresyon')) { score += 6; why.push('Eşlik eden depresyonda antidepresan etki ek yarar sağlayabilir'); }
         if (engel.has('Kilo alımı kaygısı')) { score += 5; why.push('Kilo alımı kaygısı: bupropion kilo artışını geciktirir'); }
       }
+      if (ctx.has('gebelik') || ctx.has('emzirme') || ctx.has('gebeSupheli')) {
+        if (R.id === 'nrtk') { score += 22; why.push('Gebelik/emzirme: danışmanlık yetmezse aralıklı kısa etkili NRT tercih edilir (toplam nikotin maruziyeti daha düşük)'); }
+        if (R.id === 'nrtb') { score -= 4; minus.push('Gebelikte bant sürekli nikotin verir; kullanılacaksa 16 saatlik bant, gece çıkarılır'); }
+        if (R.kombine || R.id === 'kombNrt') { score -= 30; minus.push('Gebelik/emzirmede kombinasyon yalnız tek NRT ile bırakamayanda'); }
+      }
       if (R.id === 'kombNrt' && engel.has('Yoksunluk belirtileri')) { score += 3; why.push('Önceki girişimlerde yoksunluk belirgin: kısa etkili form istek ataklarını hızla karşılar'); }
       if (R.id === 'sit') why.push('Kısa (25 günlük) kür; düşük maliyet');
       if (R.id === 'var' && ctx.has('stabilKVH')) why.push('Stabil KVH\'de etkin ve güvenli (Kanıt A)');
@@ -1415,15 +1432,19 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     // ---- uyarılar
     if (ctx.has('intihar')) alerts.push({ s: 'bad', t: 'Güncel intihar düşüncesi / yakın girişim: ilaç başlamadan önce acil psikiyatrik değerlendirme.' });
     if (ctx.has('yakinMI') || ctx.has('unstabil') || ctx.has('yakinInme')) alerts.push({ s: 'bad', t: 'Akut kardiyovasküler olay: tedavi kardiyoloji ile birlikte planlanmalı. Hastanede yatış, bırakma girişimi için önemli bir fırsattır (Kanıt A).' });
+    if (ctx.has('gebelik') || ctx.has('emzirme') || ctx.has('gebeSupheli')) alerts.unshift({ s: 'bad', t: 'Gebelik/emzirme: ilk basamak ilaç değil, yoğun psikososyal destektir. Aşağıdaki ilaç sıralaması yalnız danışmanlıkla bırakamayan hasta içindir.' });
     if (ctx.has('gebelik')) alerts.push({ s: 'warn', t: 'Gebelik: ilk seçenek yoğun psikososyal destektir (RR 1,44). Bupropion, vareniklin ve sitizin tavsiye edilmez; NRT yalnız danışmanlıkla bırakamayanda ikinci basamak.' });
     if (ctx.has('alkolKesilme')) alerts.push({ s: 'warn', t: 'Alkol/benzodiazepin ani kesilmesi: nöbet riski nedeniyle bupropion verilmez; kesilme planı ilgili birimle koordine edilmeli.' });
     const hadsA = num(i.hadsA), hadsD = num(i.hadsD);
     if ((hadsA != null && hadsA >= 11) || (hadsD != null && hadsD >= 11)) alerts.push({ s: 'warn', t: `HADS ${hadsA != null ? 'A=' + hadsA : ''}${hadsA != null && hadsD != null ? ', ' : ''}${hadsD != null ? 'D=' + hadsD : ''} (≥11): klinik düzeyde belirti olasılığı — psikiyatrik değerlendirme ve tedavi süresince duygudurum izlemi.` });
     else if ((hadsA != null && hadsA >= 8) || (hadsD != null && hadsD >= 8)) alerts.push({ s: 'warn', t: 'HADS sınırda (8–10): duygudurum izlemi.' });
+    if (ctx.riskBos.length) alerts.push({ s: 'bad', t: `Güvenlik sorusunda "Evet" yanıtı var ama ilgili hastalık seçilmedi (${ctx.riskBos.join('; ')}). Durumu netleştirip "Eşlik eden durumlar"dan seçin; o zamana kadar motor ihtiyatlı davranır.` });
+    if (ctx.has('nobetSupheli') && !ctx.riskBos.includes('nöbet / MSS')) alerts.push({ s: 'warn', t: 'Antiepileptik ilaç kayıtlı ama epilepsi/nöbet öyküsü seçilmedi: endikasyonu sorun. Nöbet öyküsü varsa bupropion kontrendikedir.' });
     if (ctx.unknown.length) alerts.push({ s: 'warn', t: `Güvenlik sorularında "bilinmiyor" yanıtı var (${ctx.unknown.length}): ilaç seçmeden önce netleştirilmeli.` });
     if ((i.urunler || []).some(u => u === 'Elektronik sigara' || u === 'Isıtılmış tütün')) alerts.push({ s: 'warn', t: 'Elektronik sigara / ısıtılmış tütün kullanımı: bu ürünler bırakma tedavisi olarak önerilmez; hedef tüm nikotin ürünlerinden tam bırakmadır (El Kitabı).' });
     if (ctx.egfr == null && (ctx.has('yas65') || ctx.has('dmT1') || ctx.has('dmT2') || ctx.has('htKontrollu') || ctx.has('htKontrolsuz'))) notes.push('Böbrek işlevi bilinmiyor: vareniklin ve sitizin dozu/uygunluğu için kreatinin ya da eGFR girilmesi önerilir.');
-    if (ctx.egfr != null && ctx.egfr < 30) notes.push(`eGFR ${ctx.egfr} mL/dk/1,73 m²: vareniklin en çok 1 mg/gün; sitizin önerilmez; bupropion 150 mg/gün.`);
+    if (ctx.has('bobrekSon')) notes.push(`${ctx.egfr != null ? 'eGFR ' + ctx.egfr + ' mL/dk/1,73 m², ' : ''}son dönem böbrek hastalığı / diyaliz: NRT öncelikli; vareniklin AB KÜB'de önerilmez (kaçınılmazsa HD'de en çok 0,5 mg/gün); sitizin önerilmez; bupropion en çok 150 mg/gün.`);
+    else if (ctx.egfr != null && ctx.egfr < 30) notes.push(`eGFR ${ctx.egfr} mL/dk/1,73 m²: vareniklin en çok 1 mg/gün; sitizin önerilmez; bupropion 150 mg/gün.`);
 
     // sigara bırakmanın ilaç düzeylerine etkisi
     const kes = KB.MEDS.filter(m => ctx.meds.has(m.id) && m.kes).map(m => ({ ad: m.ad, t: m.kes }));

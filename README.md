@@ -63,6 +63,10 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.1.1**
+- Bupropion, nöroleptik/antipsikotik kullanımında kontrendike (El Kitabı 01.12.2026).
+- Yakın ağır kardiyak olay (yakın MI/AKS, unstabil anjina) ve ciddi aritmide NRT "önerilmez" (El Kitabı); yalnız kardiyoloji onayıyla hekim kararı.
+
 **1.1.0**
 - Tarih hesapları yerel saate göre yapılır (Türkiye saatinde izlem takvimi ve SBP en erken veriliş tarihi 1 gün erken çıkıyordu).
 - Son dönem böbrek hastalığı / diyaliz ayrı koşul (eGFR <15'te otomatik): NRT öncelikli; vareniklin önerilmez, kaçınılmazsa en çok 0,5 mg/gün.

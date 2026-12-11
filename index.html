@@ -508,6 +508,17 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 @media (max-width: 720px) { .w1, .w7, .w9, .w10, .w11 { grid-column: span 12; } }
 .medpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 18px; }
 .filters .tg { font-size: .85rem; }
+
+/* Telefonda hasta listesi kart görünümü */
+@media (max-width: 640px) {
+  .tbl-m thead { display: none; }
+  .tbl-m, .tbl-m tbody { display: block; }
+  .tbl-m tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .tbl-m td { border: 0; padding: 0; font-size: .86rem; }
+  .tbl-m td.who { grid-column: 1 / -1; }
+  .tbl-m td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .74rem; }
+  .tbl-m td[data-l="Durum"], .tbl-m td[data-l="Tedavi"] { grid-column: span 1; }
+}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -1754,6 +1765,9 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  // T.C. kimlik no algoritma denetimi (11 hane, ilk hane ≠ 0, 10. ve 11. hane sağlama)
+  const tcOk = t => { if (!/^[1-9]\d{10}$/.test(t || '')) return false; const d = [...t].map(Number); const o = d[0] + d[2] + d[4] + d[6] + d[8], e = d[1] + d[3] + d[5] + d[7]; return ((o * 7 - e) % 10 + 10) % 10 === d[9] && d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10]; };
+  window.tcOk = tcOk;
   const trDate = s => { if (!s) return '—'; const d = new Date(s.length === 10 ? s + 'T00:00' : s); return isNaN(d) ? s : d.toLocaleDateString('tr-TR'); };
   const fmt = (n, d = 1) => n == null || isNaN(n) ? '—' : (+n).toFixed(d).replace('.', ',');
 
@@ -1880,7 +1894,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
 
   // ------------------------------------------------------------ grafikler (SVG)
   function barChart(data, o = {}) { // [{l, v, c}]
-    const W = o.w || 560, H = o.h || 200, pl = 34, pb = 28, pt = 12, max = o.pct ? 100 : Math.max(1, ...data.map(d => d.v)) * 1.12;
+    const W = o.w || 560, H = o.h || 200, pl = 34, pb = 28, pt = 12, max = o.pct ? 100 : 4 * Math.max(1, Math.ceil(Math.max(0, ...data.map(d => d.v)) * 1.12 / 4)); // tamsayı adımlar: eksen etiketi tekrarlanmaz
     const bw = (W - pl - 10) / Math.max(1, data.length);
     const ticks = 4; let g = '';
     for (let i = 0; i <= ticks; i++) { const y = pt + (H - pt - pb) * (1 - i / ticks); const val = max * i / ticks; g += `<line class="gl" x1="${pl}" x2="${W - 6}" y1="${y}" y2="${y}"/><text x="${pl - 5}" y="${y + 4}" text-anchor="end">${o.pct ? Math.round(val) + '%' : Math.round(val)}</text>`; }
@@ -1972,7 +1986,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         if (d && S.durum !== d) return false; if (r && S.rejim !== r) return false;
         if (!t) return true; return [p.ad, p.soyad, p.tc, p.dosyaNo, p.kod, p.tel].some(x => (x || '').toLocaleLowerCase('tr').includes(t));
       }).sort((a, b) => (b.basvuru || '').localeCompare(a.basvuru || ''));
-      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}"><td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td>${esc(p.kod || '')}</td><td>${trDate(p.basvuru)}</td><td>${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td>${S.ft ?? '—'}</td><td>${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td>${esc(S.rejim || '—')}</td><td>${trDate(p.plan && p.plan.birakmaTarihi)}</td><td>${durumPill(S.durum)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
+      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl tbl-m"><thead><tr><th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}"><td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td data-l="Kod">${esc(p.kod || '')}</td><td data-l="Başvuru">${trDate(p.basvuru)}</td><td data-l="Yaş">${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td data-l="FTND">${S.ft ?? '—'}</td><td data-l="Evre">${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td data-l="Tedavi">${esc(S.rejim || '—')}</td><td data-l="Bırakma">${trDate(p.plan && p.plan.birakmaTarihi)}</td><td data-l="Durum">${durumPill(S.durum)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
       icons($('#list'));
     };
     $('#q').oninput = draw; $('#fd').onchange = draw; $('#fr').onchange = draw; draw();
@@ -1995,10 +2009,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const p = { id: DB.uid('p'), basvuru: today(), ilk: { tarih: today() }, createdAt: new Date().toISOString() };
     main(`<a class="back" href="#/hastalar"><i data-i="back"></i> Hastalar</a><div class="page-h"><div><h1>Yeni hasta</h1><p class="muted">Kimlik bilgileri. Kaydettikten sonra ilk değerlendirme formu açılır.</p></div></div>
       <div class="card" id="f">${idForm(p)}<div class="form-foot"><span id="dup" class="muted sm"></span><button class="btn primary" id="save"><i data-i="check"></i> Kaydet ve değerlendirmeye geç</button></div></div>`);
-    bind($('#f'), p, k => { if (k === 'tc') { const d = APP.patients.find(x => x.tc && x.tc === p.tc); $('#dup').innerHTML = d ? `Bu T.C. ile kayıt var: <a href="#/hasta/${d.id}">${esc(pname(d))}</a>` : ''; } });
+    bind($('#f'), p, k => { if (k === 'tc') { const d = APP.patients.find(x => x.tc && x.tc === p.tc); $('#dup').innerHTML = d ? `Bu T.C. ile kayıt var: <a href="#/hasta/${d.id}">${esc(pname(d))}</a>` : (p.tc && p.tc.length === 11 && !tcOk(p.tc) ? 'T.C. kimlik no algoritmaya uymuyor; lütfen kontrol edin.' : ''); } });
     $('#save').onclick = async () => {
       if (!p.ad || !p.soyad || !p.dogum || !p.cinsiyet) return toast('Ad, soyad, doğum tarihi ve cinsiyet zorunludur.', 'warn');
-      if (p.tc && !/^\d{11}$/.test(p.tc)) return toast('T.C. kimlik no 11 haneli olmalıdır.', 'warn');
+      if (p.tc && !tcOk(p.tc)) return toast('T.C. kimlik no geçersiz: 11 hane olmalı ve sağlama hanesi tutmalı.', 'warn');
       p.kod = await nextCode(); p.izlemDurum = 'Aktif'; p.ilk.tarih = p.basvuru;
       await savePatient(p); toast('Hasta kaydedildi: ' + p.kod); location.hash = `#/hasta/${p.id}/ilk`;
     };

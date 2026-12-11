@@ -63,6 +63,11 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.4.2** (sık kullanılanlar)
+- Panoda Kılavuz kartının yanına "Sık kullanılanlar" kartı: sayfa başlığındaki yıldızla hasta, kılavuz bölümü (ör. Doz şemaları) ya da sayfa eklenir; karttan açılır ve × ile çıkarılır (en çok 12). Boşken sık açılan sayfalardan veya kılavuzun dozlar, etkileşimler ve HSYS bölümlerinden öneri sunar.
+- Liste yalnız bu cihazda tutulur; hasta için yalnız kayıt kimliği saklanır, ad saklanmaz (ad, kayıtlar açıldığında gösterilir).
+- Karşılama alanındaki ve sol menünün üstündeki "Yeni hasta kaydı" düğmeleri kaldırıldı; vurgulu kart, Hastalar sayfasındaki düğme ve telefonda yüzen düğme duruyor.
+
 **1.4.1** (görsel düzenleme)
 - Yeni hasta kaydı öne çıkarıldı: panoda karşılama alanında büyük "Yeni hasta kaydı" düğmesi, iki sütun genişliğinde vurgulu kart (dönen renkli kenarlık), sol menünün en üstünde ayrı düğme, telefonda pano, hastalar ve kontroller sayfalarında yüzen düğme.
 - Renkli kenarlıklar: hızlı erişim kartları ve istatistik kartları kendi renkleriyle; kart başlıklarında renk işareti; üzerine gelince renkli kenar.

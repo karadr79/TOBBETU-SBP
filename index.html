@@ -489,6 +489,34 @@ body.kip .nav a.nav-extra { display: flex !important; }
 @media (prefers-reduced-motion: reduce) { .newcard.feat { --ang: 135deg; } .btn.cta::after, .nav a.nav-cta::after, .fab::after { display: none; } }
 @media print { .fab, .nav-cta { display: none !important; } }
 
+/* v1.4.2: sık kullanılanlar */
+.new-grid { grid-template-columns: repeat(6, 1fr); }
+.newcard.c-fav { --tc: #a3376b; }
+.favcard { cursor: default; gap: 6px; } .favcard:hover { transform: none; }
+.fav-h { display: flex; align-items: center; gap: 10px; } .fav-h > span:last-child { display: flex; flex-direction: column; }
+.fav-h .nc-ic { margin: 0; width: 38px; height: 38px; flex: none; } .fav-h .nc-ic .ic { width: 20px; height: 20px; }
+.fav-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.fav-list li { display: flex; align-items: center; gap: 2px; }
+.fav-list a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 8px; color: var(--head); font-size: .84rem; font-weight: 600; }
+.fav-list a:hover { background: var(--hover); } .fav-list a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-list a .ic { width: 15px; height: 15px; color: var(--tc, #a3376b); flex: none; }
+.fav-x { border: 0; background: none; color: var(--muted); width: 26px; height: 26px; border-radius: 7px; cursor: pointer; font-size: 1.05rem; line-height: 1; flex: none; }
+.fav-x:hover, .fav-x:focus-visible { background: var(--hover); color: var(--bad); }
+.fav-more { align-self: flex-start; border: 0; background: none; color: var(--accent); font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer; padding: 2px 6px; }
+.fav-sug { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.fav-sug button { font: inherit; font-size: .74rem; font-weight: 620; padding: 3px 9px; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--tc) 50%, transparent); background: color-mix(in srgb, var(--tc) 6%, var(--card)); color: var(--head); cursor: pointer; text-align: left; }
+.fav-sug button:hover { border-style: solid; }
+.modal .fav-list a { font-size: .92rem; padding: 8px; }
+.pin { margin-left: 10px; vertical-align: middle; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); display: inline-grid; place-items: center; cursor: pointer; transition: color .15s, background .15s, border-color .15s; }
+.pin .ic { width: 17px; height: 17px; } .pin:hover { color: #9a5b00; border-color: #e9c46a; }
+.pin[aria-pressed="true"] { color: #9a5b00; background: #fff4dc; border-color: #e9c46a; } .pin[aria-pressed="true"] .ic { fill: currentColor; }
+:root[data-theme="dark"] .pin[aria-pressed="true"], :root.sys-dark[data-theme="auto"] .pin[aria-pressed="true"] { color: #f2c14e; background: color-mix(in srgb, #f2c14e 14%, var(--card)); border-color: color-mix(in srgb, #f2c14e 40%, transparent); }
+:root[data-theme="dark"] .newcard.c-fav, :root.sys-dark[data-theme="auto"] .newcard.c-fav { --tc: #e07aa8; }
+@media (max-width: 1180px) { .new-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1000px) { .favcard { grid-column: span 3; } }
+@media (max-width: 640px) { .new-grid { grid-template-columns: repeat(2, 1fr); } .favcard { grid-column: 1 / -1; } }
+@media print { .pin { display: none !important; } }
+
 /* v1.2: süre, odak, görüntü bırakma, güncelleme çubuğu */
 .ic.fill { stroke: none; }
 .timer { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--muted); background: var(--soft); padding: 3px 9px; border-radius: 99px; }
@@ -627,7 +655,6 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </header>
 <div class="shell">
   <nav class="nav" aria-label="Ana menü">
-    <a href="#/yeni" class="nav-cta"><i data-i="plus"></i><span>Yeni hasta kaydı</span></a>
     <a href="#/pano"><i data-i="home"></i><span>Pano</span></a>
     <a href="#/hastalar"><i data-i="users"></i><span>Hastalar</span></a>
     <a href="#/takvim"><i data-i="calendar"></i><span>Kontroller</span></a>
@@ -642,7 +669,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 <a href="#/yeni" class="fab" aria-label="Yeni hasta kaydı"><i data-i="plus"></i><span>Yeni hasta</span></a>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.1';</script>
+<script>window.APP_VERSION='1.4.2';</script>
 <script>
 /** @license
  *
@@ -2016,7 +2043,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
   const fileName = (...p) => p.filter(Boolean).join('_').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ı/g, 'i').replace(/İ/g, 'I').replace(/[^A-Za-z0-9._-]+/g, '_');
-  function main(html) { const m = $('#main'); m.innerHTML = html; icons(m); m.scrollTop = 0; window.scrollTo(0, 0); return m; }
+  function main(html) { const m = $('#main'); m.innerHTML = html; icons(m); m.scrollTop = 0; window.scrollTo(0, 0); if (APP.favDecorate) try { APP.favDecorate(m); } catch (e) { console.warn(e); } return m; }
   async function copyText(t) { try { await navigator.clipboard.writeText(t); toast('Kopyalandı: ' + (t.length > 40 ? t.slice(0, 40) + '…' : t)); } catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Kopyalandı'); } }
 
   // ------------------------------------------------------------ form üreticileri (nesneye bağlı)
@@ -2077,6 +2104,51 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   // ------------------------------------------------------------ yönlendirme
+
+  // ------------------------------------------------------------ sık kullanılanlar (yalnız bu cihazda; hasta için yalnız kayıt kimliği saklanır, ad saklanmaz)
+  const FAV_KEY = 'sbp-fav', USE_KEY = 'sbp-use';
+  const FAV_PAGE = { hastalar: 'Hastalar', takvim: 'Kontroller', analiz: 'Analiz', kilavuz: 'Kılavuz', ayarlar: 'Ayarlar', dogrulama: 'Doğrulama' };
+  const FAV_IC = { hastalar: 'users', takvim: 'calendar', analiz: 'chart', kilavuz: 'book', ayarlar: 'gear', dogrulama: 'shield', hasta: 'user' };
+  const FAV_DEF = [{ h: '#/kilavuz/doz', k: 'kilavuz', t: 'Kılavuz · Doz şemaları' }, { h: '#/kilavuz/etk', k: 'kilavuz', t: 'Kılavuz · Etkileşimler' }, { h: '#/kilavuz/hsys', k: 'kilavuz', t: 'Kılavuz · HSYS kuralları' }];
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const favOk = x => x && typeof x.h === 'string' && /^#\/[a-z]+(\/[A-Za-z0-9_-]+)?$/.test(x.h) && FAV_IC[x.k];
+  const favGet = () => { const a = lsGet(FAV_KEY, []); return Array.isArray(a) ? a.filter(favOk) : []; };
+  const favSet = a => lsSet(FAV_KEY, a.filter(favOk).slice(0, 12).map(x => x.k === 'hasta' ? { h: x.h, k: x.k } : { h: x.h, k: x.k, t: String(x.t || '').slice(0, 80) }));
+  function favHere() {
+    const parts = (location.hash.replace(/^#\/?/, '').split('?')[0] || 'pano').split('/'), k = parts[0];
+    if (k === 'hasta' && parts[1]) return { h: '#/hasta/' + parts[1], k };
+    if (!FAV_PAGE[k]) return null;
+    const on = $('#main .tabs a.on'), tab = parts[1] && on ? on.textContent.trim() : '';
+    return { h: '#/' + k + (tab ? '/' + parts[1] : ''), k, t: FAV_PAGE[k] + (tab ? ' · ' + tab : '') };
+  }
+  const favTitle = f => { if (f.k !== 'hasta') return f.t; const p = (APP.patients || []).find(x => '#/hasta/' + x.id === f.h); return p ? pname(p) : null; };
+  APP.favUse = () => { const f = favHere(); if (!f || f.k === 'hasta') return; const u = lsGet(USE_KEY, {}); if (typeof u !== 'object' || Array.isArray(u)) return; const e = u[f.h] || { n: 0 }; e.n = (e.n || 0) + 1; e.t = f.t; e.k = f.k; u[f.h] = e; const ks = Object.keys(u); if (ks.length > 40) ks.sort((a, b) => u[a].n - u[b].n).slice(0, ks.length - 40).forEach(x => delete u[x]); lsSet(USE_KEY, u); };
+  APP.favDecorate = m => {
+    const f = favHere(); const h1 = m.querySelector('h1'); if (!f || !h1 || h1.querySelector('.pin')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pin';
+    const sync = () => { const on = favGet().some(x => x.h === f.h); b.setAttribute('aria-pressed', on); b.title = on ? 'Sık kullanılanlardan çıkar' : 'Sık kullanılanlara ekle'; b.setAttribute('aria-label', b.title); };
+    b.innerHTML = svgIcon('star'); sync();
+    b.onclick = () => { const a = favGet(), i = a.findIndex(x => x.h === f.h); if (i >= 0) { a.splice(i, 1); toast('Sık kullanılanlardan çıkarıldı'); } else { if (a.length >= 12) return toast('En çok 12 sık kullanılan eklenebilir.', 'warn'); a.push(f); toast('Sık kullanılanlara eklendi'); } favSet(a); sync(); };
+    h1.appendChild(b);
+  };
+  APP.favCard = el => {
+    if (!el) return;
+    const F = favGet().map(f => ({ ...f, title: favTitle(f) })).filter(f => f.title), pinned = new Set(favGet().map(x => x.h));
+    const u = lsGet(USE_KEY, {}), used = Object.entries(typeof u === 'object' && u ? u : {}).filter(([h, e]) => e && e.n >= 2 && !pinned.has(h) && favOk({ h, k: e.k })).sort((a, b) => b[1].n - a[1].n).map(([h, e]) => ({ h, k: e.k, t: e.t }));
+    const sug = [...used, ...FAV_DEF.filter(d => !pinned.has(d.h) && !used.some(x => x.h === d.h))].slice(0, 3);
+    const item = (f, i) => `<li><a href="${esc(f.h)}"><i data-i="${FAV_IC[f.k]}"></i><span>${esc(f.title)}</span></a><button type="button" class="fav-x" data-fx="${i}" title="Çıkar" aria-label="${esc(f.title)}: sık kullanılanlardan çıkar">×</button></li>`;
+    el.innerHTML = `<div class="fav-h"><span class="nc-ic"><i data-i="star"></i></span><span><span class="nc-t">Sık kullanılanlar</span>${F.length ? `<span class="nc-s">${F.length} sayfa</span>` : ''}</span></div>
+      ${F.length ? `<ul class="fav-list">${F.slice(0, 4).map(item).join('')}</ul>${F.length > 4 ? `<button type="button" class="fav-more">Tümü (${F.length})</button>` : ''}` : `<span class="nc-s">Sayfa başlığındaki yıldızla hasta, kılavuz bölümü ya da sayfa ekleyin.</span>`}
+      ${sug.length && F.length < 4 ? `<div class="fav-sug" aria-label="Öneriler">${sug.map((x, i) => `<button type="button" data-fa="${i}" title="Sık kullanılanlara ekle">+ ${esc(x.t)}</button>`).join('')}</div>` : ''}`;
+    icons(el);
+    el.onclick = e => {
+      const x = e.target.closest('[data-fx]'), a = e.target.closest('[data-fa]'), m = e.target.closest('.fav-more');
+      if (x) { e.preventDefault(); const h = F[+x.getAttribute('data-fx')].h; favSet(favGet().filter(y => y.h !== h)); APP.favCard(el); }
+      else if (a) { const s2 = sug[+a.getAttribute('data-fa')], arr = favGet(); if (arr.length >= 12) return toast('En çok 12 sık kullanılan eklenebilir.', 'warn'); arr.push(s2); favSet(arr); APP.favCard(el); }
+      else if (m) modal(`<h3>Sık kullanılanlar</h3><ul class="fav-list">${F.map(f => `<li><a href="${esc(f.h)}" data-close><i data-i="${FAV_IC[f.k]}"></i><span>${esc(f.title)}</span></a></li>`).join('')}</ul><div class="modal-actions"><button class="btn ghost" data-close>Kapat</button></div>`);
+    };
+  };
   const routes = {};
   APP.route = (name, fn) => routes[name] = fn;
   async function router() {
@@ -2088,7 +2160,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     $$('.nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar')));
     document.body.dataset.r = routes[parts[0]] ? parts[0] : 'pano';
     const fn = routes[parts[0]] || routes.pano;
-    try { await fn(parts.slice(1), q); } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }
+    try { await fn(parts.slice(1), q); try { APP.favUse(); if (document.body.dataset.r === 'pano') APP.favCard($('#favCard')); } catch (e2) { console.warn(e2); } } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }
   }
 
   // ------------------------------------------------------------ pano
@@ -2101,7 +2173,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const h = new Date().getHours(); const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
     const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
-    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p><div class="hero-cta"><a class="btn cta lg" href="#/yeni"><i data-i="plus"></i> Yeni hasta kaydı</a><a class="btn glass" href="#/takvim"><i data-i="calendar"></i> Bugünün kontrolleri</a></div></div>
+    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
       <div class="stats">
         <a class="stat link ${late.length ? 'warn' : ''}" href="#/takvim"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${late.length}</span><span class="stat-l">Geciken kontrol</span></span></a>
@@ -2114,6 +2186,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <a class="newcard c-kontrol" href="#/takvim"><span class="nc-ic"><i data-i="phone"></i></span><span class="nc-t">Kontrol listesi</span><span class="nc-s">Yüz yüze ve telefon izlemleri</span><span class="nc-plus">›</span></a>
         <a class="newcard c-analiz" href="#/analiz"><span class="nc-ic"><i data-i="chart"></i></span><span class="nc-t">Analiz ve rapor</span><span class="nc-s">Excel, PDF, Kaplan–Meier</span><span class="nc-plus">›</span></a>
         <a class="newcard c-kilavuz" href="#/kilavuz"><span class="nc-ic"><i data-i="book"></i></span><span class="nc-t">Kılavuz</span><span class="nc-s">İlaçlar, etkileşimler, HSYS kuralları</span><span class="nc-plus">›</span></a>
+        <div class="newcard c-fav favcard" id="favCard" role="region" aria-label="Sık kullanılanlar"></div>
       </div>
       <div class="grid" style="align-items:start">
         <div class="card w6"><div class="card-h"><h2>Yaklaşan ve geciken kontroller</h2><a class="btn ghost sm" href="#/takvim">Tümü</a></div>${dueTable(due.filter(d => d.gun <= 14).slice(0, 8))}</div>

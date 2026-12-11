@@ -63,6 +63,16 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.2.0**
+- Cihazda şifreleme (isteğe bağlı): kayıtlar AES-GCM 256 ile, paroladan PBKDF2 (600.000 tekrar) ile türetilen anahtarla saklanır; açılışta parola sorulur. Parola unutulursa veri kurtarılamaz; açmadan önce yedek alma adımı ve uyarı vardır. Şifreli yedek dosyası.
+- Kontroller: geciken hastalar için arama listesi (Ara, hazır mesaj, ulaşıldı/ulaşılamadı kaydı, 3 başarısız denemede "izlem dışı say") ve yaklaşan kontroller için takvim dosyası (.ics; yalnız çalışma kodu içerir). Mesaj şablonu Ayarlar'dan düzenlenir.
+- İzlemde "Uzaktan görüşme (video)" türü; telefon ve uzaktan izlemde CO ve kimlik doğrulama notu. Planda izlem şekli.
+- Tüm ilaçlar önerilmez/kontrendike olduğunda (gebelik, adolesan vb.) motor önerisi "Yalnız davranışsal destek"; MOTOR ÖNERİSİ rozeti yalnız gerçek öneride.
+- Adolesan (12–17 yaş) akışı: veli onamı, ergenle yalnız görüşme, psikososyal destek ve risk alanları; onam alınmadan plan onayında uyarı.
+- Hastaya gösterilecek ilaç karşılaştırma kartı (sade dil; ekranda ve yatay PDF).
+- Uzman uyumu doğrulaması: kör uzman değerlendirmesi, motor–uzman uyumu (birebir ve kabul edilebilir uyum, Cohen κ), uzmanlar arası uyum (Fleiss κ), alt gruplar, karışıklık matrisi, ayrışan vakalar, Excel ve puan dosyası birleştirme.
+- Hasta kimliğinden "Çalışma / etik kurul karar no" alanı kaldırıldı.
+
 **1.1.4** — El Kitabı uyumu (s.55): gebelikte, emzirmede, gebelik dışlanmamışken ve yaygın deri hastalığında (psoriazis, ürtiker) NRT "Önerilmez"; gebelikte yoğun danışmanlıkla bırakamayanda danışmanlıkla birlikte hekim kararıyla seçilebilir notu eklendi. Emzirmede vareniklin ve bupropion da önerilmez (El Kitabı); gebelik ve emzirmede sıralamada NRT, vareniklin/bupropion/sitizinin önünde kalır.
 
 **1.1.3** — Güncelleme sırasında yeni sürüm dosyaları tarayıcı önbelleği atlanarak indirilir (yayından sonraki ilk dakikalarda eski sürümün kalması önlendi).

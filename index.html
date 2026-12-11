@@ -372,12 +372,7 @@ body.kip .nav a.nav-extra { display: flex !important; }
 @media (max-width: 1180px) { .new-grid { grid-template-columns: repeat(3, 1fr); } .stats { grid-template-columns: repeat(2, 1fr); } .qgrid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 1000px) {
   .appname { display: none; }
-  .shell { display: block; }
-  .nav { position: fixed; bottom: 0; left: 0; right: 0; top: auto; width: auto; height: auto; z-index: 50; flex-direction: row; justify-content: space-around; padding: 6px 4px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: var(--card); box-shadow: 0 -4px 16px rgba(0, 0, 0, .12); gap: 0; border-top: 1px solid var(--line-2); }
-  .nav a { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: .68rem; flex: 1; border-radius: 10px; }
-  .nav a.on { box-shadow: none; background: var(--accent-soft); } .nav a.on::before { display: none; }
-  .nav-foot, .nav-extra { display: none !important; }
-  main { padding: 16px 14px 96px; }
+  main { padding: 16px 14px; }
   .form-layout { grid-template-columns: 1fr; }
   .toc { position: static; max-height: none; display: flex; flex-direction: column; }
   #toc { display: flex; overflow-x: auto; gap: 4px; padding-bottom: 4px; }
@@ -473,16 +468,7 @@ body.kip .nav a.nav-extra { display: flex !important; }
 .steps3 span.on::before { background: linear-gradient(135deg, #0a6b74, #0b4f86); color: #fff; }
 .card.glow { position: relative; overflow: hidden; }
 .card.glow::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--teal2), #1d5a8f, var(--teal), var(--teal2)); background-size: 200% 100%; animation: glide 6s linear infinite; }
-/* telefonda yüzen yeni hasta düğmesi */
-.fab { display: none; }
 @media (max-width: 1000px) {
-  .nav a.nav-cta { display: none; }
-  body[data-r="pano"] .fab, body[data-r="hastalar"] .fab, body[data-r="takvim"] .fab { display: inline-flex; }
-  .fab { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; align-items: center; gap: 8px; padding: 0 18px 0 14px; height: 52px; border-radius: 26px; color: #fff; font-weight: 700; font-size: .95rem;
-    background: linear-gradient(135deg, #0a6b74, #0b4f86); box-shadow: 0 10px 24px #0b2a4a55; animation: halo 3.2s ease-in-out infinite; overflow: hidden; }
-  .fab .ic { width: 22px; height: 22px; }
-  .fab::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff40, transparent); transform: translateX(-120%) skewX(-20deg); animation: sheen 4.5s ease-in-out infinite; pointer-events: none; }
-  body:has(.update-bar) .fab { bottom: calc(150px + env(safe-area-inset-bottom)); }
   .newcard.feat { grid-column: span 3; }
 }
 @media (max-width: 640px) { .newcard.feat { grid-column: 1 / -1; } .hero .btn.cta.lg { width: 100%; } .hero-cta { width: 100%; } .hero .btn.glass { flex: 1; } }
@@ -525,7 +511,7 @@ body.kip .nav a.nav-extra { display: flex !important; }
 .station.st-target, .fld.st-target { outline: 2px solid var(--accent2); outline-offset: 2px; }
 .station.drop, .fld.drop { background: var(--accent-soft); border-color: var(--accent); border-style: solid; }
 .update-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 22px; z-index: 210; display: flex; align-items: center; gap: 12px; background: #0b2a4a; color: #fff; padding: 10px 12px 10px 18px; border-radius: 14px; box-shadow: 0 12px 30px #0005; font-weight: 560; font-size: .9rem; }
-@media (max-width: 1000px) { .update-bar { bottom: 84px; width: calc(100% - 24px); justify-content: space-between; } }
+@media (max-width: 760px) { .update-bar { bottom: calc(80px + env(safe-area-inset-bottom)); width: calc(100% - 24px); justify-content: space-between; } }
 #bMiss { margin-bottom: 8px; }
 .stations .station .st-head::after { content: ""; }
 .photo-hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .photo-hint .ic { color: var(--accent); }
@@ -642,8 +628,50 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
   .tbl-m td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .74rem; }
   .tbl-m td[data-l="Durum"], .tbl-m td[data-l="Tedavi"] { grid-column: span 1; }
 }
+
+/* v1.4.3: daraltılabilir menü (bilgisayar, tablet) ve telefonda alt çubuk */
+.nav { transition: width .2s ease, padding .2s ease; }
+.nav-tog { display: flex; align-items: center; gap: 11px; padding: 8px 14px; margin: 0 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; border-radius: 12px; cursor: pointer; text-align: left; }
+.nav-tog:hover { background: var(--hover); color: var(--ink); }
+.nav-tog .ic { width: 20px; height: 20px; flex: none; transition: transform .2s ease; }
+:root.nav-mini { --nav-w: 76px; }
+:root.nav-mini .nav { padding-left: 10px; padding-right: 10px; }
+:root.nav-mini .nav a span, :root.nav-mini .nav-tog span, :root.nav-mini .nav-foot { display: none; }
+:root.nav-mini .nav a, :root.nav-mini .nav-tog { justify-content: center; padding: 11px 0; gap: 0; }
+:root.nav-mini .nav-tog .ic { transform: scaleX(-1); }
+:root.nav-mini .nav a.on::before { left: -10px; }
+.tabbar, .more-sheet { display: none; }
+@media (max-width: 760px) {
+  .shell { display: block; }
+  .nav { display: none !important; }
+  main { padding: 16px 14px calc(92px + env(safe-area-inset-bottom)); }
+  #toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; position: fixed; left: 0; right: 0; bottom: 0; z-index: 75; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line-2); box-shadow: 0 -4px 16px rgba(0, 0, 0, .12); }
+  body.kip .tabbar { grid-template-columns: repeat(3, 1fr); }
+  .tabbar a, .tb-more { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 54px; padding: 6px 2px; border: 0; border-radius: 12px; background: none; color: var(--muted); font: inherit; font-size: .68rem; font-weight: 620; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tabbar .ic { width: 22px; height: 22px; }
+  .tabbar a.on, .tb-more.on, .tb-more[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  .tb-new { color: var(--head); }
+  .tabbar a.tb-new.on { background: none; color: var(--accent); }
+  .tb-plus { width: 50px; height: 50px; margin-top: -24px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #0a6b74, #0b4f86); box-shadow: 0 8px 18px #0b2a4a55, 0 0 0 4px var(--card); }
+  .tabbar .tb-plus .ic { width: 26px; height: 26px; }
+  .tb-new:active .tb-plus { transform: scale(.94); }
+  .tb-k { display: none !important; }
+  body.kip .tb-k { display: flex !important; } body.kip .tb-n { display: none !important; } body.kip .ms-n { display: none !important; }
+  .more-sheet:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 70; }
+  .ms-back { position: absolute; inset: 0; background: rgba(8, 20, 34, .42); }
+  .ms-panel { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 14px calc(78px + env(safe-area-inset-bottom)); background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .22); animation: msup .2s ease-out; }
+  .ms-grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line-2); margin: 2px auto 12px; }
+  .ms-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .ms-grid a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px; border-radius: 14px; background: var(--soft); color: var(--head); font-size: .78rem; font-weight: 640; text-align: center; }
+  .ms-grid a .ic { width: 24px; height: 24px; color: var(--accent); }
+  .ms-grid a.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .ms-foot { margin: 12px 2px 0; font-size: .72rem; color: var(--muted); line-height: 1.4; }
+}
+@keyframes msup { from { transform: translateY(24px); opacity: 0; } }
+@media print { .tabbar, .more-sheet, .nav-tog { display: none !important; } }
 </style>
-<script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
+<script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');var n=null;try{n=localStorage.getItem('sbp-nav');}catch(e){}if(n==='mini'||(!n&&window.innerWidth<=1000))r.classList.add('nav-mini');})();</script>
 </head>
 <body>
 <header class="topbar">
@@ -655,6 +683,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </header>
 <div class="shell">
   <nav class="nav" aria-label="Ana menü">
+    <button class="nav-tog" id="navTog" type="button" aria-expanded="true" title="Menüyü daralt"><i data-i="panel"></i><span>Menüyü daralt</span></button>
     <a href="#/pano"><i data-i="home"></i><span>Pano</span></a>
     <a href="#/hastalar"><i data-i="users"></i><span>Hastalar</span></a>
     <a href="#/takvim"><i data-i="calendar"></i><span>Kontroller</span></a>
@@ -666,10 +695,31 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
   </nav>
   <main id="main" tabindex="-1"><div class="loading"><div class="spinner"></div></div></main>
 </div>
-<a href="#/yeni" class="fab" aria-label="Yeni hasta kaydı"><i data-i="plus"></i><span>Yeni hasta</span></a>
+<nav class="tabbar" aria-label="Alt menü">
+  <a href="#/pano" class="tb-n"><i data-i="home"></i><span>Pano</span></a>
+  <a href="#/hastalar" class="tb-n"><i data-i="users"></i><span>Hastalar</span></a>
+  <a href="#/yeni" class="tb-n tb-new" aria-label="Yeni hasta kaydı"><span class="tb-plus"><i data-i="plus"></i></span><span>Yeni hasta</span></a>
+  <a href="#/takvim" class="tb-n"><i data-i="calendar"></i><span>Kontroller</span></a>
+  <a href="#/dogrulama" class="tb-k"><i data-i="shield"></i><span>Doğrulama</span></a>
+  <a href="#/kilavuz" class="tb-k"><i data-i="book"></i><span>Kılavuz</span></a>
+  <button type="button" class="tb-more" id="tbMore" aria-haspopup="dialog" aria-expanded="false" aria-controls="moreSheet"><i data-i="grid"></i><span>Diğer</span></button>
+</nav>
+<div class="more-sheet" id="moreSheet" hidden>
+  <div class="ms-back" data-msclose></div>
+  <div class="ms-panel" role="dialog" aria-label="Diğer bölümler">
+    <div class="ms-grab" aria-hidden="true"></div>
+    <div class="ms-grid">
+      <a href="#/kilavuz"><i data-i="book"></i><span>Kılavuz</span></a>
+      <a href="#/analiz" class="ms-n"><i data-i="chart"></i><span>Analiz</span></a>
+      <a href="#/dogrulama"><i data-i="shield"></i><span>Doğrulama</span></a>
+      <a href="#/ayarlar"><i data-i="gear"></i><span>Ayarlar</span></a>
+    </div>
+    <p class="ms-foot">El Kitabı (2026) ve SBP/HSYS kuralları ile uyumlu karar destek aracı; nihai karar hekime aittir.</p>
+  </div>
+</div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.2';</script>
+<script>window.APP_VERSION='1.4.3';</script>
 <script>
 /** @license
  *
@@ -2150,6 +2200,28 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       else if (m) modal(`<h3>Sık kullanılanlar</h3><ul class="fav-list">${F.map(f => `<li><a href="${esc(f.h)}" data-close><i data-i="${FAV_IC[f.k]}"></i><span>${esc(f.title)}</span></a></li>`).join('')}</ul><div class="modal-actions"><button class="btn ghost" data-close>Kapat</button></div>`);
     };
   };
+  // ------------------------------------------------------------ gezinme: daraltılabilir sol menü, telefonda alt çubuk ve "Diğer" paneli
+  if (window.ICONS) {
+    window.ICONS.panel = { s: 1, b: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>' };
+    window.ICONS.grid = { s: 1, b: '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>' };
+  }
+  APP.navInit = () => {
+    const root = document.documentElement, tog = $('#navTog');
+    const sync = () => {
+      const mini = root.classList.contains('nav-mini'), t = mini ? 'Menüyü genişlet' : 'Menüyü daralt';
+      if (tog) { tog.setAttribute('aria-expanded', String(!mini)); tog.setAttribute('aria-label', t); tog.title = t; const sp = tog.querySelector('span'); if (sp) sp.textContent = t; }
+      $$('.nav a').forEach(a => { const sp = a.querySelector('span'); if (mini && sp) a.title = sp.textContent; else a.removeAttribute('title'); });
+    };
+    if (tog) tog.addEventListener('click', () => { const mini = !root.classList.contains('nav-mini'); root.classList.toggle('nav-mini', mini); try { localStorage.setItem('sbp-nav', mini ? 'mini' : 'full'); } catch (e) { } sync(); });
+    sync();
+    const more = $('#tbMore'), sheet = $('#moreSheet');
+    if (!more || !sheet) return;
+    const close = (focus) => { if (sheet.hidden) return; sheet.hidden = true; more.setAttribute('aria-expanded', 'false'); if (focus) more.focus(); };
+    APP.moreClose = close;
+    more.addEventListener('click', () => { if (sheet.hidden) { sheet.hidden = false; more.setAttribute('aria-expanded', 'true'); const f = sheet.querySelector('.ms-grid a'); if (f) f.focus(); } else close(true); });
+    sheet.addEventListener('click', e => { if (e.target.closest('[data-msclose], a')) close(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) close(true); });
+  };
   const routes = {};
   APP.route = (name, fn) => routes[name] = fn;
   async function router() {
@@ -2158,7 +2230,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const [path, qs] = h.split('?'); const parts = path.split('/');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
     if (APP.guard) { let red = null; try { red = await APP.guard(parts); } catch (e) { } if (red && red !== parts[0]) { location.hash = '#/' + red; return; } }
-    $$('.nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar')));
+    $$('.nav a, .tabbar a, .ms-grid a').forEach(a => { const on = a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar'); a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    try { const mb = $('#tbMore'); if (mb) { const direct = document.body.classList.contains('kip') ? ['dogrulama', 'kilavuz'] : ['pano', 'hastalar', 'hasta', 'yeni', 'takvim']; mb.classList.toggle('on', !direct.includes(parts[0])); } if (APP.moreClose) APP.moreClose(false); } catch (e) { }
     document.body.dataset.r = routes[parts[0]] ? parts[0] : 'pano';
     const fn = routes[parts[0]] || routes.pano;
     try { await fn(parts.slice(1), q); try { APP.favUse(); if (document.body.dataset.r === 'pano') APP.favCard($('#favCard')); } catch (e2) { console.warn(e2); } } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }
@@ -3221,7 +3294,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
     const lb = await DB.meta('lastBackup'); if (A.patients.length > 5 && (!lb || Date.now() - new Date(lb) > 7 * 864e5)) setTimeout(() => toast('Son 7 günde yedek alınmadı: Ayarlar › Tam yedek al (parolayla şifreli).', 'warn'), 1500);
   }
-  document.addEventListener('DOMContentLoaded', () => { A.icons(document); boot(); });
+  document.addEventListener('DOMContentLoaded', () => { A.icons(document); try { A.navInit(); } catch (e) { console.warn(e); } boot(); });
 })();
 </script><script>/* Hastaya yönelik ilaç karşılaştırma kartı (sade dil). Kaynak: El Kitabı 2026 Tablo 11; etkinlik sıralaması KB.REGIMENS kanıt metinleri (Cochrane 2018–2023). */
 (function () {

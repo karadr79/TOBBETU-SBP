@@ -63,6 +63,11 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.4.3** (gezinme)
+- Bilgisayar ve tablette sol menü, üstteki "Menüyü daralt" düğmesiyle yalnız simgelerden oluşan dar bir sütuna iner; tercih cihazda hatırlanır. Tablette ilk açılışta dar gelir; dar menüde simgenin üzerine gelince bölüm adı görünür.
+- Telefonda alt gezinme çubuğu: Pano, Hastalar, ortada yükseltilmiş "Yeni hasta" düğmesi, Kontroller ve Diğer. Diğer paneli Kılavuz, Analiz, Doğrulama ve Ayarlar'ı açar. Çalışma kipinde çubuk Doğrulama, Kılavuz ve Diğer'e iner.
+- Yüzen "Yeni hasta" düğmesi kaldırıldı (alt çubuğa taşındı); bildirimler ve güncelleme çubuğu alt çubuğun üstünde durur; iPhone alt boşluğuna uyum.
+
 **1.4.2** (sık kullanılanlar)
 - Panoda Kılavuz kartının yanına "Sık kullanılanlar" kartı: sayfa başlığındaki yıldızla hasta, kılavuz bölümü (ör. Doz şemaları) ya da sayfa eklenir; karttan açılır ve × ile çıkarılır (en çok 12). Boşken sık açılan sayfalardan veya kılavuzun dozlar, etkileşimler ve HSYS bölümlerinden öneri sunar.
 - Liste yalnız bu cihazda tutulur; hasta için yalnız kayıt kimliği saklanır, ad saklanmaz (ad, kayıtlar açıldığında gösterilir).

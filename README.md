@@ -63,6 +63,16 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Sürüm notları
 
+**1.4.0** (hasta takip çizelgeleri)
+- Hasta takip çizelgesi (ekran ve PDF): seçilen ilaca göre tarihli doz takvimi, her doz için işaret kutusu, vurgulu bırakma günü, kutu/reçete planı, kullanım notları, yan etkiler ve ne zaman doktora başvurulacağı. Dupons, Nicorette bant ve Nikitabs kâğıt tablolarından uyarlandı; Qsmok için de eklendi. Kombine tedavide her ilaç ayrı sayfada, kısa etkili NRT ayrı bölümde.
+- Tarihler bırakma gününden hesaplanır (sabit yıl yok): vareniklin ve bupropion bırakmadan 7 gün önce, sitizin 4 gün önce başlar (bırakma 8. ve 5. gün); bant bırakma günü başlar. Başlangıç tarihi değiştirilebilir; bırakma günü şemanın dışına düşerse (vareniklin 8.–14., bupropion 7.–14., sitizin ≤5. gün) uyarı verilir. Başlangıç tarihi geçmişse de uyarı verilir.
+- Bant şeması seçilebilir: 4 hf 25 + 8 hf 15 mg (SBP/HSYS, varsayılan), 8 hf 25 + 4 hf 15 mg, 8 hf 25 + 2 hf 15 + 2 hf 10 mg, ≤10 sigara için 15 → 10 mg ya da 12 hf 15 mg. Sitizin saatleri uyanma saatine göre; bupropion süresi 7–12 hafta.
+- Kutu planı HSYS kurallarına göre: Dupons 3 kutu (28 günlük başlangıç paketi + 2 devam paketi), Nikitabs 1 kutu (ilk 20 günde 91 tablet, son 5 günde kalan 9), bant 3 veriliş × 4 kutu; sonraki verilişin en erken ve en geç tarihi.
+- Kâğıt tablolardaki düzeltmeler: bant tablosundan tablet notu çıkarıldı, bant kuralları eklendi; ruh hali uyarısı ilaca göre ayrıldı ("ilacı kesip başvurun" yalnız vareniklin ve bupropionda; garip rüyalar tek başına kesme nedeni değil); sitizinde "ağır nikotin zehirlenmesi" yerine "yan etkiler artabilir"; "hareket kilo alımını engeller" yerine "sınırlamaya yardımcı olur"; bant tablosundaki 8+4 şeması SBP protokolüyle (4+8) çelişiyordu, şema seçilebilir yapıldı ve 10 mg basamağı eklendi.
+- Hasta bilgilendirme PDF'indeki genel "ilacı bırakın" uyarısı ilaca özgü uyarılarla değiştirildi.
+- İzlemde ilaç uyumu (takip çizelgesine göre ≥%80, %50–79, <%50, kullanmıyor); Excel İzlemler sayfasında ve analiz veri setinde (ilac_uyumu_80).
+- Özet kartında "Hastaya verilecekler" düğmeleri: takip çizelgesi, bilgilendirme, ilaç karşılaştırma.
+
 **1.3.0** (uzman uyumu çalışmasına hazırlık)
 - Doğrulama › Hazırlık sekmesi.
 - Çalışma kipi: açıkken uzman kararını kaydettikten sonra motor önerisini görmez; Sonuçlar, puan dışa aktarma, hasta dosyaları, karar ekranları, Pano, Kontroller ve Analiz kapanır (Kılavuz ve Ayarlar açık). Kipin açılış ve kapanış zamanları kaydedilir; kipte alınan değerlendirmeler işaretlenir ve Sonuçlar'da ayrıca süzülebilir.

@@ -544,7 +544,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.0.0';</script>
+<script>window.APP_VERSION='1.1.0';</script>
 <script>
 /** @license
  *
@@ -2370,7 +2370,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   // ------------------------------------------------------------ HSYS aktarımı
-  const HSYS_HAST = [['Kardiyovasküler Hastalık (MI, Hipertansiyon)', ['yakinMI', 'htKontrollu', 'htKontrolsuz', 'kalpYetm', 'aritmi']], ['Diabetes Mellitus (DM)', ['dmT1', 'dmT2']], ['Koroner Arter Hastalığı (KAH)', ['stabilKVH', 'unstabil']], ['Kronik Obstrüktif Akciğer Hastalığı (KOAH)', ['koah']], ['Serebro-Vasküler Olay (SVO)', ['yakinInme']], ['Kanser', ['akcCa', 'digerCa']], ['Depresyon Öyküsü', ['depresyon']], ['Parkinson Hastalığı', ['parkinson']], ['Epilepsi Öyküsü', ['epilepsi']], ['Psikiyatrik Hastalık (Bipolar, Anoreksia, Bulimia)', ['bipolar', 'yemeBoz', 'sizofreni']], ['Karaciğer Hastalığı', ['karaciger', 'karacigerAgir']], ['Böbrek Yetmezliği', ['bobrekHafif', 'bobrekAgir']], ['Mide Hastalığı', ['ulser']], ['Alkol kullanımı', ['alkolBag']]];
+  const HSYS_HAST = [['Kardiyovasküler Hastalık (MI, Hipertansiyon)', ['yakinMI', 'htKontrollu', 'htKontrolsuz', 'kalpYetm', 'aritmi']], ['Diabetes Mellitus (DM)', ['dmT1', 'dmT2']], ['Koroner Arter Hastalığı (KAH)', ['stabilKVH', 'unstabil']], ['Kronik Obstrüktif Akciğer Hastalığı (KOAH)', ['koah']], ['Serebro-Vasküler Olay (SVO)', ['yakinInme']], ['Kanser', ['akcCa', 'digerCa']], ['Depresyon Öyküsü', ['depresyon']], ['Parkinson Hastalığı', ['parkinson']], ['Epilepsi Öyküsü', ['epilepsi']], ['Psikiyatrik Hastalık (Bipolar, Anoreksia, Bulimia)', ['bipolar', 'yemeBoz', 'sizofreni']], ['Karaciğer Hastalığı', ['karaciger', 'karacigerAgir']], ['Böbrek Yetmezliği', ['bobrekHafif', 'bobrekAgir', 'bobrekSon']], ['Mide Hastalığı', ['ulser']], ['Alkol kullanımı', ['alkolBag']]];
   const HSYS_DENEME = n => n == null || n === '' ? '' : +n === 0 ? 'Hiç denemedim' : +n >= 5 ? '5 ve daha fazla' : `${+n} kez`;
   const HSYS_DESTEK = { 'Psikososyal destek': 'Psikososyal destek aldım', 'Bupropion': 'İlaç tedavisi gördüm (Bupropion)', 'Vareniklin': 'İlaç tedavisi gördüm (Vareniklin)', 'Sitizin': 'İlaç Tedavisi Gördüm (Sitizin)', 'Nikotin bandı': 'Nikotin bandı kullandım', 'Nikotin sakızı / pastil / sprey': 'Nikotin sakızı / pastil kullandım', 'Kendi kendine': 'Destek almadım' };
   const HSYS_PLAN = { var: 'Vareniklin', bup: 'Bupropion', sit: 'Sitizin', nrtb: 'Nikotin Replasman Bandı', nrtk: 'Nikotin Replasman Sakızı / ağız içi sprey' };
@@ -2481,11 +2481,12 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
 
   // tablolar (hem ekran hem PDF/Excel için düz dizi)
   function table1(P) {
-    const groups = [...new Set(P.map(grpName))].sort(); const G = groups.map(g => P.filter(p => grpName(p) === g));
+    const groups = [...new Set(P.map(grpName))].sort((a, b) => (a === 'Plan yok') - (b === 'Plan yok') || a.localeCompare(b, 'tr')); const G = groups.map(g => P.filter(p => grpName(p) === g));
+    const TI = groups.map((g, i) => g === 'Plan yok' ? -1 : i).filter(i => i >= 0); // p yalnız tedavi grupları arasında
     const cols = [...groups, 'Toplam']; const GG = [...G, P];
     const rows = [];
-    const cont = (l, f, d = 1, med) => { const vals = GG.map(g => g.map(f)); const k = G.length > 1 ? kruskal(vals.slice(0, -1)) : null; rows.push([l, ...vals.map(v => { const x = S.desc(v, d); return x.n ? (med ? x.mi : x.ms) : '—'; }), k ? S.pfmt(k.p) : '—']); };
-    const cat = (l, f) => { const vals = GG.map(g => ({ k: g.filter(f).length, n: g.length })); const c = G.length > 1 ? S.compare(vals.slice(0, -1)) : null; rows.push([l, ...vals.map(v => S.pct(v.k, v.n)), c ? S.pfmt(c.p) : '—']); };
+    const cont = (l, f, d = 1, med) => { const vals = GG.map(g => g.map(f)); const k = TI.length > 1 ? kruskal(TI.map(i => vals[i])) : null; rows.push([l, ...vals.map(v => { const x = S.desc(v, d); return x.n ? (med ? x.mi : x.ms) : '—'; }), k ? S.pfmt(k.p) : '—']); };
+    const cat = (l, f) => { const vals = GG.map(g => ({ k: g.filter(f).length, n: g.length })); const c = TI.length > 1 ? S.compare(TI.map(i => vals[i])) : null; rows.push([l, ...vals.map(v => S.pct(v.k, v.n)), c ? S.pfmt(c.p) : '—']); };
     rows.push(['n', ...GG.map(g => String(g.length)), '']);
     cont('Yaş, yıl (ort ± SS)', p => summary(p).yas);
     cat('Kadın, n (%)', p => p.cinsiyet === 'Kadın');
@@ -2507,7 +2508,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     cat('Hipertansiyon, n (%)', p => ['htKontrollu', 'htKontrolsuz'].some(k => ((p.ilk || {}).kosullar || []).includes(k)));
     cat('Diyabet, n (%)', p => ['dmT1', 'dmT2'].some(k => ((p.ilk || {}).kosullar || []).includes(k)));
     cat('Psikiyatrik hastalık, n (%)', p => ['depresyon', 'anksiyete', 'bipolar', 'sizofreni'].some(k => ((p.ilk || {}).kosullar || []).includes(k)));
-    return { head: ['Değişken', ...cols.map((c, i) => i < cols.length - 1 ? `${c}` : c), 'p'], rows, note: 'Sürekli değişkenlerde Kruskal–Wallis (gruplar arası), kategorik değişkenlerde iki grupta Fisher kesin testi, ikiden fazla grupta Pearson ki-kare. ÇAA: çeyrekler arası aralık [Ç1–Ç3].' };
+    return { head: ['Değişken', ...cols.map((c, i) => i < cols.length - 1 ? `${c}` : c), 'p'], rows, note: 'p değerleri yalnız tedavi grupları arasındadır ("Plan yok" ve Toplam sütunu teste girmez). Sürekli değişkenlerde Kruskal–Wallis, kategorik değişkenlerde iki grupta Fisher kesin testi, ikiden fazla grupta Pearson ki-kare. ÇAA: çeyrekler arası aralık [Ç1–Ç3].' };
   }
   function outcomesTable(an) {
     return { head: ['Zaman', 'Uygun n', 'İzlenen n', '7 gün PPA, beyan (İTT) % (%95 GA)', '7 gün PPA, CO (İTT) % (%95 GA)', '7 gün PPA, CO (yalnız izlenen) % (%95 GA)', 'Sürekli abstinans, beyan (İTT) % (%95 GA)', 'Sürekli abstinans, CO (İTT) % (%95 GA)'],
@@ -2658,7 +2659,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
         <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
-        <button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
+        <button class="btn ghost" id="vaka"><i data-i="spark"></i> Örnek vakaları yükle (7 klinik senaryo)</button><button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle (48 rastgele hasta)</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
         <p class="small-note">Yedek dosyası şifrelenmemiştir ve kimlik bilgisi içerir; kurumun güvenli depolama alanında saklayın (KVKK). Tarayıcı verilerinin silinmesi kayıtları da siler. Cihazlar arası aktarım yedek dosyasıyla yapılır.</p></div>`);
     const save = A.debounce(async () => { s.coCut = num(s.coCut) || 6; s.ftndOlcek = +s.ftndOlcek || 5; await A.saveSettings(); header(); });
     A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.leave = () => save.flush();
@@ -2672,6 +2673,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
     $('#demo').onclick = async () => { await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
+    $('#vaka').onclick = async () => { const n = await vakalar(); toast(n ? `${n} örnek vaka eklendi (dosya no VAKA-…)` : 'Örnek vakalar zaten yüklü', n ? 'ok' : 'warn'); location.hash = '#/hastalar'; };
     $('#demox').onclick = async () => { for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
     $('#wipe').onclick = async () => { if (!await confirmBox('Tüm hasta, izlem ve ilaç kayıtları silinsin mi?', 'Tümünü sil', true, 'Bu işlem geri alınamaz. Önce yedek almanız önerilir.')) return; for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); await A.loadAll(); toast('Tüm veriler silindi'); A.router(); };
   });
@@ -2700,6 +2702,32 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   // ------------------------------------------------------------ örnek veri (gösterim ve test)
+
+  // ------------------------------------------------------------ örnek klinik vakalar (kurgusal; gerçek hasta verisi değildir)
+  const vF = (adet, f1, f2, f3, f5, f6) => ({ adet: String(adet), f1, f2, f3, f4: KB.adetToF4(adet), f5, f6 });
+  const RISK0 = { kv: 'H', nobet: 'H', psik: 'H', intihar: 'H', yeme: 'H', gebe: 'H', alerji: 'H', alkolKesilme: 'H', meslek: 'H' };
+  const VAKALAR = [
+    { no: 'VAKA-1', ad: 'Kemal', soyad: 'ARSLAN', cinsiyet: 'Erkek', yas: 42, meslek: 'Muhasebeci', ilk: { ...vF(25, '6–30 dk', 'Evet', 'Sabah ilk sigara', 'Evet', 'Hayır'), yil: '24', baslamaYasi: '17', girisim: 'Var', girisimSayisi: '1', kosullar: ['epilepsi'], ilaclar: ['valproat'], risk: { ...RISK0, nobet: 'E' }, co: '21', kreatinin: '0.9', tibbiNot: 'Örnek vaka 1 – Epilepsi: 8 yıldır jeneralize epilepsi, valproatla son 2 yıl nöbetsiz. Beklenen: bupropion kontrendike; vareniklin yakın izlemle ya da kombine NRT.' } },
+    { no: 'VAKA-2', ad: 'Derya', soyad: 'KOÇ', cinsiyet: 'Kadın', yas: 29, meslek: 'Öğretmen', ilk: { ...vF(10, '31–60 dk', 'Hayır', 'Sabah ilk sigara', 'Hayır', 'Hayır'), yil: '11', baslamaYasi: '18', girisim: 'Yok', kosullar: ['gebelik'], ilaclar: [], risk: { ...RISK0, gebe: 'E' }, co: '11', kreatinin: '0.6', tibbiNot: 'Örnek vaka 2 – Gebelik: 10. gebelik haftası, kadın doğum yönlendirmesi. Beklenen: önce yoğun psikososyal destek; bırakamazsa aralıklı kısa etkili NRT. Vareniklin, bupropion, sitizin önerilmez.' } },
+    { no: 'VAKA-3', ad: 'Rıza', soyad: 'ÖZDEMİR', cinsiyet: 'Erkek', yas: 63, meslek: 'Emekli', ilk: { ...vF(20, '≤5 dk', 'Evet', 'Sabah ilk sigara', 'Evet', 'Evet'), yil: '45', baslamaYasi: '15', girisim: 'Var', girisimSayisi: '2', kosullar: ['bobrekSon', 'htKontrollu', 'dmT2'], ilaclar: ['insulin', 'betabloker'], risk: RISK0, co: '24', kreatinin: '7.8', tibbiNot: 'Örnek vaka 3 – Hemodiyaliz: diyabetik nefropati, haftada 3 seans hemodiyaliz. Beklenen: NRT öncelikli; vareniklin AB KÜB\'de önerilmez (kaçınılmazsa en çok 0,5 mg/gün); sitizin önerilmez; bupropion en çok 150 mg/gün.' } },
+    { no: 'VAKA-4', ad: 'Serkan', soyad: 'YILDIZ', cinsiyet: 'Erkek', yas: 38, meslek: 'Çalışmıyor', ilk: { ...vF(40, '≤5 dk', 'Evet', 'Sabah ilk sigara', 'Evet', 'Hayır'), yil: '22', baslamaYasi: '16', girisim: 'Var', girisimSayisi: '1', kosullar: ['sizofreni'], ilaclar: ['klozapin'], risk: { ...RISK0, psik: 'E' }, co: '34', kreatinin: '1.0', tibbiNot: 'Örnek vaka 4 – Şizofreni + klozapin: 6 yıldır remisyonda, psikiyatri izleminde. Beklenen: vareniklin ya da kombine NRT; bırakınca klozapin düzeyi artabilir, psikiyatriyle doz izlemi.' } },
+    { no: 'VAKA-5', ad: 'Hüseyin', soyad: 'ŞAHİN', cinsiyet: 'Erkek', yas: 56, meslek: 'Esnaf', ilk: { ...vF(30, '≤5 dk', 'Evet', 'Sabah ilk sigara', 'Evet', 'Hayır'), yil: '38', baslamaYasi: '18', girisim: 'Yok', kosullar: ['yakinMI', 'htKontrollu'], ilaclar: ['betabloker', 'klopidogrel'], risk: { ...RISK0, kv: 'E' }, co: '27', kreatinin: '1.1', tibbiNot: 'Örnek vaka 5 – Yakın MI: 10 gün önce STEMI, stent. Kardiyoloji yönlendirmesi. Beklenen: kardiyolojiyle birlikte plan; sitizin kontrendike; vareniklin ya da NRT hekim gözetiminde.' } },
+    { no: 'VAKA-6', ad: 'Ayten', soyad: 'DEMİR', cinsiyet: 'Kadın', yas: 48, meslek: 'Hemşire', ilk: { ...vF(40, '≤5 dk', 'Evet', 'Sabah ilk sigara', 'Evet', 'Evet'), yil: '30', baslamaYasi: '16', girisim: 'Var', girisimSayisi: '4', oncekiYetersiz: ['Vareniklin', 'Nikotin bandı'], engeller: ['Yoksunluk belirtileri', 'Stres'], kosullar: [], ekHastalik: ['koah'], ilaclar: [], risk: RISK0, co: '38', kreatinin: '0.7', tibbiNot: 'Örnek vaka 6 – Başarısız girişimli ağır içici: 4 girişim; vareniklin ve bant ile kısa süreli bırakma, ilk ayda nüks. Beklenen: önceki kullanımın doğruluğunu sorgula; kombinasyon tedavisi (vareniklin + NRT ya da kombine NRT) değerlendir.' } },
+    { no: 'VAKA-7', ad: 'Murat', soyad: 'KAYA', cinsiyet: 'Erkek', yas: 34, meslek: 'Mühendis', ilk: { ...vF(15, '31–60 dk', 'Hayır', 'Diğerleri', 'Hayır', 'Hayır'), yil: '14', baslamaYasi: '20', girisim: 'Yok', tutum: 'Kararsız', zaman: '1–6 ay içinde', istek: '5', onem: '6', guven: '3', kosullar: [], ilaclar: [], risk: RISK0, co: '14', kreatinin: '0.9', tibbiNot: 'Örnek vaka 7 – Kararsız hasta: eşinin isteğiyle geldi. Beklenen: motivasyonel görüşme (5R), güveni artırma; ilaç zorlanmaz, yeniden görüşme planlanır.' } }
+  ];
+  async function vakalar() {
+    let n = 0; const bugun = today();
+    for (const v of VAKALAR) {
+      if (A.patients.some(x => x.dosyaNo === v.no)) continue;
+      const y = new Date().getFullYear() - v.yas;
+      const ilk = Object.assign({ tarih: bugun, yonlendiren: 'Hekim yönlendirmesi', durum: 'Her gün kullanıyor', urunler: ['Sigara'], tutum: 'İstiyor', zaman: 'Önümüzdeki 30 gün içinde', istek: '8', onem: '9', guven: '6', alkol: 'Kullanmıyor', geceIcme: 'Hayır', evdeIcen: 'Yok', tas: '128', tad: '80', boy: v.cinsiyet === 'Kadın' ? '164' : '176', kilo: v.cinsiyet === 'Kadın' ? '68' : '82' }, v.ilk);
+      const p = { id: DB.uid('p'), ornek: true, vaka: true, dosyaNo: v.no, ad: v.ad, soyad: v.soyad, cinsiyet: v.cinsiyet, dogum: `${y}-06-15`, basvuru: bugun, meslek: v.meslek, ilk, plan: {} };
+      p.kod = await A.nextCode(); await A.savePatient(p); n++;
+    }
+    return n;
+  }
+  window.SBP_VAKALAR = VAKALAR;
+
   async function demo() {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
     const AD_K = ['Ayşe', 'Fatma', 'Elif', 'Zeynep', 'Hatice', 'Emine', 'Selin', 'Merve', 'Gül', 'Sevgi'], AD_E = ['Mehmet', 'Ahmet', 'Mustafa', 'Ali', 'Hasan', 'Hüseyin', 'İbrahim', 'Murat', 'Emre', 'Burak'], SOY = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Koç', 'Kurt'];

@@ -57,6 +57,21 @@ HSYS'nin (hsys2.saglik.gov.tr) kurum dışına açık bir web servisi bulunmadı
 
 ## Örnek veri
 
-**Ayarlar › Örnek veri yükle** 48 kurgusal hasta oluşturur (analiz ve raporları denemek için). **Örnek verileri sil** ile tek seferde kaldırılır.
+**Ayarlar › Örnek vakaları yükle** karar destek motorunu denemek için 7 kurgusal klinik senaryo ekler (dosya no VAKA-1…7): epilepsi, gebelik, hemodiyaliz, şizofreni + klozapin, yakın MI, başarısız girişimli ağır içici, kararsız hasta. Her vakanın "Ayrıntı" notunda beklenen yaklaşım yazılıdır.
+
+**Ayarlar › Örnek veri yükle** 48 kurgusal hasta oluşturur (analiz ve raporları denemek için). **Örnek verileri sil** her ikisini tek seferde kaldırır.
+
+## Sürüm notları
+
+**1.1.0**
+- Tarih hesapları yerel saate göre yapılır (Türkiye saatinde izlem takvimi ve SBP en erken veriliş tarihi 1 gün erken çıkıyordu).
+- Son dönem böbrek hastalığı / diyaliz ayrı koşul (eGFR <15'te otomatik): NRT öncelikli; vareniklin önerilmez, kaçınılmazsa en çok 0,5 mg/gün.
+- Güvenlik sorusuna "Evet" verilip ilgili hastalık seçilmemişse (nöbet, gebelik) motor ihtiyatlı davranır ve uyarı verir; antiepileptik kullanımında epilepsi sorgulatılır.
+- Gebelik/emzirmede önce psikososyal destek vurgusu; ilaç gerekirse aralıklı kısa etkili NRT öne alınır.
+- ≥65 yaşta sitizin "önerilmez" (El Kitabı 01.12.2026, sitizin bölümü).
+- T.C. kimlik numarasında algoritma denetimi.
+- Telefonda hasta listesi kart görünümünde.
+- Tablo 1'de p değerleri yalnız tedavi grupları arasında hesaplanır ("Plan yok" teste girmez).
+- Örnek veride farkındalık öncesi hastaya ilaç planı atanmaz; grafik ekseninde tekrarlanan etiketler giderildi.
 
 > Tek dosyalık paket: CSS ve JavaScript `index.html` içine gömülüdür. Üçüncü taraf bileşenler: jsPDF ve jsPDF-AutoTable (MIT), Open Sans (SIL OFL 1.1), Lucide simgeleri (ISC), Healthicons (CC0).

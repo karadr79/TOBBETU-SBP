@@ -1,1 +1,20 @@
-{"app":"sbp-tobbetu","kind":"users","users":[]}
+{
+ "app": "sbp-tobbetu",
+ "kind": "users",
+ "exportedAt": "2026-12-16T14:57:58.625Z",
+ "users": [
+  {
+   "u": "byk",
+   "ad": "Doç. Dr. Bilge YILMAZ KARA",
+   "t": "2026-12-16",
+   "salt": "A9DOdWTHsNCGU5IJTrEWdQ==",
+   "hash": "LhJ3nfKt24op6vNjMNkGn7PiYtAp3oXgNo7iHvwRdb0=",
+   "it": 210000,
+   "q": "İlk evcil hayvanınızın adı neydi?",
+   "qSalt": "bmspsxPqH8PTbl5lSfZFdg==",
+   "qHash": "dQQKCXSJbM+GqMxfl6C1CswwzouBcdxQc2F2IlB8wL4=",
+   "qIt": 210000,
+   "upd": 1797433062934
+  }
+ ]
+}

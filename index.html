@@ -643,6 +643,22 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 }
 @media print { body { background: #fff; } .card { box-shadow: none; } }
 :root[data-theme="dark"] .newcard .nc-ic, :root.sys-dark[data-theme="auto"] .newcard .nc-ic { background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 60%, #000)); color: #fff; }
+
+/* giriş ekranı */
+#lock { background: var(--grad); background-image: radial-gradient(800px 400px at 80% 0%, rgba(43,179,177,.35), transparent 60%), radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.2px), linear-gradient(140deg, #0b2a4a, #0f5864); background-size: auto, 22px 22px, auto; }
+.lock-box.login { width: min(380px, 92vw); padding: 30px 28px 22px; border-radius: 22px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.55); text-align: left; align-items: stretch; gap: 6px; }
+.lock-box.login img { width: 68px; height: 68px; align-self: center; border-radius: 18px; box-shadow: 0 10px 24px -10px rgba(11,42,74,.7); }
+.lock-box.login .lg-t { text-align: center; display: flex; flex-direction: column; margin: 6px 0 8px; } .lg-t b { color: var(--head); font-size: 1rem; } .lg-t span { font-size: .82rem; color: var(--muted); } .lg-t em { font-style: normal; color: var(--accent); font-weight: 700; font-size: .86rem; }
+.lock-box.login h2 { text-align: center; font-size: 1.25rem; margin: 6px 0 6px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.lock-box.login .lbl { margin: 6px 0 2px; }
+.lock-box.login input { text-align: left; font-size: 1rem; letter-spacing: normal; }
+.lock-box.login #lb { margin-top: 12px; padding: 12px; font-size: 1rem; }
+.pwwrap { position: relative; } .pwwrap input { padding-right: 44px; width: 100%; }
+.pweye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; display: grid; place-items: center; } .pweye:hover { color: var(--accent); }
+.pweye svg { width: 18px; height: 18px; }
+.lg-err { color: var(--bad); font-size: .85rem; font-weight: 600; min-height: 1.2em; margin: 4px 0 0; text-align: center; }
+.lg-n { text-align: center; margin: 0; }
+#reloadBtn.spin svg { animation: rl .8s linear infinite; } @keyframes rl { to { transform: rotate(360deg); } }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -651,7 +667,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
   <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">TOBB ETÜ Tıp Fakültesi</b><span id="k2t">Göğüs Hastalıkları Anabilim Dalı</span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
   <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span>
     <span id="net" class="net" title="Bağlantı durumu"><span></span><b class="on-t">Çevrimiçi</b><b class="off-t">Çevrimdışı · veriler cihazda</b></span>
+    <button id="reloadBtn" class="theme-btn" type="button" title="Sayfayı yenile ve güncellemeyi denetle"><i data-i="refresh"></i><b>Yenile</b></button>
     <button id="themeBtn" class="theme-btn" type="button" title="Renk teması"><i data-i="auto"></i><b>Otomatik</b></button>
+    <button id="userBtn" class="theme-btn" type="button" title="Oturumu kapat" hidden><i data-i="logout"></i><b id="userT"></b></button>
     <button id="install" class="btn light sm" hidden><i data-i="download"></i> Uygulamayı yükle</button></div>
 </header>
 <div class="shell">
@@ -668,7 +686,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.2.0';</script>
+<script>window.APP_VERSION='1.3.0';</script>
 <script>
 /** @license
  *
@@ -2260,6 +2278,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   APP.route = (name, fn) => routes[name] = fn;
   async function router() {
     if (APP.leave) { try { await APP.leave(); } catch (e) { } APP.leave = null; }
+    if (APP.authBlock && APP.authBlock()) { const mm = document.querySelector('main'); if (mm) mm.innerHTML = ''; return; }
     const h = location.hash.replace(/^#\/?/, '') || 'pano';
     const [path, qs] = h.split('?'); const parts = path.split('/');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
@@ -3092,7 +3111,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${f.text('kodOnEk', 'Çalışma kodu öneki', { w: 2 })}${f.text('hedef1y', '1. yıl başarı hedefi', { w: 2, type: 'number', unit: '%' })}
         <div class="fld w12"><label class="lbl">Kurumda mevcut ilaçlar (öneri sıralamasını etkiler)</label><div class="chips">${Object.entries(KB.DRUGS).map(([k, d]) => `<button type="button" class="chip ${s.mevcut[k] !== false ? 'on' : ''}" data-mv="${k}">${esc(d.ad)}</button>`).join('')}</div></div>
         <div class="fld w12"><label class="tg"><input type="checkbox" id="sbpk" ${s.sbpKural ? 'checked' : ''}><span></span>HSYS ilaç verme kurallarını denetle</label></div></div></div>
-      <div class="card"><div class="card-h"><h2>Güvenlik</h2></div><p class="muted sm">PIN, uygulamayı açılışta ve 10 dakika işlem yapılmadığında kilitler. Veriyi şifrelemez; cihaz ekran kilidi ve disk şifrelemesi ayrıca kullanılmalıdır.</p><div class="btn-row"><button class="btn ghost" id="pin"><i data-i="lock"></i> ${s.pinHash ? 'PIN değiştir' : 'PIN belirle'}</button>${s.pinHash ? '<button class="btn ghost" id="pinx">PIN kaldır</button>' : ''}</div></div>
+      <div class="card"><div class="card-h"><h2>Kullanıcı hesapları ve giriş</h2>${(s.users || []).length ? '<span class="pill ok">Giriş zorunlu</span>' : '<span class="pill gray">Giriş kapalı</span>'}</div>
+        <p class="muted sm">En az bir kullanıcı tanımlandığında uygulama her açılışta ve 10 dakika işlem yapılmadığında kullanıcı adı ve şifre ister. Şifreler cihazda yalnızca tek yönlü özet (PBKDF2-SHA-256, tuzlu) olarak saklanır. Giriş ekranı yetkisiz kullanımı engeller; kayıtları şifrelemez — cihaz ekran kilidi ve disk şifrelemesi ayrıca kullanılmalıdır (KVKK).</p>
+        ${(s.users || []).length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Oluşturma</th><th></th></tr></thead><tbody>${s.users.map((u, ix) => `<tr><td><b>${esc(u.u)}</b>${A.user && A.user.u === u.u ? ' <span class="pill acc">oturum açık</span>' : ''}</td><td>${esc(u.ad || '')}</td><td>${esc(trDate(u.t))}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-upw="${ix}">Şifre değiştir</button> <button class="btn danger ghost sm" data-udel="${ix}">Sil</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="uadd"><i data-i="user"></i> Kullanıcı ekle</button>${s.pinHash && !(s.users || []).length ? '<button class="btn ghost" id="pinx">Eski PIN kilidini kaldır</button>' : ''}</div>
+        <p class="small-note">Şifre unutulursa geri getirilemez: başka bir kullanıcıyla girip şifre yenilenir. Tüm şifreler unutulursa kayıtlara ancak yedek dosyasından ulaşılabilir; düzenli yedek alın.</p></div>
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
         <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
@@ -3104,7 +3127,17 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     $('#sbpk').onchange = e => { s.sbpKural = e.target.checked; save(); };
     $('#lf').onchange = e => { const fl = e.target.files[0]; if (!fl) return; const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const k = Math.min(1, 400 / Math.max(img.width, img.height)); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); s.logo = c.toDataURL('image/png'); save.flush(); A.router(); }; img.src = r.result; }; r.readAsDataURL(fl); };
     if ($('#lr')) $('#lr').onclick = () => { s.logo = null; save.flush(); A.router(); };
-    $('#pin').onclick = () => { const m = modal(`<h3>PIN belirle</h3><input type="password" inputmode="numeric" maxlength="8" id="p1" placeholder="4–8 hane"><input type="password" inputmode="numeric" maxlength="8" id="p2" placeholder="Tekrar" style="margin-top:8px"><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="po">Kaydet</button></div>`); $('#po', m).onclick = async () => { const a = $('#p1', m).value; if (!/^\d{4,8}$/.test(a) || a !== $('#p2', m).value) return toast('PIN 4–8 rakam olmalı ve eşleşmeli', 'warn'); s.pinHash = await hash(a); await A.saveSettings(); m.remove(); toast('PIN belirlendi'); A.router(); }; };
+    const userModal = (ix) => { const ed = ix != null, u = ed ? s.users[ix] : null; const m = modal(`<h3>${ed ? 'Şifre değiştir: ' + esc(u.u) : 'Kullanıcı ekle'}</h3>${ed ? '' : '<label class="lbl">Kullanıcı adı</label><input id="u1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ör. bkara"><label class="lbl" style="margin-top:8px">Ad soyad / unvan</label><input id="u2" placeholder="ör. Doç. Dr. Bilge YILMAZ KARA">'}<label class="lbl" style="margin-top:8px">Şifre</label><input type="password" id="p1" autocomplete="new-password" placeholder="En az 8 karakter; harf ve rakam"><label class="lbl" style="margin-top:8px">Şifre (tekrar)</label><input type="password" id="p2" autocomplete="new-password"><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="po">Kaydet</button></div>`);
+      $('#po', m).onclick = async () => { const name = ed ? u.u : $('#u1', m).value.trim().toLocaleLowerCase('tr'), a = $('#p1', m).value;
+        if (!ed && !/^[a-z0-9._ğüşöçı-]{3,32}$/.test(name)) return toast('Kullanıcı adı 3–32 karakter; harf, rakam, nokta, tire', 'warn');
+        if (!ed && (s.users || []).some(x => x.u === name)) return toast('Bu kullanıcı adı zaten var', 'warn');
+        if (a.length < 8 || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(a) || !/\d/.test(a)) return toast('Şifre en az 8 karakter olmalı ve harf ile rakam içermeli', 'warn');
+        if (a !== $('#p2', m).value) return toast('Şifreler eşleşmiyor', 'warn');
+        const cred = await A.pwHash(a); if (ed) Object.assign(u, cred); else { s.users = s.users || []; s.users.push(Object.assign({ u: name, ad: $('#u2', m).value.trim(), t: today() }, cred)); s.pinHash = null; if (!A.user) A.login(s.users[s.users.length - 1]); }
+        await A.saveSettings(); m.remove(); toast(ed ? 'Şifre değiştirildi' : 'Kullanıcı eklendi; giriş artık zorunlu'); A.router(); }; };
+    $('#uadd').onclick = () => userModal(null);
+    $$('[data-upw]').forEach(b => b.onclick = () => userModal(+b.dataset.upw));
+    $$('[data-udel]').forEach(b => b.onclick = async () => { const ix = +b.dataset.udel, u = s.users[ix]; if (!await confirmBox(`${u.u} kullanıcısı silinsin mi?`, 'Sil', true, s.users.length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : '')) return; s.users.splice(ix, 1); if (A.user && A.user.u === u.u && s.users.length) A.logout(); else if (!s.users.length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
     if ($('#pinx')) $('#pinx').onclick = async () => { s.pinHash = null; await A.saveSettings(); toast('PIN kaldırıldı'); A.router(); };
     $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
     $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
@@ -3184,15 +3217,45 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
 
   // ------------------------------------------------------------ kilit, tema, başlık, başlangıç
   let idleT;
-  function lock() {
-    if (!A.settings.pinHash || $('#lock')) return;
+  const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  A.pwHash = async (pw, saltB64, it) => { const salt = saltB64 ? unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16)); it = it || 210000;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, key, 256);
+    return { salt: b64(salt), hash: b64(new Uint8Array(bits)), it }; };
+  A.user = null;
+  A.login = u => { A.user = u ? { u: u.u, ad: u.ad } : null; try { u ? sessionStorage.setItem('sbp-user', JSON.stringify({ u: u.u, ts: Date.now() })) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); };
+  A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); lock(last); };
+  function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u} — oturumu kapat`; } }
+  const needLogin = () => (A.settings.users || []).length > 0;
+  A.authBlock = () => needLogin() && !A.user;
+  let fails = 0, waitUntil = 0;
+  function lock(prefill) {
+    if ($('#lock')) return;
+    if (!needLogin() && !A.settings.pinHash) return;
+    A.leave && A.leave();
     const l = document.createElement('div'); l.id = 'lock';
-    l.innerHTML = `<div class="lock-box"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><h2>${esc(A.settings.kurum3)}</h2><p class="muted">Uygulama kilitli</p><input type="password" inputmode="numeric" maxlength="8" id="lp" placeholder="PIN"><button class="btn primary block" id="lb">Aç</button></div>`;
+    const pinMode = !needLogin();
+    l.innerHTML = `<form class="lock-box login" autocomplete="on" onsubmit="return false"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
+      <h2>${pinMode ? 'Uygulama kilitli' : 'Oturum aç'}</h2>
+      ${pinMode ? `<input type="password" inputmode="numeric" maxlength="8" id="lp" placeholder="PIN" autocomplete="off">` : `<label class="lbl">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}"><label class="lbl">Şifre</label><div class="pwwrap"><input type="password" id="lp" autocomplete="current-password"><button type="button" class="pweye" id="pweye" title="Şifreyi göster">${A.svgIcon('eye')}</button></div>`}
+      <button class="btn primary block" id="lb" type="submit">${pinMode ? 'Aç' : 'Giriş'}</button><p class="lg-err" id="lerr"></p><p class="muted sm lg-n">Veriler yalnızca bu cihazda saklanır.</p></form>`;
     document.body.appendChild(l);
-    const go = async () => { if (await hash($('#lp').value) === A.settings.pinHash) { l.remove(); resetIdle(); } else { $('#lp').value = ''; toast('PIN hatalı', 'bad'); } };
-    $('#lb').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); }; setTimeout(() => $('#lp').focus(), 50);
+    const err = t => { $('#lerr').textContent = t; $('.lock-box').classList.remove('shake'); void $('.lock-box').offsetWidth; $('.lock-box').classList.add('shake'); };
+    const go = async () => {
+      if (Date.now() < waitUntil) return err(`Çok sayıda hatalı deneme. ${Math.ceil((waitUntil - Date.now()) / 1000)} sn sonra yeniden deneyin.`);
+      if (pinMode) { if (await hash($('#lp').value) === A.settings.pinHash) { l.remove(); resetIdle(); } else { $('#lp').value = ''; err('PIN hatalı'); } return; }
+      const name = $('#lu').value.trim().toLocaleLowerCase('tr'), pw = $('#lp').value, u = (A.settings.users || []).find(x => x.u === name);
+      $('#lb').disabled = true;
+      const ok = u && (await A.pwHash(pw, u.salt, u.it)).hash === u.hash;
+      $('#lb').disabled = false;
+      if (ok) { fails = 0; l.remove(); A.login(u); toast(`Hoş geldiniz, ${u.ad || u.u}`); A.router(); }
+      else { fails++; if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; } $('#lp').value = ''; err('Kullanıcı adı ya da şifre hatalı'); $('#lp').focus(); }
+    };
+    $('#lb').onclick = go;
+    if ($('#pweye')) $('#pweye').onclick = () => { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; };
+    setTimeout(() => ((!pinMode && !prefill) ? $('#lu') : $('#lp')).focus(), 50);
   }
-  function resetIdle() { clearTimeout(idleT); if (A.settings.pinHash) idleT = setTimeout(lock, 10 * 60 * 1000); }
+  function resetIdle() { clearTimeout(idleT); if (needLogin() ? A.user : A.settings.pinHash) { idleT = setTimeout(() => needLogin() ? A.logout() : lock(), 10 * 60 * 1000); try { if (A.user) sessionStorage.setItem('sbp-user', JSON.stringify({ u: A.user.u, ts: Date.now() })); } catch (e) { } } }
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
   const THEMES = { light: ['sun', 'Açık'], dark: ['moon', 'Koyu'], auto: ['auto', 'Otomatik'] };
   A.theme = () => document.documentElement.getAttribute('data-theme') || 'auto';
@@ -3205,7 +3268,9 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     await A.loadAll(); header(); A.setTheme(A.theme());
     $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto']; A.setTheme(o[(o.indexOf(A.theme()) + 1) % 3]); };
     window.addEventListener('hashchange', A.router); await A.router();
-    if (A.settings.pinHash) lock(); else resetIdle();
+    if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 10 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
+    $('#userBtn').onclick = async () => { if (await confirmBox('Oturum kapatılsın mı?', 'Oturumu kapat')) A.logout(); };
+    $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { A.leave && A.leave(); } catch (e) { } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone; if (!standalone) $('#install').hidden = false;
     $('#install').onclick = async () => {

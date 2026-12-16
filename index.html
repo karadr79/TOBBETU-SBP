@@ -1596,17 +1596,17 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
    - TTD Tanı ve Tedavi Uzlaşı Raporu (2025) bölüm 11, 14, 15
    - Anthenelli ve ark. EAGLES, Lancet 2016; Barua ve ark. ACC Expert Consensus 2018
    - PHQ-2 (Kroenke 2003), GAD-2 (Kroenke 2007), AUDIT-C (Bush 1998)
-   Düzeyler: 4 acil (aynı gün), 3 tedavi öncesi konsültasyon, 2 koordineli izlem / bilgilendirme, 1 gerek yok
+   Düzeyler: 4 acil uzman değerlendirmesi, 3 farmakoterapi öncesi konsültasyon endike, 2 multidisipliner ortak izlem, 1 endikasyon yok
    ===================================================================== */
 (function () {
   'use strict';
   const E = window.ENGINE, KB = window.KB;
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   const LEVELS = {
-    4: { ad: 'Acil değerlendirme (aynı gün)', kisa: 'Acil', c: 'bad' },
-    3: { ad: 'Tedavi öncesi konsültasyon gerekli', kisa: 'Konsültasyon', c: 'bad' },
-    2: { ad: 'Koordineli izlem / bilgilendirme önerilir', kisa: 'Koordineli izlem', c: 'warn' },
-    1: { ad: 'Konsültasyon gerekmiyor — rutin izlem', kisa: 'Gerek yok', c: 'ok' }
+    4: { ad: 'Acil uzman değerlendirmesi endikasyonu (aynı gün)', kisa: 'Acil endikasyon', c: 'bad' },
+    3: { ad: 'Farmakoterapi öncesi uzman konsültasyonu endike', kisa: 'Konsültasyon endike', c: 'bad' },
+    2: { ad: 'Multidisipliner ortak izlem önerilir', kisa: 'Ortak izlem', c: 'warn' },
+    1: { ad: 'Konsültasyon endikasyonu saptanmadı; rutin izlem', kisa: 'Endikasyon yok', c: 'ok' }
   };
   const FREQ = [['0', 'Hiç'], ['1', 'Birkaç gün'], ['2', 'Günlerin yarısından fazlası'], ['3', 'Hemen her gün']];
   const PHQ2 = [{ k: 'phq1', s: 'Bir şeyler yapmaya karşı ilgi ya da zevk azlığı' }, { k: 'phq2', s: 'Kendini çökkün, depresif ya da umutsuz hissetme' }];
@@ -1648,8 +1648,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (ins.has('Son 1 ayda psikotrop ilaç değişikliği')) R[3].push('Yakın zamanda psikotrop ilaç değişikliği: bırakma zamanı psikiyatri ile planlanmalı (El Kitabı).');
     if (ins.has('Akut kötüleşme / kriz')) R[3].push('Akut kötüleşme: acil sorunlar öncelikli; bırakma girişimi psikiyatri ile zamanlanmalı.');
     const ciddi = dx.has('Bipolar bozukluk') || dx.has('Şizofreni / psikotik bozukluk');
-    if (ciddi && k.izlem !== 'Psikiyatri izleminde, düzenli') R[3].push(`${[...dx].filter(x => x === 'Bipolar bozukluk' || x === 'Şizofreni / psikotik bozukluk').join(' ve ')}: düzenli psikiyatri izleminde değil — tedavi öncesi konsültasyon.`);
-    else if (ciddi) R[2].push('Ciddi ruhsal hastalık, psikiyatri izleminde: koordineli izlem; daha uzun ve yoğun destek planlanmalı (El Kitabı).');
+    if (ciddi && k.izlem !== 'Psikiyatri izleminde, düzenli') R[3].push(`${[...dx].filter(x => x === 'Bipolar bozukluk' || x === 'Şizofreni / psikotik bozukluk').join(' ve ')}: düzenli psikiyatri izleminde değil — farmakoterapi öncesi psikiyatrik konsültasyon endike.`);
+    else if (ciddi) R[2].push('Ciddi ruhsal hastalık, psikiyatri izleminde: multidisipliner ortak izlem; daha uzun ve yoğun destek planlanmalı (El Kitabı).');
     if (dx.has('Bipolar bozukluk') && drugs.includes('bup')) R[3].push('Bipolar bozuklukta bupropion planlanmış: kontrendike (El Kitabı) — tedavi seçimi gözden geçirilmeli.');
     if (dx.has('Yeme bozukluğu')) R[2].push('Yeme bozukluğu öyküsü: bupropion kontrendike; kilo kaygısı yakından izlenmeli.');
     if (phq != null && phq >= 3) { if (!dx.has('Depresyon') || k.izlem !== 'Psikiyatri izleminde, düzenli') R[3].push(`PHQ-2 = ${phq} (≥3): olası majör depresyon — tanısal değerlendirme için psikiyatri konsültasyonu (duyarlılık %83, özgüllük %92; Kroenke 2003).`); else R[2].push(`PHQ-2 = ${phq}: bilinen depresyon, psikiyatri izleminde — duygudurum izlemi.`); }
@@ -1709,11 +1709,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (k.nyha === 'III' || k.nyha === 'IV') R[3].push(`Kalp yetmezliği NYHA ${k.nyha}: NRT dikkatli kullanım (El Kitabı) — kardiyoloji ile ortak plan.`);
     if (sis != null && dia != null && (sis >= 160 || dia >= 100) && !(sis >= 180 || dia >= 110)) R[3].push(`TA ${sis}/${dia} mmHg (kontrolsüz): bupropion kontrolsüz hipertansiyonda kullanılmamalı, sitizin kan basıncını yükseltir — önce kan basıncı kontrolü.`);
     if (drugs.includes('sit') && kvh && !R[3].length && !R[4].length) R[3].push('Sitizin + kardiyovasküler hastalık: iskemik kalp hastalığı, kalp yetmezliği ve aterosklerozda dikkatli kullanım (KÜB) — kardiyoloji görüşü önerilir ya da başka seçenek.');
-    // koordineli izlem
+    // multidisipliner ortak izlem
     if (olay && olay !== 'İnme / geçici iskemik atak' && gun != null && gun > 42) R[2].push(`${olay} ${gun} gün önce (>6 hafta, stabil): NRT, vareniklin ve bupropion stabil KVH\'de etkin ve güvenli (Kanıt A; El Kitabı). ACC 2018: vareniklin ya da kombine NRT tercih edilebilir.`);
     if (conds.has('stabilKVH') && !olay) R[2].push('Stabil koroner / periferik arter hastalığı: NRT, vareniklin ve bupropion güvenli (Kanıt A); sitizinde dikkat. Sigara bırakma ikincil korunmada statin ve beta blokerden daha fazla mortalite azaltır.');
     if (k.aritmi === 'AF / flutter, hız kontrollü') R[2].push('Hız kontrollü AF: kalp hızı izlemi; NRT\'de çarpıntı sorgusu.');
-    if (k.nyha === 'I' || k.nyha === 'II') R[2].push(`Kalp yetmezliği NYHA ${k.nyha}: koordineli izlem.`);
+    if (k.nyha === 'I' || k.nyha === 'II') R[2].push(`Kalp yetmezliği NYHA ${k.nyha}: multidisipliner ortak izlem.`);
     if (sis != null && dia != null && (sis >= 140 || dia >= 90) && sis < 160 && dia < 100) R[2].push(`TA ${sis}/${dia} mmHg: kan basıncı izlemi; bupropion ve sitizinde her kontrolde ölçüm.`);
     if (drugs.includes('bup') && (ctx.meds.has('betabloker') || ctx.meds.has('antiaritmik1c'))) R[2].push('Bupropion + beta bloker / tip 1c antiaritmik: CYP2D6 inhibisyonu ile düzey artışı — bradikardi ve hipotansiyon izlemi; kardiyolojiye bilgi.');
     if (ctx.meds.has('varfarin')) R[2].push('Varfarin: sigara bırakınca INR yükselebilir — INR izlemi.');
@@ -2294,7 +2294,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div class="card w6"><div class="card-h"><h2>Önerilen tedavi</h2><a class="btn ghost sm" href="#/hasta/${p.id}/karar">Ayrıntı</a></div>
           ${rec.top ? `<p><b>${esc(rec.top.R.ad)}</b> <span class="pill ${KB.LV[rec.top.lv].c}">${esc(KB.LV[rec.top.lv].l)}</span></p><p class="muted sm">${esc(rec.beh.baslik)}</p>` : '<p class="muted">İlk değerlendirme tamamlandığında öneri oluşur.</p>'}
           ${p.plan.rejim ? `<div class="banner"><i data-i="check"></i> Hekim kararı: ${esc(p.plan.rejim)}${p.plan.birakmaTarihi ? ' · bırakma günü ' + trDate(p.plan.birakmaTarihi) : ''}</div>` : ''}</div>
-        <div class="card w6"><div class="card-h"><h2>Konsültasyon gereksinimi</h2></div>${[['psik', 'Psikiyatri', 'brain'], ['kard', 'Kardiyoloji', 'heartpulse']].map(([k, ad, ic]) => { const c = rec.kons[k]; return c ? `<a class="prow" href="#/hasta/${p.id}/${k}"><span class="prow-main"><span class="avatar">${A.svgIcon(ic)}</span><span class="prow-t"><b>${ad}</b><div class="sm muted">${esc((c.R[c.lv] || [])[0] || 'Belirgin gerekçe yok')}</div></span></span><span class="prow-side"><span class="pill ${c.L.c}">${esc(c.L.kisa)}</span>${((p.kons || {})[k] || {}).istendi ? '<span class="pill acc">istendi</span>' : ''}</span></a>` : ''; }).join('')}</div>
+        <div class="card w6"><div class="card-h"><h2>Konsültasyon endikasyonu</h2></div>${[['psik', 'Psikiyatri', 'brain'], ['kard', 'Kardiyoloji', 'heartpulse']].map(([k, ad, ic]) => { const c = rec.kons[k]; return c ? `<a class="prow" href="#/hasta/${p.id}/${k}"><span class="prow-main"><span class="avatar">${A.svgIcon(ic)}</span><span class="prow-t"><b>${ad}</b><div class="sm muted">${esc((c.R[c.lv] || [])[0] || 'Belirgin gerekçe yok')}</div></span></span><span class="prow-side"><span class="pill ${c.L.c}">${esc(c.L.kisa)}</span>${((p.kons || {})[k] || {}).istendi ? '<span class="pill acc">istendi</span>' : ''}</span></a>` : ''; }).join('')}</div>
         <div class="card w6"><div class="card-h"><h2>İzlem</h2><a class="btn ghost sm" href="#/hasta/${p.id}/takip">İzlem ekle</a></div>${schedBoxes(p, sch, vs)}</div>
       </div>`;
   }
@@ -2753,8 +2753,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     evre: ['Değişim evresi (Prochaska–DiClemente)', 'kategorik'], istek: ['Bırakma isteği', '0–10'], onem: ['Bırakmanın önemi', '0–10'], guven: ['Bırakmaya güven', '0–10'],
     co_bazal: ['Bazal soluk CO', 'ppm'], egfr: ['eGFR (CKD-EPI 2021 ya da elle)', 'mL/dk/1,73 m²'], rejim: ['Hekimin seçtiği farmakoterapi', 'kategorik'], motor_onerisi: ['Karar destek motorunun ilk önerisi', 'kategorik'], motor_uyum: ['Hekim seçimi = motor önerisi', '0/1'],
     phq2: ['PHQ-2 toplamı (depresyon taraması)', '0–6; ≥3 pozitif'], gad2: ['GAD-2 toplamı (anksiyete taraması)', '0–6; ≥3 pozitif'], auditc: ['AUDIT-C toplamı (alkol)', '0–12; E ≥4, K ≥3 pozitif'],
-    psik_kons_duzey: ['Psikiyatri konsültasyon gereksinimi (karar destek)', '1 gerek yok, 2 koordineli izlem, 3 tedavi öncesi konsültasyon, 4 acil'], psik_kons_istendi: ['Psikiyatri konsültasyonu istendi', '0/1'],
-    kard_kons_duzey: ['Kardiyoloji konsültasyon gereksinimi (karar destek)', '1 gerek yok, 2 koordineli izlem, 3 tedavi öncesi konsültasyon, 4 acil'], kard_kons_istendi: ['Kardiyoloji konsültasyonu istendi', '0/1'], kvh_olay_gun: ['Son kardiyovasküler olaydan başvuruya kadar geçen gün', 'gün'],
+    psik_kons_duzey: ['Psikiyatri konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi konsültasyon endike, 4 acil uzman değerlendirmesi'], psik_kons_istendi: ['Psikiyatri konsültasyonu istendi', '0/1'],
+    kard_kons_duzey: ['Kardiyoloji konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi konsültasyon endike, 4 acil uzman değerlendirmesi'], kard_kons_istendi: ['Kardiyoloji konsültasyonu istendi', '0/1'], kvh_olay_gun: ['Son kardiyovasküler olaydan başvuruya kadar geçen gün', 'gün'],
     laps_herhangi: ['İzlemde herhangi bir kayma / hata (laps)', '0/1'],
     birakma_gun: ['Başvurudan bırakma gününe kadar geçen gün', 'gün'], nuks_sure_gun: ['Bırakma gününden nükse ya da son izleme kadar süre', 'gün'], nuks_olay: ['Nüks (>5 sigara ya da nüks/bırakmadı kaydı)', '0 = sansürlü, 1 = olay']
   };
@@ -2926,13 +2926,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       <div class="card w6"><h2>İzlem ve nüks</h2><ul><li>İlk görüşme bırakma günü ya da haftasında; ilk 3 ayda en az 5 görüşme (her biri ≥10 dk); sonra 1., 3., 6. ve 12. ay.</li><li>Gebelerde: bırakmadan sonraki ilk 15 günde bir, 3 ay boyunca ayda bir, sonra 3 ayda bir; 1 yıl.</li><li>Randevuya gelmeyen hasta telefonla aranmalı.</li><li><b>Kayma</b> (tek sigara), <b>hata</b> (birkaç sigara / birkaç gün az içme), <b>nüks</b> (eskisi gibi içme). Kayma ve hatalar büyük oranda nüksle sonuçlanır.</li><li>İlk 2 haftada hiç içmeyenlerde uzun dönem bırakma olasılığı ~10 kat.</li><li>Nüks olgusunda: daha önce kullanılmamış ilaç, kombinasyon ya da daha uzun tedavi; vareniklinle yeniden tedavi maliyet-etkin. Isıtılmış tütün ürünleri nüks tedavisinde önerilmez.</li></ul></div></div>
       <div class="card"><h2>Bırakma başarısını etkileyen etkenler</h2><p>Olumlu: geç yaşta başlama, önceki bırakma deneyimlerinin uzun olması, alkol kullanmama, depresyon ve anksiyete olmaması, düşük–orta bağımlılık, yüksek motivasyon, evli olma, evde/işyerinde içen olmaması, aile ve sosyal destek. En tutarlı belirleyici bağımlılık düzeyidir (FTND >7 ileri bağımlılık); yüksek bağımlılıkta farmakolojik tedavi mutlaka verilmelidir. Nikotin Bağımlılığı İndeksi (HSI): 0–2 düşük, 3–4 orta, 5–6 yüksek.</p></div>`; }
     if (tab === 'kons') { const C = window.CONSULT; h = `<div class="grid" style="align-items:start"><div class="card w6"><div class="card-h"><h2>Psikiyatri konsültasyonu</h2></div>
-      <h3 class="sm" style="color:var(--bad)">Acil (aynı gün)</h3><ul><li>İntihar planı / hazırlığı ya da son 3 ayda girişim</li><li>Aktif psikotik belirti, manik / hipomanik belirti, ajitasyon</li></ul>
-      <h3 class="sm" style="color:var(--bad)">Tedavi öncesi konsültasyon</h3><ul><li>Aktif intihar düşüncesi (plan yok)</li><li>Son 3 ayda yatış, son 1 ayda psikotrop değişikliği, akut kötüleşme (stabil dönem beklenir)</li><li>Bipolar bozukluk / şizofreni ve düzenli psikiyatri izleminde değil</li><li>PHQ-2 ≥3 (izlemde olmayan) ya da HADS-D ≥11</li><li>AUDIT-C ≥8 ya da alkol/madde kullanım bozukluğu: bağımlılık merkezi</li><li>Önceki ilaçla nöropsikiyatrik yan etki ve aynı grup ilaç planı</li><li>Bipolar bozuklukta bupropion planı</li></ul>
-      <h3 class="sm" style="color:var(--warn)">Koordineli izlem / bilgilendirme</h3><ul><li>Stabil ciddi ruhsal hastalık, psikiyatri izleminde</li><li>CYP1A2 substratı psikotrop (klozapin, olanzapin, haloperidol, fluvoksamin, TCA): düzey artışı</li><li>GAD-2 ≥3, pozitif AUDIT-C, pasif ölüm düşünceleri</li></ul></div>
+      <h3 class="sm" style="color:var(--bad)">Acil uzman değerlendirmesi endikasyonları (aynı gün)</h3><ul><li>İntihar planı / hazırlığı ya da son 3 ayda girişim</li><li>Aktif psikotik belirti, manik / hipomanik belirti, ajitasyon</li></ul>
+      <h3 class="sm" style="color:var(--bad)">Farmakoterapi öncesi konsültasyon endikasyonları</h3><ul><li>Aktif intihar düşüncesi (plan yok)</li><li>Son 3 ayda yatış, son 1 ayda psikotrop değişikliği, akut kötüleşme (stabil dönem beklenir)</li><li>Bipolar bozukluk / şizofreni ve düzenli psikiyatri izleminde değil</li><li>PHQ-2 ≥3 (izlemde olmayan) ya da HADS-D ≥11</li><li>AUDIT-C ≥8 ya da alkol/madde kullanım bozukluğu: bağımlılık merkezi</li><li>Önceki ilaçla nöropsikiyatrik yan etki ve aynı grup ilaç planı</li><li>Bipolar bozuklukta bupropion planı</li></ul>
+      <h3 class="sm" style="color:var(--warn)">Multidisipliner ortak izlem gerektiren durumlar</h3><ul><li>Stabil ciddi ruhsal hastalık, psikiyatri izleminde</li><li>CYP1A2 substratı psikotrop (klozapin, olanzapin, haloperidol, fluvoksamin, TCA): düzey artışı</li><li>GAD-2 ≥3, pozitif AUDIT-C, pasif ölüm düşünceleri</li></ul></div>
       <div class="card w6"><div class="card-h"><h2>Kardiyoloji konsültasyonu</h2></div>
-      <h3 class="sm" style="color:var(--bad)">Acil (aynı gün)</h3><ul><li>İstirahatte göğüs ağrısı, senkop / presenkop</li><li>EKG'de yeni ST-T değişikliği ya da ileri AV blok</li><li>Nabız >120 ya da <45/dk; TA ≥180/110 mmHg</li></ul>
-      <h3 class="sm" style="color:var(--bad)">Tedavi öncesi konsültasyon</h3><ul><li>AKS / MI / unstabil anjina / PKG / KABG son 6 hafta içinde (NRT ve sitizin)</li><li>İnme / GİA son 3 ay (sitizin, bupropion)</li><li>Yeni / değişken efor anjinası, KVH zemininde artan nefes darlığı</li><li>Hız kontrolsüz AF, ventriküler aritmi, uzun QT</li><li>Kalp yetmezliği NYHA III–IV</li><li>TA ≥160/100 mmHg</li><li>KVH olan hastada sitizin planı</li></ul>
-      <h3 class="sm" style="color:var(--warn)">Koordineli izlem / bilgilendirme</h3><ul><li>Stabil KVH (>6 hafta): NRT, vareniklin, bupropion güvenli (Kanıt A)</li><li>Bupropion + beta bloker / tip 1c antiaritmik, klopidogrel; varfarinde INR</li><li>Hız kontrollü AF, NYHA I–II, TA 140–159/90–99</li></ul></div></div>
+      <h3 class="sm" style="color:var(--bad)">Acil uzman değerlendirmesi endikasyonları (aynı gün)</h3><ul><li>İstirahatte göğüs ağrısı, senkop / presenkop</li><li>EKG'de yeni ST-T değişikliği ya da ileri AV blok</li><li>Nabız >120 ya da <45/dk; TA ≥180/110 mmHg</li></ul>
+      <h3 class="sm" style="color:var(--bad)">Farmakoterapi öncesi konsültasyon endikasyonları</h3><ul><li>AKS / MI / unstabil anjina / PKG / KABG son 6 hafta içinde (NRT ve sitizin)</li><li>İnme / GİA son 3 ay (sitizin, bupropion)</li><li>Yeni / değişken efor anjinası, KVH zemininde artan nefes darlığı</li><li>Hız kontrolsüz AF, ventriküler aritmi, uzun QT</li><li>Kalp yetmezliği NYHA III–IV</li><li>TA ≥160/100 mmHg</li><li>KVH olan hastada sitizin planı</li></ul>
+      <h3 class="sm" style="color:var(--warn)">Multidisipliner ortak izlem gerektiren durumlar</h3><ul><li>Stabil KVH (>6 hafta): NRT, vareniklin, bupropion güvenli (Kanıt A)</li><li>Bupropion + beta bloker / tip 1c antiaritmik, klopidogrel; varfarinde INR</li><li>Hız kontrollü AF, NYHA I–II, TA 140–159/90–99</li></ul></div></div>
       <div class="card"><p class="small-note">Ölçütler El Kitabı (2026) bölüm 10–11, TTD Uzlaşı Raporu (2025), ACC 2018 uzman uzlaşısı ve EAGLES çalışmasından derlenmiştir; kurum içi uzlaşıyla uyarlanabilir. Tarama araçları: PHQ-2, GAD-2, AUDIT-C. Sonuç karar destek önerisidir.</p></div>`; }
     if (tab === 'tablo') { h = ['var', 'bup', 'sit', 'nrtb'].map(d => { const P = KB.PROTOCOLS[d]; const as = P.asamalar || P.kurum.asamalar; const kt = P.kutular || P.kurum.kutular; return `<div class="card"><div class="card-h"><h2>${esc(P.ad)}</h2><span class="pill acc">Bırakma günü: ${P.birakma}. gün</span></div><div class="tbl-scroll"><table class="mx"><thead><tr><th>Dönem</th><th>Günler</th><th>Doz</th><th>Kutu / not</th></tr></thead><tbody>${as.map(a => `<tr><td><b>${esc(a.ad)}</b></td><td>${a.bas}.–${a.bit}. gün</td><td>${esc(a.sabah ? 'Sabah ' + a.sabah + (a.aksam && a.aksam !== '—' ? ' · Akşam ' + a.aksam : '') : a.siklik ? a.siklik + ' (en çok ' + a.max + '/gün)' : a.doz)}</td><td>${esc([a.kutu, a.not].filter(Boolean).join(' — '))}</td></tr>`).join('')}</tbody></table></div><p class="sm"><b>Kutu takvimi:</b> ${kt.map(k => `${k.gun}. gün: ${esc(k.ad)}`).join(' · ')}</p><ul class="sm">${P.kurallar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`; }).join('') + `<div class="alert warn"><i data-i="alert"></i><span>Nikotin bandı: kurum takip tablosu 8 hafta 25 mg + 4 hafta 15 mg önerirken, SBP/HSYS dağıtım belgesi 4 hafta 25 mg + 8 hafta 15 mg varsayar. Uygulamada varsayılan kurum protokolüdür; Ayarlar'dan değiştirilebilir. Günde <10 sigarada 12 hafta 15 mg.</span></div><p class="small-note">Hastaya özel tarihli tablolar hasta dosyasında İlaç verilişi › Hasta takip tablosu (PDF) ile üretilir.</p>`; }
     if (tab === 'kaynak') h = `<div class="card"><h2>Kaynaklar</h2><ol class="sm">${KB.REFS.map(r => `<li style="margin:5px 0">${esc(r)}</li>`).join('')}</ol><p class="small-note">Makalede atıf yapmadan önce künyeleri PubMed üzerinden doğrulayınız.</p></div>`;
@@ -3199,7 +3199,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     y = sec(doc, y, 'Karar desteği özeti');
     rec.alerts.forEach(a => y = alertBox(doc, y, a.t, a.s));
     y = at(doc, { startY: y, head: [['İlaç', 'Uygunluk', 'Gerekçe']], body: Object.keys(KB.DRUGS).map(d => [KB.DRUGS[d].ad, lvCell(rec.st[d].lv), rec.st[d].reasons.map(r => `${r.ad}: ${r.t}`).join('\n') || 'Kısıtlayan durum yok']), columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: 30 } } }) + 3.5;
-    if (rec.kons && rec.kons.psik) { y = sec(doc, y, 'Konsültasyon gereksinimi'); y = kv(doc, y, [['Psikiyatri', `${rec.kons.psik.L.ad}${(rec.kons.psik.R[rec.kons.psik.lv] || [])[0] ? ' — ' + rec.kons.psik.R[rec.kons.psik.lv][0] : ''}${((p.kons || {}).psik || {}).istendi === 'İstendi' ? ' (istendi ' + trDate(p.kons.psik.istemTarih) + ')' : ''}`, true], ['Kardiyoloji', `${rec.kons.kard.L.ad}${(rec.kons.kard.R[rec.kons.kard.lv] || [])[0] ? ' — ' + rec.kons.kard.R[rec.kons.kard.lv][0] : ''}${((p.kons || {}).kard || {}).istendi === 'İstendi' ? ' (istendi ' + trDate(p.kons.kard.istemTarih) + ')' : ''}`, true]]); }
+    if (rec.kons && rec.kons.psik) { y = sec(doc, y, 'Konsültasyon endikasyonu'); y = kv(doc, y, [['Psikiyatri', `${rec.kons.psik.L.ad}${(rec.kons.psik.R[rec.kons.psik.lv] || [])[0] ? ' — ' + rec.kons.psik.R[rec.kons.psik.lv][0] : ''}${((p.kons || {}).psik || {}).istendi === 'İstendi' ? ' (istendi ' + trDate(p.kons.psik.istemTarih) + ')' : ''}`, true], ['Kardiyoloji', `${rec.kons.kard.L.ad}${(rec.kons.kard.R[rec.kons.kard.lv] || [])[0] ? ' — ' + rec.kons.kard.R[rec.kons.kard.lv][0] : ''}${((p.kons || {}).kard || {}).istendi === 'İstendi' ? ' (istendi ' + trDate(p.kons.kard.istemTarih) + ')' : ''}`, true]]); }
     y = planBlock(doc, y, p); y = followBlock(doc, y, p); sign(doc, y, (p.plan || {}).hekim);
     save(doc, `SBP_dosya_${p.kod || ''}_${p.soyad || ''}`);
   }
@@ -3322,10 +3322,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const doc = begin(`${birim} konsültasyon istemi`, `İstem: ${trDate(k.istemTarih || A.today())}`, pid(p));
     let y = heading(doc, TOP + 1, `${birim} Konsültasyon İstem Formu`, c > 0 ? '' : 'Sigara bırakma tedavisi öncesi değerlendirme');
     y = patientBlock(doc, y, p);
-    y = sec(doc, y, 'İstem düzeyi');
+    y = sec(doc, y, 'Konsültasyon endikasyon düzeyi');
     const L = r.L; doc.setFillColor(...LVF[L.c]); doc.setDrawColor(...LVC[L.c]); doc.roundedRect(M, y, W(doc) - 2 * M, 9, 1.5, 1.5, 'FD'); doc.setFont('OS', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...LVC[L.c]); doc.text(L.ad, M + 4, y + 6); y += c > 0 ? 10.5 : 12;
-    y = sec(doc, y, 'Konsültasyon gerekçesi');
-    y = bullets(doc, y, [4, 3, 2].flatMap(l => r.R[l]).slice(0, c > 1 ? 6 : 10).concat(r.lv === 1 ? ['Belirgin konsültasyon gerekçesi saptanmadı; bilgilendirme amaçlı.'] : []));
+    y = sec(doc, y, 'Endikasyon gerekçeleri');
+    y = bullets(doc, y, [4, 3, 2].flatMap(l => r.R[l]).slice(0, c > 1 ? 6 : 10).concat(r.lv === 1 ? ['Konsültasyon endikasyonu saptanmadı; bilgilendirme amaçlı istem.'] : []));
     y = sec(doc, y, 'Klinik özet');
     const S2 = A.summary(p);
     const base = [['Tütün kullanımı', `${i.adet || '—'} adet/gün · ${fmt(S2.pky)} paket-yıl · FTND ${S2.ft ?? '—'}`], ['Değişim evresi', S2.st ? S2.st.ad : ''], ['Planlanan tedavi', (p.plan || {}).rejim || 'Henüz seçilmedi'], ['Hedef bırakma tarihi', trDate((p.plan || {}).birakmaTarihi)], ['Düzenli ilaçlar', [...KB.MEDS.filter(m => (i.ilaclar || []).includes(m.id)).map(m => m.ad), i.ilacNot].filter(Boolean).join(', ') || 'Yok', true]];

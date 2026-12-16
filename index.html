@@ -1596,7 +1596,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
    - TTD Tanı ve Tedavi Uzlaşı Raporu (2025) bölüm 11, 14, 15
    - Anthenelli ve ark. EAGLES, Lancet 2016; Barua ve ark. ACC Expert Consensus 2018
    - PHQ-2 (Kroenke 2003), GAD-2 (Kroenke 2007), AUDIT-C (Bush 1998)
-   Düzeyler: 4 acil uzman değerlendirmesi, 3 farmakoterapi öncesi konsültasyon endike, 2 multidisipliner ortak izlem, 1 endikasyon yok
+   Düzeyler: 4 acil uzman değerlendirmesi, 3 farmakoterapi öncesi uzman konsültasyonu, 2 multidisipliner ortak izlem, 1 endikasyon yok
    ===================================================================== */
 (function () {
   'use strict';
@@ -1604,7 +1604,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   const LEVELS = {
     4: { ad: 'Acil uzman değerlendirmesi endikasyonu (aynı gün)', kisa: 'Acil endikasyon', c: 'bad' },
-    3: { ad: 'Farmakoterapi öncesi uzman konsültasyonu endike', kisa: 'Konsültasyon endike', c: 'bad' },
+    3: { ad: 'Farmakoterapi öncesi uzman konsültasyonu', kisa: 'Uzman konsültasyonu', c: 'bad' },
     2: { ad: 'Multidisipliner ortak izlem önerilir', kisa: 'Ortak izlem', c: 'warn' },
     1: { ad: 'Konsültasyon endikasyonu saptanmadı; rutin izlem', kisa: 'Endikasyon yok', c: 'ok' }
   };
@@ -1648,7 +1648,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (ins.has('Son 1 ayda psikotrop ilaç değişikliği')) R[3].push('Yakın zamanda psikotrop ilaç değişikliği: bırakma zamanı psikiyatri ile planlanmalı (El Kitabı).');
     if (ins.has('Akut kötüleşme / kriz')) R[3].push('Akut kötüleşme: acil sorunlar öncelikli; bırakma girişimi psikiyatri ile zamanlanmalı.');
     const ciddi = dx.has('Bipolar bozukluk') || dx.has('Şizofreni / psikotik bozukluk');
-    if (ciddi && k.izlem !== 'Psikiyatri izleminde, düzenli') R[3].push(`${[...dx].filter(x => x === 'Bipolar bozukluk' || x === 'Şizofreni / psikotik bozukluk').join(' ve ')}: düzenli psikiyatri izleminde değil — farmakoterapi öncesi psikiyatrik konsültasyon endike.`);
+    if (ciddi && k.izlem !== 'Psikiyatri izleminde, düzenli') R[3].push(`${[...dx].filter(x => x === 'Bipolar bozukluk' || x === 'Şizofreni / psikotik bozukluk').join(' ve ')}: düzenli psikiyatri izleminde değil — farmakoterapi öncesi psikiyatrik konsültasyon.`);
     else if (ciddi) R[2].push('Ciddi ruhsal hastalık, psikiyatri izleminde: multidisipliner ortak izlem; daha uzun ve yoğun destek planlanmalı (El Kitabı).');
     if (dx.has('Bipolar bozukluk') && drugs.includes('bup')) R[3].push('Bipolar bozuklukta bupropion planlanmış: kontrendike (El Kitabı) — tedavi seçimi gözden geçirilmeli.');
     if (dx.has('Yeme bozukluğu')) R[2].push('Yeme bozukluğu öyküsü: bupropion kontrendike; kilo kaygısı yakından izlenmeli.');
@@ -2753,8 +2753,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     evre: ['Değişim evresi (Prochaska–DiClemente)', 'kategorik'], istek: ['Bırakma isteği', '0–10'], onem: ['Bırakmanın önemi', '0–10'], guven: ['Bırakmaya güven', '0–10'],
     co_bazal: ['Bazal soluk CO', 'ppm'], egfr: ['eGFR (CKD-EPI 2021 ya da elle)', 'mL/dk/1,73 m²'], rejim: ['Hekimin seçtiği farmakoterapi', 'kategorik'], motor_onerisi: ['Karar destek motorunun ilk önerisi', 'kategorik'], motor_uyum: ['Hekim seçimi = motor önerisi', '0/1'],
     phq2: ['PHQ-2 toplamı (depresyon taraması)', '0–6; ≥3 pozitif'], gad2: ['GAD-2 toplamı (anksiyete taraması)', '0–6; ≥3 pozitif'], auditc: ['AUDIT-C toplamı (alkol)', '0–12; E ≥4, K ≥3 pozitif'],
-    psik_kons_duzey: ['Psikiyatri konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi konsültasyon endike, 4 acil uzman değerlendirmesi'], psik_kons_istendi: ['Psikiyatri konsültasyonu istendi', '0/1'],
-    kard_kons_duzey: ['Kardiyoloji konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi konsültasyon endike, 4 acil uzman değerlendirmesi'], kard_kons_istendi: ['Kardiyoloji konsültasyonu istendi', '0/1'], kvh_olay_gun: ['Son kardiyovasküler olaydan başvuruya kadar geçen gün', 'gün'],
+    psik_kons_duzey: ['Psikiyatri konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi uzman konsültasyonu, 4 acil uzman değerlendirmesi'], psik_kons_istendi: ['Psikiyatri konsültasyonu istendi', '0/1'],
+    kard_kons_duzey: ['Kardiyoloji konsültasyon endikasyon düzeyi (karar destek)', '1 endikasyon yok, 2 multidisipliner ortak izlem, 3 farmakoterapi öncesi uzman konsültasyonu, 4 acil uzman değerlendirmesi'], kard_kons_istendi: ['Kardiyoloji konsültasyonu istendi', '0/1'], kvh_olay_gun: ['Son kardiyovasküler olaydan başvuruya kadar geçen gün', 'gün'],
     laps_herhangi: ['İzlemde herhangi bir kayma / hata (laps)', '0/1'],
     birakma_gun: ['Başvurudan bırakma gününe kadar geçen gün', 'gün'], nuks_sure_gun: ['Bırakma gününden nükse ya da son izleme kadar süre', 'gün'], nuks_olay: ['Nüks (>5 sigara ya da nüks/bırakmadı kaydı)', '0 = sansürlü, 1 = olay']
   };

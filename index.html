@@ -577,8 +577,8 @@ b, .stat-n, .hk b, .kv b, .tbl td { font-variant-numeric: tabular-nums; }
 
 /* göstergeler */
 .stat { position: relative; overflow: hidden; padding: 16px 18px; transition: transform .15s, box-shadow .15s, border-color .15s; }
-.stat::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--grad-acc); }
-.stat.warn::after { background: linear-gradient(180deg, #f59e0b, #b45309); }
+.stat { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 6%, var(--card)), var(--card) 60%); }
+.stat.warn { background: linear-gradient(135deg, color-mix(in srgb, #f59e0b 12%, var(--card)), var(--card) 60%); border-color: color-mix(in srgb, #f59e0b 40%, var(--line)); }
 .stat.link:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
 .stat-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--grad-acc); color: #fff; box-shadow: 0 8px 16px -8px rgba(14, 124, 134, .8); }
 .stat.warn .stat-ic { background: linear-gradient(135deg, #f59e0b, #b45309); color: #fff; box-shadow: 0 8px 16px -8px rgba(180, 83, 9, .8); }

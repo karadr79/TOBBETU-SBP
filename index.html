@@ -521,6 +521,128 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 @media (max-width: 720px) { .w1, .w7, .w9, .w10, .w11 { grid-column: span 12; } }
 .medpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px 18px; }
 .filters .tg { font-size: .85rem; }
+
+/* ============================================================ görsel katman (v1.2) — kurumsal klinik tema */
+:root {
+  --r: 18px;
+  --sh: 0 1px 2px rgba(11, 42, 74, .05), 0 2px 6px rgba(11, 42, 74, .04), 0 12px 32px -12px rgba(11, 42, 74, .14);
+  --sh-lg: 0 2px 6px rgba(11, 42, 74, .06), 0 22px 48px -14px rgba(11, 42, 74, .28);
+  --grad: linear-gradient(120deg, #0b2a4a 0%, #11406a 55%, #0e7c86 100%);
+  --grad-acc: linear-gradient(135deg, #0e7c86 0%, #2bb3b1 100%);
+}
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 520px at 100% -10%, color-mix(in srgb, var(--bg-glow1) 85%, transparent), transparent 62%),
+    radial-gradient(900px 520px at -10% 110%, color-mix(in srgb, var(--bg-glow2) 80%, transparent), transparent 60%),
+    radial-gradient(color-mix(in srgb, var(--head) 7%, transparent) 1px, transparent 1.2px);
+  background-size: auto, auto, 22px 22px; background-attachment: fixed;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1 { font-weight: 800; letter-spacing: -.015em; } h2 { font-weight: 750; letter-spacing: -.01em; }
+b, .stat-n, .hk b, .kv b, .tbl td { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* üst çubuk */
+.topbar { box-shadow: 0 6px 24px -10px rgba(4, 22, 40, .55); }
+.topbar::after { height: 3px; background: linear-gradient(90deg, #2bb3b1, #7fe0da 40%, transparent 85%); opacity: .9; }
+.brand img { box-shadow: 0 0 0 2px rgba(255,255,255,.18), 0 6px 14px rgba(0,0,0,.25); border-radius: 12px; }
+.appname { letter-spacing: .02em; }
+
+/* kenar menü */
+.nav { gap: 5px; }
+.nav a { font-weight: 650; padding: 11px 14px; }
+.nav a .ic { width: 30px; height: 30px; padding: 6px; border-radius: 9px; background: color-mix(in srgb, var(--accent) 9%, transparent); color: var(--accent); transition: background .15s, color .15s; }
+.nav a:hover .ic { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.nav a.on { background: var(--grad); color: #fff; box-shadow: 0 10px 22px -10px rgba(11, 42, 74, .6); }
+.nav a.on::before { display: none; }
+.nav a.on .ic { background: rgba(255,255,255,.16); color: #fff; }
+.nav-foot { border-radius: 14px; background: color-mix(in srgb, var(--card) 70%, transparent); border: 1px solid var(--line-2); padding: 12px 12px; }
+
+/* kartlar */
+.card { border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--line) 75%, transparent); box-shadow: var(--sh); padding: 20px 22px; }
+.card-h { padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line-2); }
+.card-h h2 { font-size: 1.08rem; color: var(--head); }
+.card-h h2::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--grad-acc); flex: none; }
+.card > h2:first-child { display: flex; align-items: center; gap: 8px; font-size: 1.08rem; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--line-2); }
+.card > h2:first-child::before { content: ""; width: 4px; height: 18px; border-radius: 4px; background: var(--grad-acc); flex: none; }
+
+/* karşılama bandı */
+.hero { background: var(--grad); border-radius: 22px; padding: 26px 28px; box-shadow: 0 24px 48px -22px rgba(11, 42, 74, .65); }
+.hero h1 { font-size: 1.7rem; }
+.hero > *:first-child::after { content: ""; display: block; width: 260px; max-width: 60%; height: 26px; margin-top: 10px; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 260 26'%3E%3Cpath d='M0 13h70l8-9 9 18 9-22 9 26 8-13h60l6-6 6 6h75' fill='none' stroke='%237fe0da' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left center / contain; }
+.hk { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(6px); border-radius: 14px; }
+.hk b { font-size: 1.7rem; }
+
+/* göstergeler */
+.stat { position: relative; overflow: hidden; padding: 16px 18px; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.stat::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--grad-acc); }
+.stat.warn::after { background: linear-gradient(180deg, #f59e0b, #b45309); }
+.stat.link:hover { transform: translateY(-2px); box-shadow: var(--sh-lg); }
+.stat-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--grad-acc); color: #fff; box-shadow: 0 8px 16px -8px rgba(14, 124, 134, .8); }
+.stat.warn .stat-ic { background: linear-gradient(135deg, #f59e0b, #b45309); color: #fff; box-shadow: 0 8px 16px -8px rgba(180, 83, 9, .8); }
+.stat-n { font-size: 1.8rem; font-weight: 800; letter-spacing: -.02em; }
+.stat-l { font-size: .82rem; font-weight: 560; }
+
+/* hızlı erişim kartları */
+.new-grid .newcard:nth-child(4n+1) { --tc: #0e7c86; } .new-grid .newcard:nth-child(4n+2) { --tc: #2563eb; }
+.new-grid .newcard:nth-child(4n+3) { --tc: #7c3aed; } .new-grid .newcard:nth-child(4n+4) { --tc: #0b2a4a; }
+:root[data-theme="dark"] .new-grid .newcard:nth-child(4n+4), :root.sys-dark[data-theme="auto"] .new-grid .newcard:nth-child(4n+4) { --tc: #2bb3b1; }
+.newcard { padding: 18px 18px 16px; }
+.newcard .nc-ic { width: 48px; height: 48px; border-radius: 14px; background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 65%, #fff)); color: #fff; box-shadow: 0 10px 18px -10px var(--tc); }
+.newcard .nc-t { font-size: 1.02rem; font-weight: 750; color: var(--head); }
+
+/* hasta başlığı */
+.pt-head .avatar { width: 58px; height: 58px; border-radius: 18px; font-size: 1.15rem; background: var(--grad); color: #fff; box-shadow: 0 10px 20px -10px rgba(11, 42, 74, .7); }
+.pt-head h1 { font-size: 1.55rem; }
+.avatar { background: var(--grad-acc); color: #fff; font-weight: 750; }
+
+/* özet değer kutuları */
+.kv { gap: 12px; }
+.kv > div { background: var(--card); border: 1px solid color-mix(in srgb, var(--line) 75%, transparent); box-shadow: var(--sh); border-radius: 14px; padding: 12px 14px; position: relative; overflow: hidden; }
+.kv > div::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: var(--grad-acc); opacity: .85; }
+.kv b { font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
+.kv span { font-weight: 650; letter-spacing: .02em; font-size: .76rem; }
+.card .kv > div { box-shadow: none; background: var(--soft-2); }
+
+/* tablolar */
+.tbl th { background: var(--soft); color: var(--head); font-weight: 750; letter-spacing: .05em; border-bottom: 2px solid var(--accent-line); }
+.tbl th:first-child { border-top-left-radius: 10px; } .tbl th:last-child { border-top-right-radius: 10px; }
+.tbl tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--soft) 55%, transparent); }
+.tbl tr[data-href]:hover td { background: var(--accent-soft); }
+.mx th { background: var(--soft); color: var(--head); }
+
+/* hasta listesi */
+.prow { border-radius: 14px; transition: background .15s, transform .15s; }
+.prow:hover { background: var(--hover); transform: translateX(2px); }
+
+/* düğmeler, rozetler, giriş alanları */
+.btn { border-radius: 11px; font-weight: 650; transition: transform .12s, box-shadow .15s, background .15s; }
+.btn.primary { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 10px 20px -12px rgba(11, 42, 74, .8); }
+.btn.primary:hover { box-shadow: 0 14px 24px -12px rgba(11, 42, 74, .9); transform: translateY(-1px); }
+.btn.ghost:hover { border-color: var(--accent-line); color: var(--accent); }
+.pill { font-weight: 700; letter-spacing: .01em; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+.seg button.on { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 6px 14px -8px rgba(11, 42, 74, .8); }
+.chip.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.alert { border-radius: 14px; }
+.page-h h1 { font-size: 1.6rem; }
+.page-h h1::after { content: ""; display: block; width: 46px; height: 4px; border-radius: 4px; margin-top: 8px; background: var(--grad-acc); }
+
+/* koyu tema ince ayar */
+:root[data-theme="dark"], :root.sys-dark[data-theme="auto"] { --grad: linear-gradient(120deg, #0d2a47 0%, #12385f 55%, #0b5a62 100%); }
+:root[data-theme="dark"] body, :root.sys-dark[data-theme="auto"] body { background-image:
+    radial-gradient(1100px 520px at 100% -10%, #10243a, transparent 62%), radial-gradient(900px 520px at -10% 110%, #0e2a2a, transparent 60%),
+    radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.2px); }
+
+@media (max-width: 720px) {
+  .hero { padding: 20px; } .hero h1 { font-size: 1.35rem; }
+  .card { padding: 16px; }
+  .stat-n { font-size: 1.5rem; }
+}
+@media print { body { background: #fff; } .card { box-shadow: none; } }
+:root[data-theme="dark"] .newcard .nc-ic, :root.sys-dark[data-theme="auto"] .newcard .nc-ic { background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 60%, #000)); color: #fff; }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -546,7 +668,7 @@ details.more summary { cursor: pointer; font-weight: 650; color: var(--accent); 
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.1.1';</script>
+<script>window.APP_VERSION='1.2.0';</script>
 <script>
 /** @license
  *

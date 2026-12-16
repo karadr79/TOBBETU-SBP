@@ -3145,7 +3145,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function para(doc, y, t, o = {}) { doc.setFont('OS', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 8.8); doc.setTextColor(...(o.color || INK)); const lines = doc.splitTextToSize(t, W(doc) - 2 * M - (o.indent || 0)); for (const l of lines) { y = ensure(doc, y, 5); doc.text(l, M + (o.indent || 0), y + 3.4); y += (o.size || 8.8) * 0.47; } return y + 1.5; }
   function bullets(doc, y, arr, o = {}) { arr.forEach(t => { y = ensure(doc, y, 6); doc.setFillColor(...(o.color || TEAL)); doc.circle(M + 1.6, y + 2.2, 0.7, 'F'); y = para(doc, y, t, { indent: 4, size: o.size }) - 1; }); return y + 1.5; }
   function alertBox(doc, y, t, kind) { doc.setFontSize(8.6); const lines = doc.splitTextToSize(t, W(doc) - 2 * M - 8); const h = lines.length * 4 + 4; y = ensure(doc, y, h + 2); doc.setFillColor(...LVF[kind === 'bad' ? 'bad' : 'warn']); doc.setDrawColor(...(kind === 'bad' ? BAD : WARN)); doc.roundedRect(M, y, W(doc) - 2 * M, h, 1.5, 1.5, 'FD'); doc.setFont('OS', 'normal'); doc.setTextColor(...(kind === 'bad' ? BAD : WARN)); doc.text(lines, M + 4, y + 4.6); return y + h + 2.5; }
-  function sign(doc, y, who) { y = ensure(doc, y + 6, 24); const w = W(doc); doc.setDrawColor(...LINE); doc.line(w - M - 70, y + 14, w - M, y + 14); doc.setFont('OS', 'bold'); doc.setFontSize(9); doc.setTextColor(...NAVY); doc.text(who || A.settings.hekim, w - M - 35, y + 18.5, { align: 'center' }); doc.setFont('OS', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED); doc.text('İmza / kaşe', w - M - 35, y + 22.5, { align: 'center' }); return y + 26; }
+  function sign(doc, y, who, tight) { if (tight) { y = ensure(doc, y, 17) - 9; } else y = ensure(doc, y + 6, 24); const w = W(doc); doc.setDrawColor(...LINE); doc.line(w - M - 70, y + 14, w - M, y + 14); doc.setFont('OS', 'bold'); doc.setFontSize(9); doc.setTextColor(...NAVY); doc.text(who || A.settings.hekim, w - M - 35, y + 18.5, { align: 'center' }); doc.setFont('OS', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED); doc.text('İmza / kaşe', w - M - 35, y + 22.5, { align: 'center' }); return y + (tight ? 25 : 26); }
   const lvCell = lv => { const L = KB.LV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], fontStyle: 'bold' } }; };
   const ixCell = lv => { const L = KB.IXLV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], halign: 'center' } }; };
   const pid = p => `${A.pname(p)} · ${p.kod || ''}${p.dosyaNo ? ' · Dosya ' + p.dosyaNo : ''}`;
@@ -3311,16 +3311,21 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
 
   // ------------------------------------------------------------ konsültasyon istem formu
-  function consult(p, type) {
+  // Hafifçe taşan tek sayfalık belgeler: önce boşluk, sonra ikincil metin azaltılır; uyarılar ve dozlar korunur
+  // c = 0 normal, 1–2 sıkı tek sayfa; -1 = iki sayfaya mantıklı bir bölüm sınırından rahat yerleşim (ikinci sayfada yalnızca imza kalmasın)
+  function fitOne(build) { for (let c = 0; c <= 2; c++) { const r = build(c); if (r.doc.internal.getNumberOfPages() === 1) return r; } return build(-1); }
+  function pageBreak(doc) { doc.addPage(); markPage(doc); return TOP + 1; }
+  function consult(p, type) { const r = fitOne(c => consultDoc(p, type, c)); save(r.doc, r.name); }
+  function consultDoc(p, type, c) {
     const C = window.CONSULT, isP = type === 'psik', r = isP ? C.psych(p) : C.cardio(p), k = (p.kons || {})[type] || {}, i = p.ilk || {};
     const birim = isP ? 'Ruh Sağlığı ve Hastalıkları' : 'Kardiyoloji';
     const doc = begin(`${birim} konsültasyon istemi`, `İstem: ${trDate(k.istemTarih || A.today())}`, pid(p));
-    let y = heading(doc, TOP + 1, `${birim} Konsültasyon İstem Formu`, 'Sigara bırakma tedavisi öncesi değerlendirme');
+    let y = heading(doc, TOP + 1, `${birim} Konsültasyon İstem Formu`, c > 0 ? '' : 'Sigara bırakma tedavisi öncesi değerlendirme');
     y = patientBlock(doc, y, p);
     y = sec(doc, y, 'İstem düzeyi');
-    const L = r.L; doc.setFillColor(...LVF[L.c]); doc.setDrawColor(...LVC[L.c]); doc.roundedRect(M, y, W(doc) - 2 * M, 9, 1.5, 1.5, 'FD'); doc.setFont('OS', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...LVC[L.c]); doc.text(L.ad, M + 4, y + 6); y += 12;
+    const L = r.L; doc.setFillColor(...LVF[L.c]); doc.setDrawColor(...LVC[L.c]); doc.roundedRect(M, y, W(doc) - 2 * M, 9, 1.5, 1.5, 'FD'); doc.setFont('OS', 'bold'); doc.setFontSize(10.5); doc.setTextColor(...LVC[L.c]); doc.text(L.ad, M + 4, y + 6); y += c > 0 ? 10.5 : 12;
     y = sec(doc, y, 'Konsültasyon gerekçesi');
-    y = bullets(doc, y, [4, 3, 2].flatMap(l => r.R[l]).slice(0, 10).concat(r.lv === 1 ? ['Belirgin konsültasyon gerekçesi saptanmadı; bilgilendirme amaçlı.'] : []));
+    y = bullets(doc, y, [4, 3, 2].flatMap(l => r.R[l]).slice(0, c > 1 ? 6 : 10).concat(r.lv === 1 ? ['Belirgin konsültasyon gerekçesi saptanmadı; bilgilendirme amaçlı.'] : []));
     y = sec(doc, y, 'Klinik özet');
     const S2 = A.summary(p);
     const base = [['Tütün kullanımı', `${i.adet || '—'} adet/gün · ${fmt(S2.pky)} paket-yıl · FTND ${S2.ft ?? '—'}`], ['Değişim evresi', S2.st ? S2.st.ad : ''], ['Planlanan tedavi', (p.plan || {}).rejim || 'Henüz seçilmedi'], ['Hedef bırakma tarihi', trDate((p.plan || {}).birakmaTarihi)], ['Düzenli ilaçlar', [...KB.MEDS.filter(m => (i.ilaclar || []).includes(m.id)).map(m => m.ad), i.ilacNot].filter(Boolean).join(', ') || 'Yok', true]];
@@ -3330,31 +3335,35 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const rec = E.recommend(p, A.dispsOf(p.id), A.settings);
     y = sec(doc, y, 'Bırakma ilaçlarının bu hasta için uygunluğu (karar destek)');
     y = at(doc, { startY: y, head: [['İlaç', 'Düzey', 'Gerekçe']], body: Object.keys(KB.DRUGS).map(d => [KB.DRUGS[d].ad, lvCell(rec.st[d].lv), rec.st[d].reasons.slice(0, 3).map(x => x.ad + ': ' + x.t).join('\n') || '—']), columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 28 } }, styles: { font: 'OS', fontSize: 7.6 } }) + 3;
+    if (c < 0) y = pageBreak(doc);
     y = sec(doc, y, 'Konsültasyon sorusu'); y = para(doc, y, k.soru || r.soru || '—', { size: 9.2, bold: true, color: NAVY });
-    y = sign(doc, y, (p.plan || {}).hekim);
-    y = ensure(doc, y + 2, 62); y = sec(doc, y, 'Konsültan değerlendirmesi ve önerisi');
-    doc.setDrawColor(...LINE); for (let n = 0; n < 7; n++) doc.line(M, y + 6 + n * 7, W(doc) - M, y + 6 + n * 7);
-    y += 54; doc.setFont('OS', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
+    y = sign(doc, y, (p.plan || {}).hekim, c > 0);
+    const nl = c < 0 ? 12 : [7, 5, 4][c]; y = ensure(doc, y + (c > 0 ? 0 : 4), nl * 7 + 20); y = sec(doc, y, 'Konsültan değerlendirmesi ve önerisi');
+    doc.setDrawColor(...LINE); for (let n = 0; n < nl; n++) doc.line(M, y + 6 + n * 7, W(doc) - M, y + 6 + n * 7);
+    y += nl * 7 + 5; doc.setFont('OS', 'normal'); doc.setFontSize(8); doc.setTextColor(...MUTED);
     doc.text('Sigara bırakma farmakoterapisi:   [ ] Uygun     [ ] Koşullu uygun     [ ] Şimdilik uygun değil', M, y); y += 7;
     doc.text('Konsültan hekim / tarih / imza: ...........................................................................', M, y);
-    save(doc, `Konsultasyon_${isP ? 'psikiyatri' : 'kardiyoloji'}_${p.kod || ''}`);
+    return { doc, name: `Konsultasyon_${isP ? 'psikiyatri' : 'kardiyoloji'}_${p.kod || ''}` };
   }
 
   // ------------------------------------------------------------ hastaya özel ilaç takip tablosu
   function treatmentChart(p) {
     const pk = A.protoKutular(p); if (!pk) { A.toast('Önce farmakoterapi seçin.', 'warn'); return; }
+    const r = fitOne(c => chartDoc(p, pk, c)); save(r.doc, r.name);
+  }
+  function chartDoc(p, pk, c) {
     const ds = A.dispsOf(p.id), bas = (p.plan || {}).tedaviBaslangic || (ds[0] && ds[0].tarih) || A.today();
     const P = pk.P, d = pk.d;
     const dt = n => { const x = new Date(E.addDays(bas, n - 1) + 'T00:00'); return x.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' }); };
     const doc = begin(`${P.ad} — hasta takip tablosu`, `Başlangıç: ${trDate(bas)}`, `${A.pname(p)} · ALO 171 Sigara Bırakma Danışma Hattı`);
-    let y = heading(doc, TOP + 1, 'Sigarayı Bırakma ve İlaç Takip Rehberi', P.ad);
+    let y = heading(doc, TOP + 1, 'Sigarayı Bırakma ve İlaç Takip Rehberi', c > 0 ? '' : P.ad);
     y = kv(doc, y, [['Hasta', A.pname(p), false, { fontStyle: 'bold' }], ['Tedavi başlangıcı', trDate(bas)], ['Sigarayı bırakma günü', `${trDate(E.addDays(bas, P.birakma - 1))} (${P.birakma}. gün)`, false, { fontStyle: 'bold', textColor: BAD }], ['Ürün', KB.PRODUCTS[P.urun] ? KB.PRODUCTS[P.urun].ad + (KB.PRODUCTS[P.urun].not ? ' — ' + KB.PRODUCTS[P.urun].not : '') : '', true]]);
-    const days = (a, b) => { const out = []; for (let n = a; n <= b; n++) out.push(`[ ] ${n}. gün ${dt(n)}${n === P.birakma ? '  << BIRAKMA' : ''}`); return out; };
+    const days = (a, b) => { const out = []; for (let n = a; n <= b; n++) out.push(`[ ] ${n}. gün ${dt(n)}${n === P.birakma ? '  << BIRAKMA' : ''}`); if (c <= 0) return out; const o2 = []; for (let j = 0; j < out.length; j += 2) o2.push(out[j] + (out[j + 1] ? '      ' + out[j + 1] : '')); return o2; };
     const weeks = (a, b) => { const out = []; for (let n = a; n <= b; n += 7) out.push(`[ ] ${Math.ceil(n / 7)}. hafta (${dt(n)}–${dt(Math.min(n + 6, b))})`); return out; };
     let head, body;
     if (d === 'sit') {
       head = [['Dönem', 'Günler', 'Alım sıklığı', 'En çok/gün', 'Günlük işaretleme (her tabletten sonra)']];
-      body = P.asamalar.map(a => [a.ad, `${a.bas}.–${a.bit}. gün\n${dt(a.bas)}–${dt(a.bit)}`, a.siklik, `${a.max} tablet`, { content: (a.not ? a.not + '\n' : '') + Array.from({ length: a.bit - a.bas + 1 }, (_, j) => `${a.bas + j}. gün ${dt(a.bas + j)}: ${'[ ]'.repeat(a.max)}${a.bas + j === P.birakma ? '  << BIRAKMA' : ''}`).join('\n'), styles: { fontSize: 7.4 } }]);
+      body = P.asamalar.map(a => [a.ad, `${a.bas}.–${a.bit}. gün\n${dt(a.bas)}–${dt(a.bit)}`, a.siklik, `${a.max} tablet`, { content: (a.not ? a.not + '\n' : '') + Array.from({ length: a.bit - a.bas + 1 }, (_, j) => `${a.bas + j}. gün ${dt(a.bas + j)}: ${'[ ]'.repeat(a.max)}${a.bas + j === P.birakma ? '  << BIRAKMA' : ''}`).join(c > 1 ? '\n' : '\n'), styles: { fontSize: 7.4 } }]);
     } else if (d === 'nrtb') {
       head = [['Dönem', 'Haftalar', 'Doz', 'Kutu', 'Takip (her sabah bir bant)']];
       body = pk.asamalar.map(a => [a.ad, `${Math.ceil(a.bas / 7)}.–${Math.ceil(a.bit / 7)}. hafta\n${dt(a.bas)}–${dt(a.bit)}`, a.doz, a.kutu, { content: (a.not ? a.not + '\n' : '') + weeks(a.bas, a.bit).join('\n'), styles: { fontSize: 7.6 } }]);
@@ -3365,13 +3374,14 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     y = sec(doc, y, 'Doz ve günlük takip tablosu');
     y = at(doc, { startY: y, head, body, styles: { font: 'OS', fontSize: 8 }, columnStyles: d === 'sit' ? { 0: { cellWidth: 26 }, 1: { cellWidth: 24 }, 2: { cellWidth: 34 }, 3: { cellWidth: 16 } } : d === 'nrtb' ? { 0: { cellWidth: 30 }, 1: { cellWidth: 28 }, 2: { cellWidth: 34 }, 3: { cellWidth: 22 } } : { 0: { cellWidth: 24 }, 1: { cellWidth: 22 }, 2: { cellWidth: 20 }, 3: { cellWidth: 20 }, 4: { cellWidth: 36 } },
       didParseCell: h => { if (h.section === 'body' && typeof h.cell.raw === 'object' && h.cell.raw && /BIRAKMA/.test(h.cell.raw.content || '')) h.cell.styles.textColor = INK; } }) + 3;
+    if (c < 0 && doc.internal.getNumberOfPages() === 1) y = pageBreak(doc);
     y = sec(doc, y, 'Kutu alma takvimi');
     y = at(doc, { startY: y, head: [['Kutu', 'Tarih', 'Ürün']], body: pk.kutular.map(k => [k.ad, trDate(E.addDays(bas, k.gun)), `${KB.PRODUCTS[k.urun].ad} × ${k.kutu}`]), styles: { font: 'OS', fontSize: 8.2 } }) + 3;
     y = sec(doc, y, 'Kullanım kuralları ve uyarılar'); y = bullets(doc, y, P.kurallar);
-    y = sec(doc, y, 'Başarıyı artıracak öneriler'); y = bullets(doc, y, KB.PATIENT_TIPS);
+    y = sec(doc, y, 'Başarıyı artıracak öneriler'); y = bullets(doc, y, c > 1 ? KB.PATIENT_TIPS.slice(0, 3) : c > 0 ? KB.PATIENT_TIPS.slice(0, 5) : KB.PATIENT_TIPS);
     y = alertBox(doc, y, 'Ruh halinizde belirgin değişiklik, aşırı huzursuzluk, depresif duygular, kendinize zarar verme düşüncesi, olağan dışı rüyalar, nöbet ya da alerjik reaksiyon olursa ilacı kesip hemen doktorunuza başvurun. ALO 171 Sigara Bırakma Danışma Hattı ücretsiz destek verir.' + (A.settings.altBilgi ? ' ' + A.settings.altBilgi : ''), 'bad');
-    sign(doc, y, (p.plan || {}).hekim);
-    save(doc, `Takip_tablosu_${P.urun}_${p.soyad || ''}`);
+    sign(doc, y, (p.plan || {}).hekim, c > 0);
+    return { doc, name: `Takip_tablosu_${P.urun}_${p.soyad || ''}` };
   }
 
   A.PDF = { patientFile, decision, patientInfo, hsys, analysis, consult, treatmentChart };

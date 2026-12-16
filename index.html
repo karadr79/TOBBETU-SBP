@@ -659,6 +659,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .lg-err { color: var(--bad); font-size: .85rem; font-weight: 600; min-height: 1.2em; margin: 4px 0 0; text-align: center; }
 .lg-n { text-align: center; margin: 0; }
 #reloadBtn.spin svg { animation: rl .8s linear infinite; } @keyframes rl { to { transform: rotate(360deg); } }
+.lg-link { background: none; border: 0; color: var(--accent); font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; margin-top: 8px; align-self: center; padding: 4px 8px; border-radius: 8px; } .lg-link:hover { background: var(--accent-soft); }
+#lock ~ .modal-bg { z-index: 700; } #toasts { z-index: 800; }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -686,7 +688,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.3.0';</script>
+<script>window.APP_VERSION='1.4.0';</script>
 <script>
 /** @license
  *
@@ -3111,11 +3113,12 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${f.text('kodOnEk', 'Çalışma kodu öneki', { w: 2 })}${f.text('hedef1y', '1. yıl başarı hedefi', { w: 2, type: 'number', unit: '%' })}
         <div class="fld w12"><label class="lbl">Kurumda mevcut ilaçlar (öneri sıralamasını etkiler)</label><div class="chips">${Object.entries(KB.DRUGS).map(([k, d]) => `<button type="button" class="chip ${s.mevcut[k] !== false ? 'on' : ''}" data-mv="${k}">${esc(d.ad)}</button>`).join('')}</div></div>
         <div class="fld w12"><label class="tg"><input type="checkbox" id="sbpk" ${s.sbpKural ? 'checked' : ''}><span></span>HSYS ilaç verme kurallarını denetle</label></div></div></div>
-      <div class="card"><div class="card-h"><h2>Kullanıcı hesapları ve giriş</h2>${(s.users || []).length ? '<span class="pill ok">Giriş zorunlu</span>' : '<span class="pill gray">Giriş kapalı</span>'}</div>
-        <p class="muted sm">En az bir kullanıcı tanımlandığında uygulama her açılışta ve 10 dakika işlem yapılmadığında kullanıcı adı ve şifre ister. Şifreler cihazda yalnızca tek yönlü özet (PBKDF2-SHA-256, tuzlu) olarak saklanır. Giriş ekranı yetkisiz kullanımı engeller; kayıtları şifrelemez — cihaz ekran kilidi ve disk şifrelemesi ayrıca kullanılmalıdır (KVKK).</p>
-        ${(s.users || []).length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Oluşturma</th><th></th></tr></thead><tbody>${s.users.map((u, ix) => `<tr><td><b>${esc(u.u)}</b>${A.user && A.user.u === u.u ? ' <span class="pill acc">oturum açık</span>' : ''}</td><td>${esc(u.ad || '')}</td><td>${esc(trDate(u.t))}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-upw="${ix}">Şifre değiştir</button> <button class="btn danger ghost sm" data-udel="${ix}">Sil</button></td></tr>`).join('')}</tbody></table></div>` : ''}
-        <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="uadd"><i data-i="user"></i> Kullanıcı ekle</button>${s.pinHash && !(s.users || []).length ? '<button class="btn ghost" id="pinx">Eski PIN kilidini kaldır</button>' : ''}</div>
-        <p class="small-note">Şifre unutulursa geri getirilemez: başka bir kullanıcıyla girip şifre yenilenir. Tüm şifreler unutulursa kayıtlara ancak yedek dosyasından ulaşılabilir; düzenli yedek alın.</p></div>
+      <div class="card"><div class="card-h"><h2>Kullanıcı hesapları ve giriş</h2>${A.users().length ? '<span class="pill ok">Giriş zorunlu</span>' : '<span class="pill gray">Giriş kapalı</span>'}</div>
+        <p class="muted sm">En az bir kullanıcı tanımlandığında uygulama her açılışta ve 30 dakika işlem yapılmadığında kullanıcı adı ve şifre ister. Şifre ve hatırlatma yanıtı yalnızca geri çevrilemez özet (PBKDF2-SHA-256, tuzlu) olarak saklanır. Giriş ekranı yetkisiz kullanımı engeller; kayıtları şifrelemez — cihaz ekran kilidi ve disk şifrelemesi ayrıca kullanılmalıdır (KVKK).</p>
+        ${A.users().length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Geçerlilik</th><th>Hatırlatma sorusu</th><th></th></tr></thead><tbody>${A.users().map(u => `<tr><td><b>${esc(u.u)}</b>${A.user && A.user.u === u.u ? ' <span class="pill acc">oturum açık</span>' : ''}</td><td>${esc(u.ad || '')}</td><td>${A.userSync(u) === 'ok' ? '<span class="pill ok">Tüm cihazlar</span>' : '<span class="pill warn">Yalnız bu cihaz — dosya yayımlanmadı</span>'}</td><td class="sm">${u.q ? esc(u.q) : '<span class="pill gray">yok</span>'}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-upw="${esc(u.u)}">Şifre / soru</button> <button class="btn danger ghost sm" data-udel="${esc(u.u)}">Sil</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+        <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="uadd"><i data-i="user"></i> Kullanıcı ekle</button>${A.users().length ? '<button class="btn ghost" id="uexp"><i data-i="download"></i> Kullanıcı dosyasını indir (users.json)</button>' : ''}${s.pinHash && !A.users().length ? '<button class="btn ghost" id="pinx">Eski PIN kilidini kaldır</button>' : ''}</div>
+        ${A.usersDirty() ? `<div class="alert warn" style="margin-top:10px"><i data-i="alert"></i><span><b>Kullanıcı değişiklikleri yalnız bu cihazda.</b> Tüm bilgisayarlarda geçerli olması için <b>Kullanıcı dosyasını indir</b> ile <code>users.json</code> dosyasını alın ve GitHub deposuna (TOBBETU-SBP › Add file › Upload files) yükleyin. Diğer cihazlar internete bağlandıklarında listeyi kendiliğinden alır.</span></div>` : ''}
+        <p class="small-note">Kullanıcı listesi uygulamayla birlikte yayımlanır; şifreler dosyada yalnızca özet olarak bulunur, yine de güçlü ve başka yerde kullanılmayan şifre seçin. Hasta kayıtları cihazlar arasında paylaşılmaz; aktarım yedek dosyasıyladır. Şifre unutulursa giriş ekranındaki <b>Şifremi unuttum</b> ile hatırlatma sorusu yanıtlanarak yeni şifre belirlenir.</p></div>
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
         <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
@@ -3127,17 +3130,24 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     $('#sbpk').onchange = e => { s.sbpKural = e.target.checked; save(); };
     $('#lf').onchange = e => { const fl = e.target.files[0]; if (!fl) return; const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const k = Math.min(1, 400 / Math.max(img.width, img.height)); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); s.logo = c.toDataURL('image/png'); save.flush(); A.router(); }; img.src = r.result; }; r.readAsDataURL(fl); };
     if ($('#lr')) $('#lr').onclick = () => { s.logo = null; save.flush(); A.router(); };
-    const userModal = (ix) => { const ed = ix != null, u = ed ? s.users[ix] : null; const m = modal(`<h3>${ed ? 'Şifre değiştir: ' + esc(u.u) : 'Kullanıcı ekle'}</h3>${ed ? '' : '<label class="lbl">Kullanıcı adı</label><input id="u1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ör. bkara"><label class="lbl" style="margin-top:8px">Ad soyad / unvan</label><input id="u2" placeholder="ör. Doç. Dr. Bilge YILMAZ KARA">'}<label class="lbl" style="margin-top:8px">Şifre</label><input type="password" id="p1" autocomplete="new-password" placeholder="En az 8 karakter; harf ve rakam"><label class="lbl" style="margin-top:8px">Şifre (tekrar)</label><input type="password" id="p2" autocomplete="new-password"><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="po">Kaydet</button></div>`);
-      $('#po', m).onclick = async () => { const name = ed ? u.u : $('#u1', m).value.trim().toLocaleLowerCase('tr'), a = $('#p1', m).value;
-        if (!ed && !/^[a-z0-9._ğüşöçı-]{3,32}$/.test(name)) return toast('Kullanıcı adı 3–32 karakter; harf, rakam, nokta, tire', 'warn');
-        if (!ed && (s.users || []).some(x => x.u === name)) return toast('Bu kullanıcı adı zaten var', 'warn');
+    const userModal = (name) => { const u = name ? A.users().find(x => x.u === name) : null, ed = !!u; const m = modal(`<h3>${ed ? 'Şifre ve hatırlatma sorusu: ' + esc(u.u) : 'Kullanıcı ekle'}</h3>${ed ? '' : '<label class="lbl">Kullanıcı adı</label><input id="u1" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ör. bkara"><label class="lbl" style="margin-top:8px">Ad soyad / unvan</label><input id="u2" placeholder="ör. Doç. Dr. Bilge YILMAZ KARA">'}<label class="lbl" style="margin-top:8px">${ed ? 'Yeni şifre' : 'Şifre'}</label><input type="password" id="p1" autocomplete="new-password" placeholder="En az 8 karakter; harf ve rakam"><label class="lbl" style="margin-top:8px">Şifre (tekrar)</label><input type="password" id="p2" autocomplete="new-password">
+        <label class="lbl" style="margin-top:12px">Hatırlatma sorusu</label><select id="q1">${A.QUESTIONS.map(q => `<option ${u && u.q === q ? 'selected' : ''}>${esc(q)}</option>`).join('')}<option value="__">Kendi sorumu yazacağım…</option></select><input id="q2" placeholder="Sorunuz" style="margin-top:6px" hidden><label class="lbl" style="margin-top:8px">Yanıt</label><input id="q3" autocomplete="off" placeholder="Büyük/küçük harf ve boşluk fark etmez"><p class="small-note">Yanıtı yalnızca sizin bileceğiniz, başkalarının tahmin edemeyeceği bir bilgi seçin.</p><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="po">Kaydet</button></div>`);
+      $('#q1', m).onchange = e => { $('#q2', m).hidden = e.target.value !== '__'; };
+      $('#po', m).onclick = async () => { const nm = ed ? u.u : $('#u1', m).value.trim().toLocaleLowerCase('tr'), a = $('#p1', m).value, q = $('#q1', m).value === '__' ? $('#q2', m).value.trim() : $('#q1', m).value, ans = A.normAns($('#q3', m).value);
+        if (!ed && !/^[a-z0-9._ğüşöçı-]{3,32}$/.test(nm)) return toast('Kullanıcı adı 3–32 karakter; harf, rakam, nokta, tire', 'warn');
+        if (!ed && A.users().some(x => x.u === nm)) return toast('Bu kullanıcı adı zaten var', 'warn');
         if (a.length < 8 || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(a) || !/\d/.test(a)) return toast('Şifre en az 8 karakter olmalı ve harf ile rakam içermeli', 'warn');
         if (a !== $('#p2', m).value) return toast('Şifreler eşleşmiyor', 'warn');
-        const cred = await A.pwHash(a); if (ed) Object.assign(u, cred); else { s.users = s.users || []; s.users.push(Object.assign({ u: name, ad: $('#u2', m).value.trim(), t: today() }, cred)); s.pinHash = null; if (!A.user) A.login(s.users[s.users.length - 1]); }
-        await A.saveSettings(); m.remove(); toast(ed ? 'Şifre değiştirildi' : 'Kullanıcı eklendi; giriş artık zorunlu'); A.router(); }; };
+        if (q.length < 5) return toast('Hatırlatma sorusu seçin ya da yazın', 'warn');
+        if (ans.length < 3) return toast('Hatırlatma yanıtı en az 3 karakter olmalı', 'warn');
+        const cred = await A.pwHash(a), qa = await A.pwHash(ans);
+        const nu = Object.assign({}, u || { u: nm, ad: $('#u2', m).value.trim(), t: today() }, cred, { q, qSalt: qa.salt, qHash: qa.hash, qIt: qa.it, upd: Date.now() });
+        delete nu.del; A.putUser(nu); if (!ed) s.pinHash = null; if (!A.user) A.login(nu);
+        await A.saveSettings(); m.remove(); toast(ed ? 'Şifre ve hatırlatma sorusu güncellendi' : 'Kullanıcı eklendi; giriş artık zorunlu'); A.router(); }; };
     $('#uadd').onclick = () => userModal(null);
-    $$('[data-upw]').forEach(b => b.onclick = () => userModal(+b.dataset.upw));
-    $$('[data-udel]').forEach(b => b.onclick = async () => { const ix = +b.dataset.udel, u = s.users[ix]; if (!await confirmBox(`${u.u} kullanıcısı silinsin mi?`, 'Sil', true, s.users.length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : '')) return; s.users.splice(ix, 1); if (A.user && A.user.u === u.u && s.users.length) A.logout(); else if (!s.users.length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
+    if ($('#uexp')) $('#uexp').onclick = () => { download(new Blob([JSON.stringify({ app: 'sbp-tobbetu', kind: 'users', exportedAt: new Date().toISOString(), users: A.users() }, null, 1)], { type: 'application/json' }), 'users.json'); toast('users.json indirildi — GitHub deposuna yükleyin'); };
+    $$('[data-upw]').forEach(b => b.onclick = () => userModal(b.dataset.upw));
+    $$('[data-udel]').forEach(b => b.onclick = async () => { const nm = b.dataset.udel; if (!await confirmBox(`${nm} kullanıcısı silinsin mi?`, 'Sil', true, A.users().length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : 'Tüm cihazlardan kalkması için ardından kullanıcı dosyasını yeniden yayımlayın.')) return; A.putUser({ u: nm, del: true, upd: Date.now() }); if (A.user && A.user.u === nm && A.users().length) A.logout(); else if (!A.users().length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
     if ($('#pinx')) $('#pinx').onclick = async () => { s.pinHash = null; await A.saveSettings(); toast('PIN kaldırıldı'); A.router(); };
     $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
     $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
@@ -3226,7 +3236,22 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   A.login = u => { A.user = u ? { u: u.u, ad: u.ad } : null; try { u ? sessionStorage.setItem('sbp-user', JSON.stringify({ u: u.u, ts: Date.now() })) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); };
   A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); lock(last); };
   function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u} — oturumu kapat`; } }
-  const needLogin = () => (A.settings.users || []).length > 0;
+  // Kullanıcılar: yayımlanan users.json (tüm cihazlar) + bu cihazdaki değişiklikler; kullanıcı adına göre en yeni kayıt geçerli
+  A.QUESTIONS = ['İlk okulunuzun adı neydi?', 'Annenizin kızlık soyadı nedir?', 'İlk evcil hayvanınızın adı neydi?', 'Doğduğunuz şehrin eski mahallesinin adı nedir?', 'Tıp fakültesinde en sevdiğiniz hocanın soyadı neydi?', 'Çocukluk en yakın arkadaşınızın adı neydi?'];
+  A.normAns = t => (t || '').toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim();
+  A.remoteUsers = [];
+  const upd = u => u.upd || (u.t ? Date.parse(u.t) : 0) || 0;
+  const mergeU = () => { const m = new Map(); for (const u of [...A.remoteUsers, ...(A.settings.users || [])]) { const o = m.get(u.u); if (!o || upd(u) >= upd(o)) m.set(u.u, u); } return m; };
+  A.users = () => [...mergeU().values()].filter(u => !u.del).sort((a, b) => a.u.localeCompare(b.u, 'tr'));
+  A.putUser = u => { const s = A.settings; s.users = (s.users || []).filter(x => x.u !== u.u); s.users.push(u); };
+  A.userSync = u => { const r = A.remoteUsers.find(x => x.u === u.u); return r && upd(r) >= upd(u) ? 'ok' : 'local'; };
+  A.usersDirty = () => { const m = mergeU(); for (const [k, u] of m) { const r = A.remoteUsers.find(x => x.u === k); if (u.del ? !!r && !r.del : !r || upd(r) < upd(u)) return true; } return false; };
+  async function loadRemoteUsers() {
+    try { const c = await DB.meta('remoteUsers'); if (Array.isArray(c)) A.remoteUsers = c; } catch (e) { }
+    if (!navigator.onLine || !location.protocol.startsWith('http')) return;
+    try { const r = await fetch('users.json?ts=' + Date.now(), { cache: 'no-store' }); if (r.ok) { const d = await r.json(); if (d && Array.isArray(d.users)) { A.remoteUsers = d.users.filter(u => u && u.u && u.hash); await DB.meta('remoteUsers', A.remoteUsers); } } } catch (e) { }
+  }
+  const needLogin = () => A.users().length > 0;
   A.authBlock = () => needLogin() && !A.user;
   let fails = 0, waitUntil = 0;
   function lock(prefill) {
@@ -3238,13 +3263,13 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     l.innerHTML = `<form class="lock-box login" autocomplete="on" onsubmit="return false"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
       <h2>${pinMode ? 'Uygulama kilitli' : 'Oturum aç'}</h2>
       ${pinMode ? `<input type="password" inputmode="numeric" maxlength="8" id="lp" placeholder="PIN" autocomplete="off">` : `<label class="lbl">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}"><label class="lbl">Şifre</label><div class="pwwrap"><input type="password" id="lp" autocomplete="current-password"><button type="button" class="pweye" id="pweye" title="Şifreyi göster">${A.svgIcon('eye')}</button></div>`}
-      <button class="btn primary block" id="lb" type="submit">${pinMode ? 'Aç' : 'Giriş'}</button><p class="lg-err" id="lerr"></p><p class="muted sm lg-n">Veriler yalnızca bu cihazda saklanır.</p></form>`;
+      <button class="btn primary block" id="lb" type="submit">${pinMode ? 'Aç' : 'Giriş'}</button>${pinMode ? '' : '<button type="button" class="lg-link" id="lforgot">Şifremi unuttum</button>'}<p class="lg-err" id="lerr"></p><p class="muted sm lg-n">Veriler yalnızca bu cihazda saklanır.</p></form>`;
     document.body.appendChild(l);
     const err = t => { $('#lerr').textContent = t; $('.lock-box').classList.remove('shake'); void $('.lock-box').offsetWidth; $('.lock-box').classList.add('shake'); };
     const go = async () => {
       if (Date.now() < waitUntil) return err(`Çok sayıda hatalı deneme. ${Math.ceil((waitUntil - Date.now()) / 1000)} sn sonra yeniden deneyin.`);
       if (pinMode) { if (await hash($('#lp').value) === A.settings.pinHash) { l.remove(); resetIdle(); } else { $('#lp').value = ''; err('PIN hatalı'); } return; }
-      const name = $('#lu').value.trim().toLocaleLowerCase('tr'), pw = $('#lp').value, u = (A.settings.users || []).find(x => x.u === name);
+      const name = $('#lu').value.trim().toLocaleLowerCase('tr'), pw = $('#lp').value, u = A.users().find(x => x.u === name);
       $('#lb').disabled = true;
       const ok = u && (await A.pwHash(pw, u.salt, u.it)).hash === u.hash;
       $('#lb').disabled = false;
@@ -3252,10 +3277,27 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       else { fails++; if (fails >= 5) { waitUntil = Date.now() + 30000; fails = 0; } $('#lp').value = ''; err('Kullanıcı adı ya da şifre hatalı'); $('#lp').focus(); }
     };
     $('#lb').onclick = go;
+    if ($('#lforgot')) $('#lforgot').onclick = () => forgot($('#lu').value.trim().toLocaleLowerCase('tr'));
     if ($('#pweye')) $('#pweye').onclick = () => { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; };
     setTimeout(() => ((!pinMode && !prefill) ? $('#lu') : $('#lp')).focus(), 50);
   }
-  function resetIdle() { clearTimeout(idleT); if (needLogin() ? A.user : A.settings.pinHash) { idleT = setTimeout(() => needLogin() ? A.logout() : lock(), 10 * 60 * 1000); try { if (A.user) sessionStorage.setItem('sbp-user', JSON.stringify({ u: A.user.u, ts: Date.now() })); } catch (e) { } } }
+  function forgot(pre) {
+    const m = modal(`<h3>Şifremi unuttum</h3><label class="lbl">Kullanıcı adı</label><input id="f1" autocapitalize="off" spellcheck="false" value="${esc(pre || '')}"><div id="fq" style="margin-top:10px"></div><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="fo">Devam</button></div>`);
+    let u = null, tries = 0;
+    $('#fo', m).onclick = async () => {
+      if (!u) { u = A.users().find(x => x.u === $('#f1', m).value.trim().toLocaleLowerCase('tr')); if (!u || !u.qHash) { u = null; return toast('Bu kullanıcı için hatırlatma sorusu tanımlı değil. Başka bir kullanıcıyla girip şifreyi yenileyin.', 'warn'); }
+        $('#f1', m).disabled = true; $('#fq', m).innerHTML = `<p><b>${esc(u.q)}</b></p><input id="f2" autocomplete="off" placeholder="Yanıtınız"><label class="lbl" style="margin-top:10px">Yeni şifre</label><input type="password" id="f3" autocomplete="new-password" placeholder="En az 8 karakter; harf ve rakam"><label class="lbl" style="margin-top:8px">Yeni şifre (tekrar)</label><input type="password" id="f4" autocomplete="new-password">`; $('#fo', m).textContent = 'Şifreyi yenile'; setTimeout(() => $('#f2', m).focus(), 30); return; }
+      if (Date.now() < waitUntil) return toast(`Çok sayıda hatalı deneme. ${Math.ceil((waitUntil - Date.now()) / 1000)} sn bekleyin.`, 'warn');
+      const a = $('#f3', m).value;
+      if (a.length < 8 || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(a) || !/\d/.test(a)) return toast('Şifre en az 8 karakter olmalı ve harf ile rakam içermeli', 'warn');
+      if (a !== $('#f4', m).value) return toast('Şifreler eşleşmiyor', 'warn');
+      if ((await A.pwHash(A.normAns($('#f2', m).value), u.qSalt, u.qIt)).hash !== u.qHash) { if (++tries >= 3) { waitUntil = Date.now() + 60000; tries = 0; } return toast('Yanıt hatalı', 'bad'); }
+      A.putUser(Object.assign({}, u, await A.pwHash(a), { upd: Date.now() })); await A.saveSettings();
+      m.remove(); const l = $('#lock'); if (l) l.remove(); A.login(u); A.router();
+      toast(A.remoteUsers.some(x => x.u === u.u) ? 'Şifre yenilendi. Diğer cihazlarda da geçerli olması için Ayarlar › Kullanıcı dosyasını indir ile listeyi yeniden yayımlayın.' : 'Şifre yenilendi');
+    };
+  }
+  function resetIdle() { clearTimeout(idleT); if (needLogin() ? A.user : A.settings.pinHash) { idleT = setTimeout(() => needLogin() ? A.logout() : lock(), 30 * 60 * 1000); try { if (A.user) sessionStorage.setItem('sbp-user', JSON.stringify({ u: A.user.u, ts: Date.now() })); } catch (e) { } } }
   ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
   const THEMES = { light: ['sun', 'Açık'], dark: ['moon', 'Koyu'], auto: ['auto', 'Otomatik'] };
   A.theme = () => document.documentElement.getAttribute('data-theme') || 'auto';
@@ -3265,10 +3307,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function header() { const s = A.settings; $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; }
 
   async function boot() {
-    await A.loadAll(); header(); A.setTheme(A.theme());
+    await A.loadAll(); await loadRemoteUsers(); header(); A.setTheme(A.theme());
     $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto']; A.setTheme(o[(o.indexOf(A.theme()) + 1) % 3]); };
     window.addEventListener('hashchange', A.router); await A.router();
-    if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 10 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
+    if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 30 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
     $('#userBtn').onclick = async () => { if (await confirmBox('Oturum kapatılsın mı?', 'Oturumu kapat')) A.logout(); };
     $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { A.leave && A.leave(); } catch (e) { } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });

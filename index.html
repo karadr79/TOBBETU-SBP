@@ -420,11 +420,24 @@ input[type=date]::-webkit-calendar-picker-indicator, input[type=time]::-webkit-c
 /* ---------- SBP ekleri */
 :root { --gray: #64748b; --gray-soft: #eef2f6; --okw: #0f766e; --okw-soft: #e6f6f3; }
 :root[data-theme="dark"], :root[data-theme="auto"].sys-dark { --gray: #9aa8b6; --gray-soft: #1b2a39; --okw: #5eead4; --okw-soft: #10302d; }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 6px 0 16px; }
-.tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px 10px 0 0; color: var(--ink-2); font-weight: 600; font-size: .9rem; border: 1px solid transparent; border-bottom: none; margin-bottom: -1px; }
-.tabs a:hover { background: var(--hover); }
-.tabs a.on { background: var(--card); color: var(--head); border-color: var(--line); box-shadow: 0 -2px 0 var(--accent) inset; }
-.tabs a em { font-style: normal; font-size: .72rem; background: var(--accent-soft); color: var(--accent); padding: 1px 7px; border-radius: 99px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 18px; padding: 7px; border-radius: 16px;
+  background: linear-gradient(100deg, #0b2a4a 0%, #11406a 62%, #0e6670 100%); box-shadow: 0 10px 26px rgba(11, 42, 74, .22), inset 0 1px 0 rgba(255,255,255,.08); }
+.tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 11px; color: rgba(255,255,255,.84);
+  font-weight: 700; font-size: .95rem; letter-spacing: .01em; border: 1px solid transparent; transition: background .15s, color .15s, transform .15s; }
+.tabs a svg { width: 18px; height: 18px; color: #7fe0da; }
+.tabs a:hover { background: rgba(255,255,255,.12); color: #fff; }
+.tabs a.on { background: #fff; color: #0b2a4a; border-color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.22); transform: translateY(-1px); }
+.tabs a.on svg { color: #0e7c86; }
+.tabs a.kons { border-color: rgba(127,224,218,.35); }
+.tabs a .lvdot { font-style: normal; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; font-size: .74rem; font-weight: 800; color: #fff; }
+.tabs a .lvdot.bad { background: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.28); }
+.tabs a .lvdot.warn { background: #d97706; }
+:root[data-theme="dark"] .tabs, :root.sys-dark[data-theme="auto"] .tabs { background: linear-gradient(100deg, #081b2f 0%, #0d2a47 65%, #0b3f47 100%); box-shadow: 0 10px 26px rgba(0,0,0,.4); }
+:root[data-theme="dark"] .tabs a.on, :root.sys-dark[data-theme="auto"] .tabs a.on { background: #2bb3b1; color: #04161f; border-color: #2bb3b1; }
+:root[data-theme="dark"] .tabs a.on svg, :root.sys-dark[data-theme="auto"] .tabs a.on svg { color: #04161f; }
+@media (max-width: 720px) { .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .tabs a { white-space: nowrap; padding: 9px 13px; font-size: .9rem; } }
+.tabs a em { font-style: normal; font-size: .74rem; font-weight: 800; background: #2bb3b1; color: #04161f; padding: 1px 8px; border-radius: 99px; }
+.tabs a.on em { background: #0e7c86; color: #fff; }
 .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; font-size: .76rem; font-weight: 650; white-space: nowrap; background: var(--soft); color: var(--ink-2); border: 1px solid var(--line); }
 .pill.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 .pill.okw { background: var(--okw-soft); color: var(--okw); border-color: transparent; }
@@ -2269,8 +2282,9 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div class="calcline" style="margin-top:6px">${durumPill(S.durum)} ${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : ''} <span class="pill">FTND ${S.ft ?? '—'}${S.ft != null ? ' · ' + (A.settings.ftndOlcek == 3 ? KB.ftndLevel3(S.ft) : KB.ftndLevel5(S.ft)) : ''}</span> ${S.pky != null ? `<span class="pill">${fmt(S.pky)} paket-yıl</span>` : ''} ${S.rejim ? `<span class="pill acc">${esc(S.rejim)}</span>` : ''}</div></div></div>
         <div class="btns"><button class="btn ghost sm" id="pdfDosya"><i data-i="pdf"></i> Hasta dosyası PDF</button><button class="btn ghost sm" id="pdfHasta"><i data-i="doc"></i> Hasta bilgilendirme</button>
         <select id="izd" title="İzlem durumu" style="width:auto">${['Aktif', 'Tamamlandı', 'Ulaşılamadı', 'İzlemden çıktı'].map(x => `<option ${x === (p.izlemDurum || 'Aktif') ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div></div>
-      <nav class="tabs">${TABS.map(([k, l, ic]) => `<a href="#/hasta/${p.id}/${k}" class="${k === tab ? 'on' : ''}"><i data-i="${ic}"></i>${l}${k === 'takip' && nV ? `<em>${nV}</em>` : ''}${k === 'ilac' && nD ? `<em>${nD}</em>` : ''}</a>`).join('')}</nav>
+      <nav class="tabs">${TABS.map(([k, l, ic]) => { let lvb = ''; if ((k === 'psik' || k === 'kard') && window.CONSULT) { try { const c = k === 'psik' ? CONSULT.psych(p) : CONSULT.cardio(p); if (c.lv >= 3) lvb = `<span class="lvdot bad" title="${esc(c.L.ad)}">!</span>`; else if (c.lv === 2) lvb = `<span class="lvdot warn" title="${esc(c.L.ad)}">•</span>`; } catch (e) { } } return `<a href="#/hasta/${p.id}/${k}" class="${k === tab ? 'on' : ''}${k === 'psik' || k === 'kard' ? ' kons' : ''}"><i data-i="${ic}"></i>${l}${lvb}${k === 'takip' && nV ? `<em>${nV}</em>` : ''}${k === 'ilac' && nD ? `<em>${nD}</em>` : ''}</a>`; }).join('')}</nav>
       <div id="tabc"></div>`);
+    { const on = $('.tabs a.on'), nav = $('.tabs'); if (on && nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; }
     $('#pdfDosya').onclick = () => A.PDF.patientFile(p);
     $('#pdfHasta').onclick = () => A.PDF.patientInfo(p);
     $('#izd').onchange = async e => { p.izlemDurum = e.target.value; await savePatient(p); toast('İzlem durumu: ' + p.izlemDurum); };

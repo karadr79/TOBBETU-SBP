@@ -688,7 +688,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.0';</script>
+<script>window.APP_VERSION='1.4.1';</script>
 <script>
 /** @license
  *
@@ -1173,7 +1173,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const COMORB_EXTRA = [
     { k: 'koah', ad: 'KOAH' }, { k: 'astim', ad: 'Astım' }, { k: 'iah', ad: 'İnterstisyel akciğer hastalığı' }, { k: 'bronsektazi', ad: 'Bronşektazi' },
     { k: 'tbc', ad: 'Tüberküloz (öykü)' }, { k: 'osas', ad: 'Uyku apnesi' }, { k: 'akcCa', ad: 'Akciğer kanseri' }, { k: 'digerCa', ad: 'Diğer kanser' },
-    { k: 'dislipidemi', ad: 'Dislipidemi' }, { k: 'obezite', ad: 'Obezite' }, { k: 'parkinson', ad: 'Parkinson hastalığı' }, { k: 'hiv', ad: 'HIV' }
+    { k: 'dislipidemi', ad: 'Dislipidemi' }, { k: 'obezite', ad: 'Obezite' }, { k: 'parkinson', ad: 'Parkinson hastalığı' }, { k: 'hiv', ad: 'HIV' }, { k: 'diger', ad: 'Diğer' }
   ];
   const COND_GROUPS = ['Özel durum', 'Kardiyovasküler', 'Nöropsikiyatrik', 'Metabolik', 'Böbrek / karaciğer', 'Madde', 'Diğer', 'Alerji'];
 
@@ -2519,7 +2519,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div id="riskChk"></div>
         <h3 style="margin:8px 0">İlaç seçimini etkileyen durumlar</h3>${condChips}
         <div id="autoCond"></div>
-        <div class="grid">${f.multi('ekHastalik', 'Diğer hastalıklar (araştırma verisi)', KB.COMORB_EXTRA.map(c => [c.k, c.ad]))}
+        <div class="grid">${f.multi('ekHastalik', 'Ek hastalıklar / komorbiditeler (araştırma verisi)', KB.COMORB_EXTRA.map(c => [c.k, c.ad]))}
+        <div class="fld w12" id="ekDigerW" ${(i.ekHastalik || []).includes('diger') ? '' : 'hidden'}><label class="lbl">Diğer ek hastalıklar (listede bulunmayanlar)</label><textarea data-b="ekHastalikDiger" rows="2" placeholder="Her hastalığı virgülle ayırarak yazın; ör. hipotiroidi, romatoid artrit, gut">${esc(i.ekHastalikDiger || '')}</textarea><div class="hint">Tanı adı ve varsa tanı yılı yazılabilir. Bu alan araştırma veri setine metin olarak aktarılır.</div></div>
         ${f.multi('yakinmalar', 'Mevcut yakınmalar', YAKINMA)}
         ${f.seg('alkol', 'Alkol', ['Kullanmıyor', 'Sosyal', 'Riskli kullanım', 'Alkol kullanım bozukluğu'], { w: 8, sm: 1 })}${f.text('digerMadde', 'Diğer madde', { w: 4 })}
         ${f.text('hadsA', 'HADS-A (anksiyete)', { w: 3, type: 'number', min: 0, max: 21, hint: '0–21; ≥11 klinik' })}${f.text('hadsD', 'HADS-D (depresyon)', { w: 3, type: 'number', min: 0, max: 21, hint: '0–21; ≥11 klinik' })}
@@ -2811,6 +2812,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const HSYS_DENEME = n => n == null || n === '' ? '' : +n === 0 ? 'Hiç denemedim' : +n >= 5 ? '5 ve daha fazla' : `${+n} kez`;
   const HSYS_DESTEK = { 'Psikososyal destek': 'Psikososyal destek aldım', 'Bupropion': 'İlaç tedavisi gördüm (Bupropion)', 'Vareniklin': 'İlaç tedavisi gördüm (Vareniklin)', 'Sitizin': 'İlaç Tedavisi Gördüm (Sitizin)', 'Nikotin bandı': 'Nikotin bandı kullandım', 'Nikotin sakızı / pastil / sprey': 'Nikotin sakızı / pastil kullandım', 'Kendi kendine': 'Destek almadım' };
   const HSYS_PLAN = { var: 'Vareniklin', bup: 'Bupropion', sit: 'Sitizin', nrtb: 'Nikotin Replasman Bandı', nrtk: 'Nikotin Replasman Sakızı / ağız içi sprey' };
+  document.addEventListener('click', e => { const c = e.target.closest('[data-multi="ekHastalik"][data-v="diger"]'); if (!c) return; setTimeout(() => { const w = document.getElementById('ekDigerW'); if (!w) return; w.hidden = !c.classList.contains('on'); if (!w.hidden) w.querySelector('textarea').focus(); }, 0); });
   A.hsysRows = function (p) {
     const i = p.ilk || {}, pl = p.plan || {}, ctx = E.context(p, A.settings);
     const allC = new Set([...ctx.conds, ...(i.ekHastalik || [])]);
@@ -2820,7 +2822,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     return [
       ['Hasta kimlik', [['T.C. Kimlik No', p.tc], ['Adı-Soyadı', pname(p)], ['Cinsiyet', p.cinsiyet], ['Doğum tarihi', trDate(p.dogum)], ['Eğitim durumu', p.egitim], ['Meslek', p.meslek], ['Cep telefonu', p.tel], ['İkinci kişinin telefonu', p.tel2], ['İkamet ili', p.il], ['E-posta', p.email]]],
       ['Fagerström Bağımlılık Testi', [...KB.FTND.map((q, n) => [`${n + 1}) ${q.s}`, i[q.k] === '31–60 dk' ? '30 dakika – 1 saat arası' : i[q.k] === '>60 dk' ? '1 saatten fazla' : i[q.k] === '≤5 dk' ? 'Uyandıktan sonraki ilk 5 dakika içinde' : i[q.k] === '6–30 dk' ? '6–30 dakika içinde' : i[q.k]]), ['Toplam puan', KB.ftnd(i) != null ? `${KB.ftnd(i)} (${KB.ftndLevel5(KB.ftnd(i))})` : '']]],
-      ['Sigara anamnezi', [['Ne kadar süredir tütün kullanıyor (yıl)', i.yil], ['Daha önce kaç kez bırakmayı denedi', i.girisim === 'Yok' ? 'Hiç denemedim' : HSYS_DENEME(i.girisimSayisi)], ['En son bırakmayı deneme yılı', i.sonGirisim], ['Önceki denemelerde alınan destek', (i.oncekiYontemler || []).map(x => HSYS_DESTEK[x] || 'Diğer: ' + x).join(', ')], ['Hastalık öyküsü', hast.join(', ') || 'Yok'], ['Sürekli kullanılan ilaçlar', ilaclar || 'Hayır'], ['Hassasiyet ve dikkat gerektiren meslek', (i.risk || {}).meslek === 'E' ? 'Evet' : (i.risk || {}).meslek === 'H' ? 'Hayır' : ''], ['Şikâyetler', (i.yakinmalar || []).join(', ')], ['Tansiyon', i.tas ? `${i.tas}/${i.tad || ''}` : ''], ['CO (karbonmonoksit ölçümü)', i.co], ['En son sigara', i.sonKullanim || i.coSure], ['İstenen konsültasyon ve sebebi', i.konsultasyon]]],
+      ['Sigara anamnezi', [['Ne kadar süredir tütün kullanıyor (yıl)', i.yil], ['Daha önce kaç kez bırakmayı denedi', i.girisim === 'Yok' ? 'Hiç denemedim' : HSYS_DENEME(i.girisimSayisi)], ['En son bırakmayı deneme yılı', i.sonGirisim], ['Önceki denemelerde alınan destek', (i.oncekiYontemler || []).map(x => HSYS_DESTEK[x] || 'Diğer: ' + x).join(', ')], ['Hastalık öyküsü', [...hast, (i.ekHastalik || []).includes('diger') && i.ekHastalikDiger ? 'Diğer: ' + i.ekHastalikDiger : ''].filter(Boolean).join(', ') || 'Yok'], ['Sürekli kullanılan ilaçlar', ilaclar || 'Hayır'], ['Hassasiyet ve dikkat gerektiren meslek', (i.risk || {}).meslek === 'E' ? 'Evet' : (i.risk || {}).meslek === 'H' ? 'Hayır' : ''], ['Şikâyetler', (i.yakinmalar || []).join(', ')], ['Tansiyon', i.tas ? `${i.tas}/${i.tad || ''}` : ''], ['CO (karbonmonoksit ölçümü)', i.co], ['En son sigara', i.sonKullanim || i.coSure], ['İstenen konsültasyon ve sebebi', i.konsultasyon]]],
       ['Tedavi planı', [['Planlanan tedavi yöntemi', [((pl.mudahale || []).length ? 'Psikososyal Destek' : ''), ...(R ? R.ilac.map(d => HSYS_PLAN[d]) : [])].filter(Boolean).join(', ')], ['Onam formu alındı mı', pl.onam === 'Alındı' ? 'E' : pl.onam === 'Alınmadı' ? 'H' : ''], ['Notlar', [pl.doz && pl.doz.split('\n')[0], pl.gerekce].filter(Boolean).join(' · ')], ['Hasta ile planlanan bırakma tarihi', trDate(pl.birakmaTarihi)], ['Sonraki kontrol tarihi', trDate(pl.ilkKontrol)]]]
     ];
   };
@@ -2887,7 +2889,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       onceki_girisim: i.girisim, girisim_sayisi: num(i.girisimSayisi), en_uzun_birakma: i.enUzun,
       tutum: i.tutum, zaman: i.zaman, evre: Sm.st ? Sm.st.ad : null, istek: num(i.istek), onem: num(i.onem), guven: num(i.guven),
       ...Object.fromEntries(Object.keys(KB.COND).filter(k => !k.startsWith('alerji')).map(k => ['k_' + k, B(ctx.conds.has(k))])),
-      ...Object.fromEntries(KB.COMORB_EXTRA.map(c => ['h_' + c.k, B((i.ekHastalik || []).includes(c.k))])),
+      ...Object.fromEntries(KB.COMORB_EXTRA.map(c => ['h_' + c.k, B((i.ekHastalik || []).includes(c.k))])), h_diger_metin: (i.ekHastalik || []).includes('diger') ? (i.ekHastalikDiger || '') : '',
       ilac_sayisi: (i.ilaclar || []).length, alkol: i.alkol, hads_a: num(i.hadsA), hads_d: num(i.hadsD),
       bki: boy && kilo ? +(kilo / (boy / 100) ** 2).toFixed(1) : null, ta_sis: num(i.tas), ta_dia: num(i.tad), co_bazal: num(i.co), egfr: ctx.egfr, fev1_yuzde: num(i.fev1), fev1_fvc: num(i.fev1fvc),
       rejim: pl.rejim || null, motor_onerisi: pl.motorOneri ? (KB.REGIMENS.find(x => x.id === pl.motorOneri) || {}).ad : null, motor_uyum: pl.rejimId && pl.motorOneri ? B(pl.rejimId === pl.motorOneri) : null,
@@ -2916,7 +2918,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     birakma_gun: ['Başvurudan bırakma gününe kadar geçen gün', 'gün'], nuks_sure_gun: ['Bırakma gününden nükse ya da son izleme kadar süre', 'gün'], nuks_olay: ['Nüks (>5 sigara ya da nüks/bırakmadı kaydı)', '0 = sansürlü, 1 = olay']
   };
   TP.forEach(t => { LABELS[t.k + '_uygun'] = [`${t.ad} değerlendirmesi için süre doldu ya da pencere içinde izlem var`, '0/1']; LABELS[t.k + '_izlendi'] = [`${t.ad} penceresinde izlem yapıldı (${t.gun - t.wb}–${t.gun + t.wa}. gün)`, '0/1']; LABELS[t.k + '_ppa7_beyan'] = [`${t.ad} 7 günlük nokta prevalans abstinans, beyan (İTT)`, '0/1']; LABELS[t.k + '_ppa7_co'] = [`${t.ad} 7 günlük PPA, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_surekli'] = [`${t.ad} sürekli abstinans, Russell standardı (≤5 sigara), beyan (İTT)`, '0/1']; LABELS[t.k + '_surekli_co'] = [`${t.ad} sürekli abstinans, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_co'] = [`${t.ad} soluk CO`, 'ppm']; });
-  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.ad, '0/1']); KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
+  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.k === 'diger' ? 'Diğer ek hastalık (listede olmayan)' : c.ad, '0/1']); LABELS.h_diger_metin = ['Diğer ek hastalıkların adı', 'serbest metin']; KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
   Object.entries(KB.PRODUCTS).forEach(([k, P]) => LABELS['kutu_' + k] = ['Verilen kutu: ' + P.ad, 'sayı']);
 
   // ------------------------------------------------------------ filtre
@@ -3413,7 +3415,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     y = sec(doc, y, 'Tıbbi öykü ve tedavi güvenliği');
     const R = { kv: 'Yakın KV olay / instabil anjina / ciddi aritmi', nobet: 'Nöbet / kafa travması / MSS tümörü', psik: 'Psikiyatrik hastalık', intihar: 'Güncel intihar düşüncesi', yeme: 'Anoreksiya / bulimiya', gebe: 'Gebelik / emzirme', alerji: 'Alerji / deri / çene sorunu', alkolKesilme: 'Alkol / benzodiazepin ani kesilmesi', meslek: 'Dikkat gerektiren meslek' };
     const rk = i.risk || {}; const rr = Object.entries(R).map(([k, l]) => `${l}: ${({ E: 'Evet', H: 'Hayır', B: 'Bilinmiyor' })[rk[k]] || '—'}`);
-    y = kv(doc, y, [['Güvenlik soruları', rr.join(' · '), true], ['İlaç seçimini etkileyen durumlar', [...ctx.conds].map(k => KB.COND[k] ? KB.COND[k].ad : k).join(', ') || 'Yok', true], ['Diğer hastalıklar', (i.ekHastalik || []).map(k => (KB.COMORB_EXTRA.find(c => c.k === k) || {}).ad || k).join(', '), true], ['Yakınmalar', (i.yakinmalar || []).join(', '), true], ['Düzenli ilaçlar', [...KB.MEDS.filter(m => (i.ilaclar || []).includes(m.id)).map(m => m.ad), i.ilacNot].filter(Boolean).join(', '), true], ['Alkol', i.alkol], ['Diğer madde', i.digerMadde], ['HADS-A / HADS-D', (i.hadsA || i.hadsD) ? `${i.hadsA || '—'} / ${i.hadsD || '—'}` : ''], ['Açıklama', i.tibbiNot, true]]);
+    y = kv(doc, y, [['Güvenlik soruları', rr.join(' · '), true], ['İlaç seçimini etkileyen durumlar', [...ctx.conds].map(k => KB.COND[k] ? KB.COND[k].ad : k).join(', ') || 'Yok', true], ['Ek hastalıklar', (i.ekHastalik || []).map(k => k === 'diger' ? (i.ekHastalikDiger ? 'Diğer: ' + i.ekHastalikDiger : 'Diğer') : (KB.COMORB_EXTRA.find(c => c.k === k) || {}).ad || k).join(', '), true], ['Yakınmalar', (i.yakinmalar || []).join(', '), true], ['Düzenli ilaçlar', [...KB.MEDS.filter(m => (i.ilaclar || []).includes(m.id)).map(m => m.ad), i.ilacNot].filter(Boolean).join(', '), true], ['Alkol', i.alkol], ['Diğer madde', i.digerMadde], ['HADS-A / HADS-D', (i.hadsA || i.hadsD) ? `${i.hadsA || '—'} / ${i.hadsD || '—'}` : ''], ['Açıklama', i.tibbiNot, true]]);
     y = sec(doc, y, 'Muayene ve tetkikler');
     const boy = num(i.boy), kilo = num(i.kilo);
     y = kv(doc, y, [['TA', i.tas ? `${i.tas}/${i.tad || '—'} mmHg` : ''], ['Nabız / SpO₂', [i.nabiz && i.nabiz + '/dk', i.spo2 && '%' + i.spo2].filter(Boolean).join(' · ')], ['Boy / kilo / BKİ', boy && kilo ? `${boy} cm · ${kilo} kg · ${fmt(kilo / (boy / 100) ** 2)} kg/m²` : ''], ['Soluk CO', i.co ? `${i.co} ppm${i.coSure ? ' (son sigaradan ' + i.coSure + ')' : ''}` : ''], ['Kreatinin / eGFR', [i.kreatinin && i.kreatinin + ' mg/dL', ctx.egfr != null && 'eGFR ' + ctx.egfr].filter(Boolean).join(' · ')], ['FEV₁ / FEV₁/FVC', [i.fev1 && '%' + i.fev1, i.fev1fvc && '%' + i.fev1fvc].filter(Boolean).join(' · ')], ['Bulgular', i.bulgular, true], ['Konsültasyon', i.konsultasyon, true]]);

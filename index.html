@@ -2114,6 +2114,31 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const DB = { uid, all: s => tx(s, 'readonly', st => st.getAll()), get: (s, id) => tx(s, 'readonly', st => st.get(id)), put: (s, o) => tx(s, 'readwrite', st => st.put(JSON.parse(JSON.stringify(o)))), del: (s, id) => tx(s, 'readwrite', st => st.delete(id)), clear: s => tx(s, 'readwrite', st => st.clear()),
     async meta(key, val) { if (val === undefined) { const r = await DB.get('meta', key); return r ? r.value : undefined; } return DB.put('meta', { key, value: val }); } };
+  // Snapshot and restore use one transaction each. Do not transfer user settings.
+  const stores=['patients','visits','disps'];
+  DB.snapshot=async()=>{
+    const tx=(await open()).transaction(stores,'readonly');
+    const rows=await Promise.all(stores.map(s=>req(tx.objectStore(s).getAll())));
+    return Object.fromEntries(stores.map((s,i)=>[s,rows[i]]));
+  };
+  DB.restoreEmpty=async data=>{
+    const tx=(await open()).transaction(stores,'readwrite');
+    return new Promise((resolve,reject)=>{
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(Error('Aktarım iptal edildi.'));
+      let remaining=stores.length;
+      for(const s of stores){
+        const count=tx.objectStore(s).count();
+        count.onsuccess=()=>{
+          if(count.result){tx.abort();return}
+          if(--remaining===0){
+            try{for(const name of stores) for(const row of data[name]) tx.objectStore(name).add(row)}
+            catch{tx.abort()}
+          }
+        };
+      }
+    });
+  };
   window.DB = DB;
 })();
 </script><script>/* TOBB ETÜ Sigara Bırakma Polikliniği — uygulama çekirdeği */
@@ -3122,10 +3147,10 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${A.usersDirty() ? `<div class="alert warn" style="margin-top:10px"><i data-i="alert"></i><span><b>Kullanıcı değişiklikleri yalnız bu cihazda.</b> Tüm bilgisayarlarda geçerli olması için <b>Kullanıcı dosyasını indir</b> ile <code>users.json</code> dosyasını alın ve GitHub deposuna (TOBBETU-SBP › Add file › Upload files) yükleyin. Diğer cihazlar internete bağlandıklarında listeyi kendiliğinden alır.</span></div>` : ''}
         <p class="small-note">Kullanıcı listesi uygulamayla birlikte yayımlanır; şifreler dosyada yalnızca özet olarak bulunur, yine de güçlü ve başka yerde kullanılmayan şifre seçin. Hasta kayıtları cihazlar arasında paylaşılmaz; aktarım yedek dosyasıyladır. Şifre unutulursa giriş ekranındaki <b>Şifremi unuttum</b> ile hatırlatma sorusu yanıtlanarak yeni şifre belirlenir.</p></div>
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
-        <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
+        <button class="btn primary" id="bk"><i data-i="download"></i> Şifreli klinik yedek (.kyp)</button><label class="btn ghost"><input type="file" accept=".kyp" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
         <button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
-        <p class="small-note">Yedek dosyası şifrelenmemiştir ve kimlik bilgisi içerir; kurumun güvenli depolama alanında saklayın (KVKK). Tarayıcı verilerinin silinmesi kayıtları da siler. Cihazlar arası aktarım yedek dosyasıyla yapılır.</p></div>`);
+<p class="small-note">Yalnız hasta, izlem ve ilaç verileri şifreli yedeklenir. Ayarlar ve kullanıcılar aktarılmaz. Geri yükleme yalnız boş hedefe yapılır. Eski JSON dosyalarını saklayın, bu sürüm onları açmaz. Cihaz içi kayıtlar ve diğer dışa aktarımlar bu korumaya dahil değildir.</p></div>`);
     const save = A.debounce(async () => { s.coCut = num(s.coCut) || 6; s.ftndOlcek = +s.ftndOlcek || 5; await A.saveSettings(); header(); });
     A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.leave = () => save.flush();
     $$('[data-mv]').forEach(b => b.onclick = () => { const k = b.getAttribute('data-mv'); s.mevcut[k] = s.mevcut[k] === false; b.classList.toggle('on', s.mevcut[k] !== false); save(); });
@@ -3151,8 +3176,88 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     $$('[data-upw]').forEach(b => b.onclick = () => userModal(b.dataset.upw));
     $$('[data-udel]').forEach(b => b.onclick = async () => { const nm = b.dataset.udel; if (!await confirmBox(`${nm} kullanıcısı silinsin mi?`, 'Sil', true, A.users().length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : 'Tüm cihazlardan kalkması için ardından kullanıcı dosyasını yeniden yayımlayın.')) return; A.putUser({ u: nm, del: true, upd: Date.now() }); if (A.user && A.user.u === nm && A.users().length) A.logout(); else if (!A.users().length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
     if ($('#pinx')) $('#pinx').onclick = async () => { s.pinHash = null; await A.saveSettings(); toast('PIN kaldırıldı'); A.router(); };
-    $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
-    $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
+// Version 1: 4-byte magic, 16-byte salt, 12-byte IV, authenticated ciphertext.
+const archive = (() => {
+  const enc = new TextEncoder(), magic = enc.encode('KYP1'), max = 64*1024*1024;
+  async function key(pass,salt){
+    if(typeof pass!=='string'||pass.length<14) throw Error('Parola en az 14 karakter olmalı.');
+    const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function seal(data,pass){
+    const raw=enc.encode(JSON.stringify(data));
+    if(raw.length+48>max) throw Error('Yedek boyutu sınırı aşıldı.');
+    const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:magic},await key(pass,salt),raw);
+    return new Blob([magic,salt,iv,encrypted],{type:'application/octet-stream'});
+  }
+  async function read(file,pass){
+    if(file.size>max||file.size<=48) throw Error('Boyut geçersiz.');
+    const buf=new Uint8Array(await file.arrayBuffer());
+    if(!magic.every((v,i)=>buf[i]===v)) throw Error('Bu sürüm yalnız şifreli KYP1 arşivi açar.');
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(20,32),additionalData:magic},await key(pass,buf.slice(4,20)),buf.slice(32));
+    return JSON.parse(new TextDecoder().decode(raw),(k,v)=>{
+      if(['__proto__','prototype','constructor'].includes(k)) throw Error('Geçersiz alan');
+      return v;
+    });
+  }
+  function ids(rows){
+    const seen=new Set();
+    if(!Array.isArray(rows)) throw Error('Kayıt listesi gerekli.');
+    for(const row of rows){
+      if(!row||typeof row.id!=='string'||!row.id.trim()||seen.has(row.id)) throw Error('Kayıt kimliği hatalı.');
+      seen.add(row.id);
+    }
+    return seen;
+  }
+  function password(create){
+    return new Promise(resolve=>{
+      const dialog=document.createElement('dialog');
+      dialog.innerHTML='<form method="dialog" style="display:grid;gap:12px;max-width:360px"><strong>Şifreli klinik yedek</strong><span>Parola unutulursa yedek kurtarılamaz. Kurumun güvenli parola kasasını kullanın.</span><label>Yedek parolası <input autocomplete="off" required minlength="14" type="password"></label>'+(create?'<label>Tekrar <input autocomplete="off" required minlength="14" type="password"></label>':'')+'<output role="alert"></output><button type="submit">Devam et</button><button type="button">Vazgeç</button></form>';
+      document.body.append(dialog);
+      const [one,two]=dialog.querySelectorAll('input');
+      dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+      dialog.querySelector('form').onsubmit=e=>{
+        e.preventDefault();
+        if(two&&two.value!==one.value){dialog.querySelector('output').textContent='Parolalar eşleşmiyor.';return}
+        dialog.close('ok');
+      };
+      dialog.onclose=()=>{const result=dialog.returnValue==='ok'?one.value:null;dialog.remove();resolve(result)};
+      dialog.showModal();
+    });
+  }
+  return {seal,read,password,ids};
+})();
+    function validateClinical(d){
+      if(d.app!=='sbp-clinical'||d.version!==1) throw Error('Arşiv türü hatalı.');
+      const patients=archive.ids(d.patients);
+      for(const rows of [d.visits,d.disps]){
+        archive.ids(rows);
+        if(rows.some(r=>!patients.has(r.patientId))) throw Error('Hasta bağlantısı eksik.');
+      }
+    }
+    $('#bk').onclick=async()=>{
+      try{
+        const pass=await archive.password(true); if(!pass)return;
+        const d={app:'sbp-clinical',version:1,exportedAt:new Date().toISOString(),...await DB.snapshot()};
+        validateClinical(d);
+        const blob=await archive.seal(d,pass);
+        download(blob,fileName('SBP_yedek',today())+'.kyp');
+        toast('İndirme başlatıldı. Dosyayı güvenli ortamda doğrulayın.');
+      }catch{toast('Şifreli yedek oluşturulamadı. Kayıtları silmeyin.','bad')}
+    };
+    $('#rs').onchange=async e=>{
+      const file=e.target.files[0]; e.target.value=''; if(!file)return;
+      try{
+        const pass=await archive.password(false); if(!pass)return;
+        const d=await archive.read(file,pass);validateClinical(d);
+        if(!await confirmBox(d.patients.length+' hasta, '+d.visits.length+' izlem, '+d.disps.length+' ilaç kaydı boş veri tabanına aktarılsın mı?','Yükle'))return;
+        await DB.restoreEmpty(d);
+      }catch{toast('Yüklenmedi. Parola, dosya ve hedefin boş olduğunu kontrol edin.','bad');return}
+      location.reload();
+    };
+
+
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
     $('#demo').onclick = async () => { await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
     $('#demox').onclick = async () => { for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
@@ -3328,7 +3433,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!rl) { rl = true; location.reload(); } });
     }).catch(() => { });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
-    const lb = await DB.meta('lastBackup'); if (A.patients.length > 5 && (!lb || Date.now() - new Date(lb) > 7 * 864e5)) setTimeout(() => toast('Son 7 günde yedek alınmadı: Ayarlar › Tam yedek al.', 'warn'), 1500);
+    if(A.patients.length>5)setTimeout(()=>toast('Şifreli yedeklerinizi düzenli olarak doğrulayın.','warn'),1500);
   }
   document.addEventListener('DOMContentLoaded', () => { A.icons(document); boot(); });
 })();

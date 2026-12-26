@@ -2114,29 +2114,70 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const DB = { uid, all: s => tx(s, 'readonly', st => st.getAll()), get: (s, id) => tx(s, 'readonly', st => st.get(id)), put: (s, o) => tx(s, 'readwrite', st => st.put(JSON.parse(JSON.stringify(o)))), del: (s, id) => tx(s, 'readwrite', st => st.delete(id)), clear: s => tx(s, 'readwrite', st => st.clear()),
     async meta(key, val) { if (val === undefined) { const r = await DB.get('meta', key); return r ? r.value : undefined; } return DB.put('meta', { key, value: val }); } };
+// Never import authentication state or application settings.
+function highestCode(rows,previous=0){
+  if(!Number.isSafeInteger(previous)||previous<0) throw Error('Sayaç geçersiz.');
+  let max=previous;
+  for(const p of rows){
+    const match=typeof p.kod==='string'&&/-(\d+)$/.exec(p.kod.trim());
+    if(!match)continue;
+    const num=Number(match[1]);
+    if(!Number.isSafeInteger(num))throw Error('Kod sınırı aşıldı.');
+    max=Math.max(max,num);
+  }
+  return max;
+}
   // Snapshot and restore use one transaction each. Do not transfer user settings.
   const stores=['patients','visits','disps'];
   DB.snapshot=async()=>{
-    const tx=(await open()).transaction(stores,'readonly');
-    const rows=await Promise.all(stores.map(s=>req(tx.objectStore(s).getAll())));
-    return Object.fromEntries(stores.map((s,i)=>[s,rows[i]]));
+    const tx=(await open()).transaction([...stores,'meta'],'readonly');
+    const [rows,seq]=await Promise.all([
+      Promise.all(stores.map(s=>req(tx.objectStore(s).getAll()))),
+      req(tx.objectStore('meta').get('codeSeq'))
+    ]);
+    return {...Object.fromEntries(stores.map((s,i)=>[s,rows[i]])),codeSeq:highestCode(rows[0],seq?.value??0)};
   };
   DB.restoreEmpty=async data=>{
-    const tx=(await open()).transaction(stores,'readwrite');
+    const tx=(await open()).transaction([...stores,'meta'],'readwrite');
     return new Promise((resolve,reject)=>{
       tx.oncomplete=()=>resolve();
       tx.onabort=()=>reject(Error('Aktarım iptal edildi.'));
+      const meta=tx.objectStore('meta');
+      const seq=meta.get('codeSeq');
       let remaining=stores.length;
       for(const s of stores){
         const count=tx.objectStore(s).count();
         count.onsuccess=()=>{
           if(count.result){tx.abort();return}
           if(--remaining===0){
-            try{for(const name of stores) for(const row of data[name]) tx.objectStore(name).add(row)}
+            try{
+              const n=highestCode(data.patients,data.codeSeq??0);
+              const current=highestCode([],seq.result?.value??0);
+              meta.put({key:'codeSeq',value:Math.max(n,current)});
+              for(const name of stores) for(const row of data[name]) tx.objectStore(name).add(row)}
             catch{tx.abort()}
           }
         };
       }
+    });
+  };
+  DB.reserveCode=async prefix=>{
+    const tx=(await open()).transaction(['patients','meta'],'readwrite');
+    return new Promise((resolve,reject)=>{
+      let code;
+      tx.oncomplete=()=>resolve(code);
+      tx.onabort=()=>reject(Error('Kod ayrılamadı.'));
+      const meta=tx.objectStore('meta');
+      const seq=meta.get('codeSeq');
+      const rows=tx.objectStore('patients').getAll();
+      rows.onsuccess=()=>{
+        try{
+          const n=highestCode(rows.result,seq.result?.value??0)+1;
+          if(!Number.isSafeInteger(n))throw Error();
+          code=prefix+'-'+String(n).padStart(4,'0');
+          meta.put({key:'codeSeq',value:n});
+        }catch{tx.abort()}
+      };
     });
   };
   window.DB = DB;
@@ -2183,7 +2224,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   async function savePatient(p) { p.updatedAt = new Date().toISOString(); await DB.put('patients', p); const i = APP.patients.findIndex(x => x.id === p.id); if (i < 0) APP.patients.push(p); else APP.patients[i] = p; }
   async function saveVisit(v) { await DB.put('visits', v); const i = APP.visits.findIndex(x => x.id === v.id); if (i < 0) APP.visits.push(v); else APP.visits[i] = v; }
   async function saveDisp(v) { await DB.put('disps', v); const i = APP.disps.findIndex(x => x.id === v.id); if (i < 0) APP.disps.push(v); else APP.disps[i] = v; }
-  async function nextCode() { const n = ((await DB.meta('codeSeq')) || 0) + 1; await DB.meta('codeSeq', n); return `${APP.settings.kodOnEk || 'SBP'}-${String(n).padStart(4, '0')}`; }
+  async function nextCode() { return DB.reserveCode(APP.settings.kodOnEk || 'SBP'); }
 
   // hasta özet göstergeleri
   function summary(p) {

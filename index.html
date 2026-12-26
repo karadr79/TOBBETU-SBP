@@ -682,7 +682,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
     <a href="#/analiz"><i data-i="chart"></i><span>Analiz</span></a>
     <a href="#/kilavuz"><i data-i="book"></i><span>Kılavuz</span></a>
     <a href="#/ayarlar"><i data-i="gear"></i><span>Ayarlar</span></a>
-    <div class="nav-foot">Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve SBP/HSYS kuralları ile uyumlu. Karar destek aracıdır; nihai karar hekime aittir.</div>
+    <div class="nav-foot">Kaynaklar ve protokol açıklamaları Kılavuz bölümündedir. Karar destek aracıdır; nihai karar hekime aittir.</div>
   </nav>
   <main id="main" tabindex="-1"><div class="loading"><div class="spinner"></div></div></main>
 </div>
@@ -2184,6 +2184,21 @@ function highestCode(rows,previous=0){
       };
     });
   };
+  DB.removeCase=async id=>{
+    const tx=(await open()).transaction(stores,'readwrite');
+    return new Promise((resolve,reject)=>{
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(Error('Kayıt silinemedi.'));
+      for(const store of ['visits','disps']){
+        const request=tx.objectStore(store).index('patientId').openCursor(IDBKeyRange.only(id));
+        request.onsuccess=()=>{
+          const cursor=request.result;
+          if(cursor){cursor.delete();cursor.continue()}
+        };
+      }
+      tx.objectStore('patients').delete(id);
+    });
+  };
   window.DB = DB;
 })();
 </script><script>/* TOBB ETÜ Sigara Bırakma Polikliniği — uygulama çekirdeği */
@@ -2317,7 +2332,33 @@ function highestCode(rows,previous=0){
       if (c) { const k = c.getAttribute('data-scale'), val = c.getAttribute('data-v'); obj[k] = String(obj[k]) === val ? '' : val; $$(`[data-scale="${k}"]`, root).forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === String(obj[k]))); onChange && onChange(k, e); }
     });
   }
-  function debounce(fn, ms = 500) { let t; const f = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; f.flush = () => { clearTimeout(t); return fn(); }; return f; }
+  const pendingWrites=new Set();
+  window.addEventListener('beforeunload',event=>{
+    if(pendingWrites.size){event.preventDefault();event.returnValue=''}
+  });
+  function debounce(fn, ms = 500) {
+    let timer, revision=0, running=Promise.resolve(), args=[];
+    const f=(...a)=>{
+      args=a;revision++;pendingWrites.add(f);clearTimeout(timer);
+      const label=$('#ss');if(label)label.textContent='Kaydediliyor…';
+      timer=setTimeout(()=>f.flush().catch(()=>{}),ms);
+    };
+    f.flush=()=>{
+      clearTimeout(timer);
+      const at=revision, input=args;
+      pendingWrites.add(f);
+      running=running.catch(()=>{}).then(()=>fn(...input)).then(()=>{
+        if(at===revision)pendingWrites.delete(f);
+      },err=>{
+        const label=$('#ss');if(label)label.textContent='Kaydedilemedi';
+        toast('Kayıt tamamlanamadı. Ekranı kapatmayın. Depolama alanını kontrol edip yeniden deneyin.','bad');
+        throw err;
+      });
+      return running;
+    };
+    f.cancel=async()=>{clearTimeout(timer);await running.catch(()=>{});pendingWrites.delete(f)};
+    return f;
+  }
 
   // ------------------------------------------------------------ grafikler (SVG)
   function barChart(data, o = {}) { // [{l, v, c}]
@@ -2349,12 +2390,22 @@ function highestCode(rows,previous=0){
   const routes = {};
   APP.route = (name, fn) => routes[name] = fn;
   async function router() {
-    if (APP.leave) { try { await APP.leave(); } catch (e) { } APP.leave = null; }
+    if (APP.leave) {
+      const leave=APP.leave;
+      try{await leave()}catch(e){
+        if(APP.authBlock&&APP.authBlock())document.querySelector('main')?.replaceChildren();
+        else if(APP.lastView)history.replaceState(null,'',APP.lastView);
+        return;
+      }
+      if(APP.leave!==leave)return;
+      APP.leave=null;
+    }
     if (APP.authBlock && APP.authBlock()) { const mm = document.querySelector('main'); if (mm) mm.innerHTML = ''; return; }
     const h = location.hash.replace(/^#\/?/, '') || 'pano';
     const [path, qs] = h.split('?'); const parts = path.split('/');
     const q = Object.fromEntries(new URLSearchParams(qs || ''));
     $$('.nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + parts[0] || (parts[0] === 'hasta' && a.getAttribute('href') === '#/hastalar')));
+    APP.lastView=location.href;
     const fn = routes[parts[0]] || routes.pano;
     try { await fn(parts.slice(1), q); } catch (e) { console.error(e); main(`<div class="card"><h2>Bir hata oluştu</h2><p class="muted">${esc(e.message)}</p></div>`); }
   }
@@ -2367,9 +2418,9 @@ function highestCode(rows,previous=0){
     const due = dueList(); const late = due.filter(d => d.gun < 0), week = due.filter(d => d.gun >= 0 && d.gun <= 7), bugun = due.filter(d => d.gun === 0);
     const A = APP.analytics(P);
     const h = new Date().getHours(); const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
+    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
-    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
+    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}${s.hekim?', '+esc(s.hekim):''}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
       <div class="stats">
         <a class="stat link ${late.length ? 'warn' : ''}" href="#/takvim"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${late.length}</span><span class="stat-l">Geciken kontrol</span></span></a>
@@ -2537,8 +2588,9 @@ function highestCode(rows,previous=0){
     bind($('#kf'), p, save); A.leave = () => save.flush();
     $('#del').onclick = async () => {
       if (!await confirmBox(`${pname(p)} ve tüm izlem / ilaç kayıtları silinsin mi?`, 'Sil', true, 'HSYS\'de işleme alınmış hasta HSYS\'den silinemez (tutanak gerekir); bu işlem yalnız bu cihazdaki kaydı siler.')) return;
-      for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id);
-      await DB.del('patients', p.id); await A.loadAll(); A.leave = null; toast('Silindi'); location.hash = '#/hastalar';
+      await save.cancel();
+      try{await DB.removeCase(p.id)}catch{toast('Silme tamamlanamadı. Kayıtlar korunuyor.','bad');return}
+      A.leave=null;await A.loadAll(); toast('Silindi'); location.hash = '#/hastalar';
     };
   }
 
@@ -3144,7 +3196,7 @@ function highestCode(rows,previous=0){
     let h = '';
     if (tab === 'ilac') h = `<div class="card"><div class="card-h"><h2>Klinik durumlara göre ilaç uygunluğu</h2></div><div class="tbl-scroll"><table class="mx"><thead><tr><th>Durum</th>${D.map(d => `<th class="c">${esc(KB.DRUGS[d].ad)}</th>`).join('')}</tr></thead><tbody>${KB.COND_GROUPS.map(g => `<tr class="grp"><td colspan="${D.length + 1}">${esc(g)}</td></tr>` + Object.values(KB.COND).filter(c => c.grup === g).map(c => `<tr><td>${esc(c.ad)}</td>${D.map(d => { const x = c.ilac[d]; return `<td class="c" title="${esc(x ? x[1] : '')}">${x ? LVcell(x[0]) : LVcell('uygun')}</td>`; }).join('')}</tr>`).join('')).join('')}</tbody></table></div>
       <p class="small-note">Kaynak: El Kitabı (2026) bölüm 7, 10, 11 ve Tablo 11; kurumun ilaç karşılaştırma tablosu; KÜB'ler. Hücrenin üzerine gelince gerekçe görünür.</p></div>
-      <div class="card"><div class="card-h"><h2>Önemli uyarılar</h2></div><table class="mx"><thead><tr><th>Uyarı</th><th>Vareniklin</th><th>Bupropion</th><th>Sitizin</th></tr></thead><tbody>${KB.WARNINGS.map(r => `<tr>${r.map((c, i) => `<td>${i ? `<span class="cell ${/Kontrendike/.test(c) ? 'bad' : /kes|toksisite/.test(c) ? 'bad' : /Dikkat|kullanma|azalır/.test(c) ? 'warn' : /Veri/.test(c) ? 'gray' : /etkilemez/.test(c) ? 'ok' : 'okw'}">${esc(c)}</span>` : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      <div class="card"><div class="card-h"><h2>Önemli uyarılar</h2></div><div class="tbl-scroll" tabindex="0" aria-label="Önemli uyarılar"><table class="mx"><thead><tr><th>Uyarı</th><th>Vareniklin</th><th>Bupropion</th><th>Sitizin</th></tr></thead><tbody>${KB.WARNINGS.map(r => `<tr>${r.map((c, i) => `<td>${i ? `<span class="cell ${/Kontrendike/.test(c) ? 'bad' : /kes|toksisite/.test(c) ? 'bad' : /Dikkat|kullanma|azalır/.test(c) ? 'warn' : /Veri/.test(c) ? 'gray' : /etkilemez/.test(c) ? 'ok' : 'okw'}">${esc(c)}</span>` : esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
     if (tab === 'etk') h = `<div class="card"><div class="card-h"><h2>İlaç etkileşimleri</h2></div><div class="tbl-scroll"><table class="mx"><thead><tr><th>İlaç</th><th>Sınıf</th>${['Vareniklin', 'Bupropion', 'Sitizin', 'NRT'].map(x => `<th class="c">${x}</th>`).join('')}<th>Sigarayı bırakmanın etkisi</th></tr></thead><tbody>${KB.MEDS.map(m => `<tr><td><b>${esc(m.ad)}</b></td><td class="sm">${esc(m.sinif)}</td>${['var', 'bup', 'sit', 'nrt'].map(d => `<td class="c" title="${esc(m.ix[d][1])}"><span class="cell ${KB.IXLV[m.ix[d][0]].c}">${esc(KB.IXLV[m.ix[d][0]].l)}</span></td>`).join('')}<td class="sm">${esc(m.kes || '')}</td></tr>`).join('')}</tbody></table></div><p class="small-note">Sigara dumanındaki polisiklik aromatik hidrokarbonlar CYP1A2'yi indükler; nikotinin kendisi indüklemez. Bu nedenle NRT kullanılsa da bırakma sonrası CYP1A2 substratlarının düzeyi yükselir.</p></div>`;
     if (tab === 'doz') { const ctx = { ilk: {}, ftnd: 6, adet: 20, has: () => false, medHas: () => false }; h = D.map(d => `<div class="card"><div class="card-h"><h2>${esc(KB.DRUGS[d].ad)}</h2><span class="muted sm">${esc(KB.DRUGS[d].sinif)}</span></div><ul class="dose">${KB.DOSE[d](ctx).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('') + '<p class="small-note">Örnek: günde 20 sigara, FTND 6. Hastaya özgü şema karar desteği sayfasında oluşturulur.</p>'; }
     if (tab === 'yaklasim') h = `<div class="grid" style="align-items:start"><div class="card w6"><h2>5A modeli</h2><ol><li><b>Sor:</b> her görüşmede tütün kullanımını sor ve kaydet (en az yılda bir).</li><li><b>Öner:</b> net, güçlü, kişiye özel bırakma önerisi.</li><li><b>Ölç:</b> bırakma isteği, evre, FTND, önceki girişimler.</li><li><b>Önderlik et:</b> bırakma planı, ilaç, sosyal destek, GKKDY.</li><li><b>Örgütle:</b> ilk hafta, ilk ay ve sonrasında izlem.</li></ol><h2>3Ö-TK (çok kısa müdahale)</h2><p>Öğren — Ölç — Öner — Teklif et — Kaydet ve tekrarla.</p></div>
@@ -3305,7 +3357,7 @@ const archive = (() => {
 
 
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
-    $('#demo').onclick = async () => { await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
+    $('#demo').onclick = async () => { if(A.patients.length)return toast('Örnekler yalnızca boş listeye eklenebilir.','warn'); await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
     $('#demox').onclick = async () => { for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
     $('#wipe').onclick = async () => { if (!await confirmBox('Tüm hasta, izlem ve ilaç kayıtları silinsin mi?', 'Tümünü sil', true, 'Bu işlem geri alınamaz. Önce yedek almanız önerilir.')) return; for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); await A.loadAll(); toast('Tüm veriler silindi'); A.router(); };
   });
@@ -3465,7 +3517,7 @@ const archive = (() => {
     window.addEventListener('hashchange', A.router); await A.router();
     if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 30 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
     $('#userBtn').onclick = async () => { if (await confirmBox('Oturum kapatılsın mı?', 'Oturumu kapat')) A.logout(); };
-    $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { A.leave && A.leave(); } catch (e) { } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
+    $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { if(A.leave)await A.leave(); } catch (e) { b.classList.remove('spin');return; } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone; if (!standalone) $('#install').hidden = false;
     $('#install').onclick = async () => {

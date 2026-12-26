@@ -1,4 +1,4 @@
-const prefix="sbp-tobbetu-v", version="sbp-tobbetu-v1.4.1-d47653b455-review-01";
+const prefix="sbp-tobbetu-v", version="sbp-tobbetu-v1.4.1-d47653b455-review-03";
 const shell=["./","index.html","manifest.webmanifest","app-icon.svg","logo.png","icon-192.png","icon-512.png","maskable-512.png","apple-touch-icon.png","favicon-32.png"];
 // Only this application's declared shell may enter its own cache.
 const root = new URL('./', self.location.href);
@@ -24,16 +24,8 @@ self.addEventListener('fetch',event=>{
   const nav=req.mode==='navigate'&&(url.href===root.href||url.href===index);
   event.respondWith((async()=>{
     const cache=await caches.open(version);
-    if(nav){
-      try{
-        const response=await fetch(req,{cache:'no-store'});
-        if(response.ok&&!response.redirected&&/text\/html/i.test(response.headers.get('content-type')||'')){
-          if(!new URL(req.url).search)await cache.put(index,response.clone()).catch(()=>{});
-          return response;
-        }
-        return (await cache.match(index))||response;
-      }catch{return (await cache.match(index))||Response.error()}
-    }
+    // Serve HTML and its dependencies from one installed revision.
+    if(nav)return (await cache.match(index))||fetch(req);
     return (await cache.match(url.href))||fetch(req);
   })());
 });

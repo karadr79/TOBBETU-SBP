@@ -1,10 +1,11 @@
-const prefix="sbp-tobbetu-v", version="sbp-tobbetu-v1.4.1-d47653b455-review-03";
+const prefix="sbp-tobbetu-v", version="sbp-tobbetu-vrelease-3bb2b72457c9cc7925b1";
 const shell=["./","index.html","manifest.webmanifest","app-icon.svg","logo.png","icon-192.png","icon-512.png","maskable-512.png","apple-touch-icon.png","favicon-32.png"];
+const integrity={"app-icon.svg":"sha256-tItdo62/0Tc3BdGFFppmHfdKacsoexR2+QeC/eq5oVU=","apple-touch-icon.png":"sha256-Z6mFrPdtmJZgpUJHKA3Brj26wNL4ApXBFaq4k5ec2l0=","favicon-32.png":"sha256-4X3qVhjhcDzEEqC3vgCbY9b75NbaqkmExruudrlwSeA=","icon-192.png":"sha256-Xh/vpa7MKy3w92rr81EfCVx3pkF9sXsy1hXe89ZOYyE=","icon-512.png":"sha256-W9tufSq8R/jUMs8O91LQW1h+OfieGVZtwmjtGtx2o2M=","index.html":"sha256-c6ihOBx9LCKGsNOOEcCpkWmAbGVJFS6pLzUq6r07uTI=","logo.png":"sha256-Pe3WuCFHGx62u0NXbz68RcVIRlCGPhocBGoWw/EPl48=","manifest.webmanifest":"sha256-gAXKfCQz5J0bHVeAkRgSw3ABUXyzvwKSvi9bCGOEalY=","maskable-512.png":"sha256-Cu0H8ZNzwK/t/2XB3Fd4aIw/Xh/rEs+orZQ5H+5n8Ng="};
 // Only this application's declared shell may enter its own cache.
 const root = new URL('./', self.location.href);
-const allowed = new Set(shell.map(p => new URL(p,root).href));
+const allowed = new Set(shell.filter(p=>p!=="./").map(p => new URL(p,root).href));
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(version).then(cache=>cache.addAll([...allowed].map(url=>new Request(url,{cache:'reload'})))));
+  event.waitUntil(caches.open(version).then(cache=>cache.addAll([...allowed].map(url=>new Request(url,{cache:'reload',redirect:'error',integrity:integrity[new URL(url).pathname.split('/').pop()]})))));
 });
 self.addEventListener('message',event=>{if(event.data==='skip')event.waitUntil(self.skipWaiting())});
 self.addEventListener('activate',event=>{
@@ -19,6 +20,7 @@ self.addEventListener('fetch',event=>{
   if(req.method!=='GET')return;
   const url=new URL(req.url);
   url.search='';url.hash='';
+  if(url.href===root.href)url.href=new URL('index.html',root).href;
   if(!allowed.has(url.href))return;
   const index=new URL('index.html',root).href;
   const nav=req.mode==='navigate'&&(url.href===root.href||url.href===index);

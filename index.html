@@ -3724,7 +3724,14 @@ function startRecordView(boot){
   const lvCell = lv => { const L = KB.LV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], fontStyle: 'bold' } }; };
   const ixCell = lv => { const L = KB.IXLV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], halign: 'center' } }; };
   const pid = p => `Kayıt no: ${p.kod || '—'}${p.dosyaNo ? ' · Dosya ' + p.dosyaNo : ''}`;
-  const save = (doc, name) => { decorate(doc); doc.save(A.fileName(name) + '.pdf'); A.toast('PDF oluşturuldu'); };
+  const save = (doc, name) => {
+    try{
+      decorate(doc);
+      const prefix=String(name).startsWith('HSYS')?'HSYS':'Poliklinik';
+      const file=prefix+'_'+new Date().toISOString().replace(/[^0-9]/g,'').slice(0,17)+'.pdf';
+      Promise.resolve(doc.save(file,{returnPromise:true})).then(()=>A.toast('PDF indirme isteği gönderildi.')).catch(()=>A.toast('PDF kaydedilemedi. Tarayıcı izinlerini kontrol edin.','bad'));
+    }catch{A.toast('PDF hazırlanamadı.','bad')}
+  };
   const maskTc = tc => tc ? tc.slice(0, 3) + '*****' + tc.slice(8) : '—';
 
   // ------------------------------------------------------------ bölümler

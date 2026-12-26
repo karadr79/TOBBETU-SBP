@@ -1442,9 +1442,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   'use strict';
   const KB = window.KB;
   const DAY = 864e5;
-  const dd = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d; };
+  // Calendar arithmetic on date-only values, independent of local UTC offset.
+  const dayHere = () => { const d = new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+  const dd = s => new Date(s);
   const daysBetween = (a, b) => Math.round((dd(b) - dd(a)) / DAY);
-  const addDays = (s, n) => { const d = dd(s); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const addDays = (s, n) => { const d = dd(s); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
   const age = (dob, at) => { if (!dob) return null; const b = new Date(dob), a = at ? new Date(at) : new Date(); let y = a.getFullYear() - b.getFullYear(); const m = a.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && a.getDate() < b.getDate())) y--; return y; };
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 
@@ -1481,7 +1483,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (tani.includes('Anksiyete / panik bozukluğu')) addA('anksiyete'); if (tani.includes('Yeme bozukluğu')) addA('yemeBoz'); if (tani.includes('Alkol kullanım bozukluğu')) addA('alkolBag');
     if (['Aktif düşünce, plan yok', 'Plan ya da hazırlık var', 'Son 3 ayda girişim'].includes(kp.intihar)) addA('intihar');
     if (kk.olay && kk.olay !== 'Yok') {
-      const g = kk.olayTarih ? daysBetween(kk.olayTarih, new Date().toISOString().slice(0, 10)) : null;
+      const g = kk.olayTarih ? daysBetween(kk.olayTarih, dayHere()) : null;
       if (kk.olay === 'İnme / geçici iskemik atak') { if (g == null || g <= 90) addA('yakinInme'); }
       else if (g == null || g <= 42) addA(kk.olay === 'Unstabil anjina' ? 'unstabil' : 'yakinMI');
       else addA('stabilKVH');
@@ -1568,7 +1570,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   // ürün için en erken veriliş tarihi (bugünden başlayarak tarar)
   function earliest(disps, urun, kutu, from) {
-    const start = from || new Date().toISOString().slice(0, 10);
+    const start = from || dayHere();
     for (let i = 0; i <= 400; i++) { const t = addDays(start, i); if (sbpCheck(disps, urun, t, kutu).ok) return t; }
     return null;
   }
@@ -1590,7 +1592,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const oncekiMonoBasarisiz = yetersiz.size > 0;
 
     // HSYS: son 1 yıl içinde verilmiş tablet ilaç
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dayHere();
     const tabDrugInYear = (disps || []).filter(x => KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
 
     const regs = KB.REGIMENS.map(R => {
@@ -1722,13 +1724,15 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const q = p.plan && p.plan.birakmaTarihi; if (!q) return { eligible: false };
     const target = addDays(q, tpDays);
     const lo = tpDays - (winBefore != null ? winBefore : Math.max(7, Math.round(tpDays * 0.25))), hi = tpDays + (winAfter != null ? winAfter : Math.max(7, Math.round(tpDays * 0.35)));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = dayHere();
     const eligible = daysBetween(q, today) >= hi || visits.some(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; });
     const vs = visits.filter(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; }).sort((a, b) => Math.abs(daysBetween(target, a.tarih)) - Math.abs(daysBetween(target, b.tarih)));
     const v = vs[0];
     if (!v) return { eligible, followed: false };
-    const abst7 = v.son7 === 'Evet' || (v.icti === 'Hayır' && v.durum !== 'Bırakmadı' && v.durum !== 'Nüks');
-    const coOk = num(v.co) == null ? null : num(v.co) <= coCut;
+    // Never override an explicit negative response with a different question.
+    const abst7 = v.son7 === 'Evet' || (!v.son7 && v.icti === 'Hayır' && v.durum !== 'Bırakmadı' && v.durum !== 'Nüks');
+    const coValue = typeof v.co==='number' || (typeof v.co==='string' && v.co.trim()) ? Number(v.co) : NaN;
+    const coOk = Number.isFinite(coValue) && coValue >= 0 ? coValue <= coCut : null;
     const upto = visits.filter(x => daysBetween(q, x.tarih) >= 0 && daysBetween(q, x.tarih) <= daysBetween(q, v.tarih));
     const cont = upto.length > 0 && upto.every(x => x.icti === 'Hayır' || x.icti === '1–5 sigara') && !upto.some(x => x.durum === 'Nüks' || x.durum === 'Bırakmadı');
     return { eligible, followed: true, v, abst7, coOk, abst7co: abst7 && coOk === true, cont, contCo: cont && coOk === true };
@@ -1742,7 +1746,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     return { t: Math.max(1, daysBetween(q, vs[vs.length - 1].tarih)), e: 0 };
   }
 
-  window.ENGINE = { context, drugStatus, recommend, sbpCheck, earliest, schedule, SCHEDULE, outcomeAt, relapseTime, addDays, daysBetween, age, ENGEL, METHOD_DRUG };
+  window.ENGINE = { dayHere, context, drugStatus, recommend, sbpCheck, earliest, schedule, SCHEDULE, outcomeAt, relapseTime, addDays, daysBetween, age, ENGEL, METHOD_DRUG };
 })();
 </script><script>/* =====================================================================
    Konsültasyon gerekliliği değerlendirmesi: psikiyatri ve kardiyoloji
@@ -1837,7 +1841,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function cardio(p) {
     const k = ((p.kons = p.kons || {}).kard = p.kons.kard || {});
     const i = p.ilk || {}, ctx = E.context(p, (window.APP || {}).settings), conds = ctx.conds, drugs = planDrugs(p);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = E.dayHere();
     const gun = k.olayTarih ? E.daysBetween(k.olayTarih, today) : null;
     const sis = num(k.tas != null && k.tas !== '' ? k.tas : i.tas), dia = num(k.tad != null && k.tad !== '' ? k.tad : i.tad), hr = num(k.nabiz != null && k.nabiz !== '' ? k.nabiz : i.nabiz);
     const sym = new Set(k.semptom || []);
@@ -2759,6 +2763,7 @@ function highestCode(rows,previous=0){
       const co = num(v.co) != null && num(v.co) > A.settings.coCut && v.son7 === 'Evet';
       $('#vTips').innerHTML = (ser.length ? `<div class="alert bad"><i data-i="alert"></i><span>Ciddi yan etki (${esc(ser.join(', '))}): ilaç kesilmeli ve hasta acil değerlendirilmeli; ilaç değişikliği gerekebilir (HSYS: farklı tablet ilaca geçiş 20.–25. gün).</span></div>` : '')
         + (co ? `<div class="alert warn"><i data-i="alert"></i><span>CO ${esc(v.co)} ppm (>${A.settings.coCut}) ile içmeme beyanı uyumsuz: pasif maruziyet, diğer ürünler ya da yakın sigara içimi sorgulanmalı.</span></div>` : '')
+        + (v.son7 === 'Hayır' && v.icti === 'Hayır' ? '<div class="alert warn">Son 7 gün ile bırakma tarihinden beri içme yanıtları farklı. Tarihleri ve yanıtları gözden geçirin.</div>' : '')
         + (t.length ? `<div class="calc">${t.join('<br>')}</div>` : ''); icons($('#vTips'));
     };
     bind($('#vf', m), v, k => { if (k === 'icti' && v.icti === "5'ten fazla" && !v.durum) { v.durum = 'Nüks'; $$('[data-seg="durum"]', m).forEach(b => b.classList.toggle('on', b.getAttribute('data-v') === 'Nüks')); } tips(); });

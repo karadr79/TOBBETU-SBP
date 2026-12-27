@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr" data-theme="auto">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Q3I+f7oHKk7Qkz3DMByAVocOK0E1/BWl5qc4ZRpbQe8=' 'sha256-wv4ZYXaGTYE0P6L1OVz3YrWNSqH34SE8kZnIva5XINc=' 'sha256-DMyV7hdpKu96+EwfYImS5aD/zHQqBYOtOIiMuYbiZLk=' 'sha256-M6/4CLj5EAqguglq9fj7fSaIkxPVrvvgG6sv4rzumWU=' 'sha256-KCG/9dz7WkGop/gdOXTyyHOWyhO2EfBPROJOXuXz53Y=' 'sha256-fxuLkRVFwr/W4PQ1Ud29UZsBqn7PjwA01yHT/e1a6Ug=' 'sha256-+tk/X524h2v6g76fleWQG51b1/Z34ZgqS5Nx+PNNwKs=' 'sha256-sTuLuVL3R9iEJvg6OKkJi36wwwSvsK9cJVzkpeKkvMU=' 'sha256-QYAb7ommWyJ20+xnV6/IiRpfFdwDPHMBDblXQ0x6LpI=' 'sha256-guCgN7Cc233Jo+/Wxp++F9vSG4Sk25LcIpki5TshJLw=' 'sha256-hYc8L1vDfkOwwuCFmdTClG2Sq3jCo0hiuEps7d4NcvQ=' 'sha256-DCh0ZfFY+p/DqXpNcTikKsV8rUt24zlbDzpvwG54y/s=' 'sha256-nfgSNcUKQO6wLF4DxnJSLmS+BQvOofs63SVYXogw3R4=' 'sha256-4mzbD2TR069PLnNj+SNjiNHHNlrPLdi52kZYNq2KvTs=' 'sha256-RAOB+VdIaK2liDaiRVCaGCCgo7Pso+gjh/+6J+krG8k=' 'sha256-9/GFouoBW1i00WufiO2d1jYC7p8hJfgIACpd7Rywd+Y=' 'sha256-Q5uZ9/W+/xA6hPv3YrWvNVOLInxbUSAqUSar9rV+Kk8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sigara Bırakma Polikliniği · TOBB ETÜ Tıp Fakültesi</title>
 <meta name="description" content="TOBB ETÜ Tıp Fakültesi Göğüs Hastalıkları Anabilim Dalı — Sigara bırakma polikliniği kayıt, karar destek, izlem ve araştırma uygulaması. Çevrimdışı çalışır.">
@@ -688,7 +688,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.4.1';</script>
+<script>window.APP_VERSION='1.5.0';</script>
 <script>
 /** @license
  *
@@ -1442,9 +1442,11 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   'use strict';
   const KB = window.KB;
   const DAY = 864e5;
-  const dd = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d; };
+  // Tarihler takvim günüdür: UTC gece yarısında tutulur; saat dilimi günü kaydırmaz.
+  const dd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s)); return m ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : new Date(NaN); };
+  const bugunYerel = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const daysBetween = (a, b) => Math.round((dd(b) - dd(a)) / DAY);
-  const addDays = (s, n) => { const d = dd(s); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const addDays = (s, n) => { const d = dd(s); if (isNaN(d)) return ''; d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const age = (dob, at) => { if (!dob) return null; const b = new Date(dob), a = at ? new Date(at) : new Date(); let y = a.getFullYear() - b.getFullYear(); const m = a.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && a.getDate() < b.getDate())) y--; return y; };
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 
@@ -1481,7 +1483,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     if (tani.includes('Anksiyete / panik bozukluğu')) addA('anksiyete'); if (tani.includes('Yeme bozukluğu')) addA('yemeBoz'); if (tani.includes('Alkol kullanım bozukluğu')) addA('alkolBag');
     if (['Aktif düşünce, plan yok', 'Plan ya da hazırlık var', 'Son 3 ayda girişim'].includes(kp.intihar)) addA('intihar');
     if (kk.olay && kk.olay !== 'Yok') {
-      const g = kk.olayTarih ? daysBetween(kk.olayTarih, new Date().toISOString().slice(0, 10)) : null;
+      const g = kk.olayTarih ? daysBetween(kk.olayTarih, bugunYerel()) : null;
       if (kk.olay === 'İnme / geçici iskemik atak') { if (g == null || g <= 90) addA('yakinInme'); }
       else if (g == null || g <= 42) addA(kk.olay === 'Unstabil anjina' ? 'unstabil' : 'yakinMI');
       else addA('stabilKVH');
@@ -1528,7 +1530,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const P = KB.PRODUCTS[urun], R = KB.SBP; const out = { ok: true, hata: [], uyari: [], enErken: null };
     if (!P) return out;
     kutu = +kutu || 1;
-    const past = (disps || []).filter(x => x.tarih && daysBetween(x.tarih, tarih) >= 0 && daysBetween(x.tarih, tarih) < R.yil).sort((a, b) => a.tarih.localeCompare(b.tarih));
+    const past = (disps || []).filter(x => x.tarih && x.hsys !== 'Silindi / iptal' && daysBetween(x.tarih, tarih) >= 0 && daysBetween(x.tarih, tarih) < R.yil).sort((a, b) => a.tarih.localeCompare(b.tarih));
     const fail = (t, er) => { out.ok = false; out.hata.push(t); if (er && (!out.enErken || er > out.enErken)) out.enErken = er; };
     if (P.disari) { out.uyari.push('Kurum dışı ürün: HSYS ilaç verilişi kurallarına tabi değil, yalnız kayıt amaçlı.'); return out; }
     if (P.tablet) {
@@ -1568,7 +1570,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   // ürün için en erken veriliş tarihi (bugünden başlayarak tarar)
   function earliest(disps, urun, kutu, from) {
-    const start = from || new Date().toISOString().slice(0, 10);
+    const start = from || bugunYerel();
     for (let i = 0; i <= 400; i++) { const t = addDays(start, i); if (sbpCheck(disps, urun, t, kutu).ok) return t; }
     return null;
   }
@@ -1590,8 +1592,8 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const oncekiMonoBasarisiz = yetersiz.size > 0;
 
     // HSYS: son 1 yıl içinde verilmiş tablet ilaç
-    const today = new Date().toISOString().slice(0, 10);
-    const tabDrugInYear = (disps || []).filter(x => KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
+    const today = bugunYerel();
+    const tabDrugInYear = (disps || []).filter(x => x.hsys !== 'Silindi / iptal' && KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
 
     const regs = KB.REGIMENS.map(R => {
       const sts = R.ilac.map(d => st[d]);
@@ -1722,7 +1724,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const q = p.plan && p.plan.birakmaTarihi; if (!q) return { eligible: false };
     const target = addDays(q, tpDays);
     const lo = tpDays - (winBefore != null ? winBefore : Math.max(7, Math.round(tpDays * 0.25))), hi = tpDays + (winAfter != null ? winAfter : Math.max(7, Math.round(tpDays * 0.35)));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = bugunYerel();
     const eligible = daysBetween(q, today) >= hi || visits.some(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; });
     const vs = visits.filter(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; }).sort((a, b) => Math.abs(daysBetween(target, a.tarih)) - Math.abs(daysBetween(target, b.tarih)));
     const v = vs[0];
@@ -1742,7 +1744,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     return { t: Math.max(1, daysBetween(q, vs[vs.length - 1].tarih)), e: 0 };
   }
 
-  window.ENGINE = { context, drugStatus, recommend, sbpCheck, earliest, schedule, SCHEDULE, outcomeAt, relapseTime, addDays, daysBetween, age, ENGEL, METHOD_DRUG };
+  window.ENGINE = { bugunYerel, context, drugStatus, recommend, sbpCheck, earliest, schedule, SCHEDULE, outcomeAt, relapseTime, addDays, daysBetween, age, ENGEL, METHOD_DRUG };
 })();
 </script><script>/* =====================================================================
    Konsültasyon gerekliliği değerlendirmesi: psikiyatri ve kardiyoloji
@@ -1837,7 +1839,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   function cardio(p) {
     const k = ((p.kons = p.kons || {}).kard = p.kons.kard || {});
     const i = p.ilk || {}, ctx = E.context(p, (window.APP || {}).settings), conds = ctx.conds, drugs = planDrugs(p);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = window.ENGINE.bugunYerel();
     const gun = k.olayTarih ? E.daysBetween(k.olayTarih, today) : null;
     const sis = num(k.tas != null && k.tas !== '' ? k.tas : i.tas), dia = num(k.tad != null && k.tad !== '' ? k.tad : i.tad), hr = num(k.nabiz != null && k.nabiz !== '' ? k.nabiz : i.nabiz);
     const sym = new Set(k.semptom || []);
@@ -2114,6 +2116,40 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const DB = { uid, all: s => tx(s, 'readonly', st => st.getAll()), get: (s, id) => tx(s, 'readonly', st => st.get(id)), put: (s, o) => tx(s, 'readwrite', st => st.put(JSON.parse(JSON.stringify(o)))), del: (s, id) => tx(s, 'readwrite', st => st.delete(id)), clear: s => tx(s, 'readwrite', st => st.clear()),
     async meta(key, val) { if (val === undefined) { const r = await DB.get('meta', key); return r ? r.value : undefined; } return DB.put('meta', { key, value: val }); } };
+
+  // Yedeği önce denetler, sonra tek işlemde (transaction) yazar: dosya bozuksa ya da yazım yarıda kalırsa mevcut kayıtlar olduğu gibi kalır.
+  DB.yedekDenetle = d => {
+    if (!d || d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
+    const K = /^[\w.:-]{1,80}$/, S = ['patients', 'visits', 'disps'], out = {};
+    for (const s of S) {
+      const L = d[s] === undefined ? [] : d[s]; if (!Array.isArray(L)) throw new Error('Yedek dosyası bozuk (' + s + ').');
+      L.forEach((x, i) => { if (!x || typeof x !== 'object' || !K.test(String(x.id || ''))) throw new Error('Yedek dosyası bozuk: ' + s + ', ' + (i + 1) + '. kayıt. Hiçbir kayıt değiştirilmedi.');
+        for (const k of ['patientId', 'procId']) if (x[k] != null && !K.test(String(x[k]))) throw new Error('Yedek dosyası bozuk: ' + s + ', ' + (i + 1) + '. kaydın hasta bağlantısı geçersiz. Hiçbir kayıt değiştirilmedi.');
+        for (const k of Object.keys(x)) if (typeof x[k] === 'string' && /^data:/i.test(x[k]) && !/^data:image\/(png|jpe?g|webp|gif|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(x[k])) throw new Error('Yedekte geçersiz görüntü var. Hiçbir kayıt değiştirilmedi.'); });
+      out[s] = L;
+    }
+    const m = Object.fromEntries((Array.isArray(d.meta) ? d.meta : []).filter(x => x && typeof x.key === 'string').map(x => [x.key, x.value]));
+    out.ayar = m.settings && typeof m.settings === 'object' ? Object.assign({}, m.settings) : null;
+    if (out.ayar) { delete out.ayar.users; delete out.ayar.pinHash; for (const k of ['logo', 'logo2']) if (out.ayar[k] && !/^data:image\/(png|jpe?g|webp|gif|bmp);base64,[A-Za-z0-9+/=\s]+$/i.test(out.ayar[k])) delete out.ayar[k]; }
+    out.codeSeq = Number(m.codeSeq) || 0; return out;
+  };
+  DB.yedekYukle = async (d, degistir) => {
+    const S = ['patients', 'visits', 'disps'], y = DB.yedekDenetle(d), var_ = {};
+    const simdi = (await DB.meta('settings')) || {}, sira = (await DB.meta('codeSeq')) || 0;
+    if (!degistir) for (const s of S) var_[s] = new Map((await DB.all(s)).map(x => [x.id, x]));
+    const db = await open(), t = db.transaction([...S, 'meta'], 'readwrite'), say = { yeni: 0, guncel: 0, ayni: 0 };
+    const bitti = new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error || new Error('Yedek yazılamadı; mevcut kayıtlar değişmedi.')); });
+    try {
+      for (const s of S) { const st = t.objectStore(s); if (degistir) st.clear();
+        for (const x of y[s]) { const e = degistir ? null : var_[s].get(x.id);
+          if (e && !(String(x.updatedAt || '') > String(e.updatedAt || ''))) { say.ayni++; continue; } // birleştirmede cihazdaki daha yeni kayıt korunur
+          st.put(x); if (e) say.guncel++; else say.yeni++; } }
+      const mt = t.objectStore('meta');
+      if (degistir && y.ayar) mt.put({ key: 'settings', value: Object.assign({}, y.ayar, simdi.users ? { users: simdi.users } : {}, simdi.pinHash ? { pinHash: simdi.pinHash } : {}) });
+      const enb = Math.max(sira, y.codeSeq); if (enb) mt.put({ key: 'codeSeq', value: enb }); // çalışma kodu hiçbir durumda geriye gitmez
+    } catch (e) { try { t.abort(); } catch (x) { } await bitti.catch(() => { }); throw e; }
+    await bitti; return say;
+  };
   window.DB = DB;
 })();
 </script><script>/* TOBB ETÜ Sigara Bırakma Polikliniği — uygulama çekirdeği */
@@ -2125,7 +2161,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
   const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
-  const trDate = s => { if (!s) return '—'; const d = new Date(s.length === 10 ? s + 'T00:00' : s); return isNaN(d) ? s : d.toLocaleDateString('tr-TR'); };
+  const trDate = s => { if (!s) return '—'; const d = new Date(s.length === 10 ? s + 'T00:00' : s); return isNaN(d) ? String(s).replace(/[<>"'&]/g, '') : d.toLocaleDateString('tr-TR'); };
   const fmt = (n, d = 1) => n == null || isNaN(n) ? '—' : (+n).toFixed(d).replace('.', ',');
 
   // ------------------------------------------------------------ simgeler
@@ -2297,7 +2333,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const due = dueList(); const late = due.filter(d => d.gun < 0), week = due.filter(d => d.gun >= 0 && d.gun <= 7), bugun = due.filter(d => d.gun === 0);
     const A = APP.analytics(P);
     const h = new Date().getHours(); const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
+    const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
     main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
@@ -2457,7 +2493,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   }
   function schedBoxes(p, sch, vs) {
     if (!sch.length) return '<p class="muted">Bırakma günü belirlendiğinde izlem takvimi oluşur.</p>';
-    return `<div class="sched">${sch.map(s => { const v = vs.find(x => x.nokta === s.k); const late = !v && s.tarih < today(); return `<div class="${v ? 'done' : late ? 'late' : ''}"><b>${esc(s.ad)}</b>${trDate(s.tarih)}<div class="sm">${v ? esc(v.durum || 'yapıldı') + (v.co ? ' · CO ' + v.co : '') : late ? 'yapılmadı' : 'planlandı'}</div></div>`; }).join('')}</div>`;
+    return `<div class="sched">${sch.map(s => { const v = vs.find(x => x.nokta === s.k); const late = !v && s.tarih < today(); return `<div class="${v ? 'done' : late ? 'late' : ''}"><b>${esc(s.ad)}</b>${trDate(s.tarih)}<div class="sm">${v ? esc(v.durum || 'yapıldı') + (v.co ? ' · CO ' + esc(v.co) : '') : late ? 'yapılmadı' : 'planlandı'}</div></div>`; }).join('')}</div>`;
   }
 
   // ------------------------------------------------------------ kimlik
@@ -2552,7 +2588,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
       const yas = E.age(p.dogum, i.tarih), eg = num(i.egfr) != null ? num(i.egfr) : KB.egfr(num(i.kreatinin), yas, p.cinsiyet);
       const ht = num(i.tas) >= 140 || num(i.tad) >= 90;
       $('#cMuayene').className = 'calc ' + (bki || eg != null ? (eg != null && eg < 60 || ht ? 'warn' : 'ok') : 'muted');
-      $('#cMuayene').innerHTML = [bki ? `BKİ <b>${fmt(bki)}</b> kg/m²` : '', eg != null ? `eGFR <b>${eg}</b> mL/dk/1,73 m²${num(i.egfr) == null ? ' (CKD-EPI 2021)' : ''}${eg < 30 ? ' — ağır böbrek yetmezliği' : eg < 60 ? ' — böbrek işlevi azalmış' : ''}` : '', ht ? `TA ${i.tas}/${i.tad} mmHg: yüksek` : '', num(i.co) != null ? `CO ${i.co} ppm${num(i.co) > A.settings.coCut ? ' (sigara içimiyle uyumlu)' : ''}` : ''].filter(Boolean).join(' · ') || 'Boy, kilo ve kreatinin girildiğinde BKİ ve eGFR hesaplanır.';
+      $('#cMuayene').innerHTML = [bki ? `BKİ <b>${fmt(bki)}</b> kg/m²` : '', eg != null ? `eGFR <b>${eg}</b> mL/dk/1,73 m²${num(i.egfr) == null ? ' (CKD-EPI 2021)' : ''}${eg < 30 ? ' — ağır böbrek yetmezliği' : eg < 60 ? ' — böbrek işlevi azalmış' : ''}` : '', ht ? `TA ${esc(i.tas)}/${esc(i.tad)} mmHg: yüksek` : '', num(i.co) != null ? `CO ${esc(i.co)} ppm${num(i.co) > A.settings.coCut ? ' (sigara içimiyle uyumlu)' : ''}` : ''].filter(Boolean).join(' · ') || 'Boy, kilo ve kreatinin girildiğinde BKİ ve eGFR hesaplanır.';
       // tutarlılık
       const w = RISK.filter(r => i.risk[r.k] === 'E' && r.c && !r.c.some(c => (i.kosullar || []).includes(c)));
       $('#riskChk').innerHTML = w.map(r => `<div class="alert warn"><i data-i="alert"></i><span>"${esc(r.t)}" için E işaretli: aşağıdan ilgili durumu seçin (${r.c.map(c => KB.COND[c].ad).join(', ')}).</span></div>`).join('');
@@ -2712,7 +2748,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         <div class="form-foot"><span></span><button class="btn primary" id="dsv"><i data-i="check"></i> Verilişi kaydet</button></div></div></div>
       ${protoCard(p, ds)}
       <div class="card"><div class="card-h"><h2>En erken veriliş tarihleri</h2><span class="muted sm">İlk verilişin günü 0. gün sayılır</span></div><div class="tbl-scroll"><table class="tbl"><thead><tr><th>Ürün</th><th>Son 1 yılda verilen</th><th>En erken (1 kutu)</th></tr></thead><tbody>
-        ${prods.filter(([, P]) => !P.disari).map(([k, P]) => { const used = ds.filter(x => x.urun === k && E.daysBetween(x.tarih, today()) < 365).reduce((s, x) => s + (+x.kutu || 1), 0); const er = E.earliest(ds, k, 1); return `<tr><td>${esc(P.ad)}</td><td>${used}${P.yillikMax ? ' / ' + P.yillikMax : ''}</td><td>${er ? (er === today() ? '<span class="pill ok">Bugün verilebilir</span>' : `<span class="pill warn">${trDate(er)}</span>`) : '<span class="pill bad">1 yıl içinde yok</span>'}</td></tr>`; }).join('')}</tbody></table></div>
+        ${prods.filter(([, P]) => !P.disari).map(([k, P]) => { const used = ds.filter(x => x.urun === k && x.hsys !== 'Silindi / iptal' && E.daysBetween(x.tarih, today()) < 365).reduce((s, x) => s + (+x.kutu || 1), 0); const er = E.earliest(ds, k, 1); return `<tr><td>${esc(P.ad)}</td><td>${used}${P.yillikMax ? ' / ' + P.yillikMax : ''}</td><td>${er ? (er === today() ? '<span class="pill ok">Bugün verilebilir</span>' : `<span class="pill warn">${trDate(er)}</span>`) : '<span class="pill bad">1 yıl içinde yok</span>'}</td></tr>`; }).join('')}</tbody></table></div>
         <p class="small-note">Kurallar (SBP kurallar ve kısıtlamalar, 02.11.2026): yılda 1 çeşit tablet ilaç + 12 kutu bant; yılda en çok 3 kutu Dupons, 2 kutu Qsmok, 1 kutu Nikitabs. Tablet ilaçta bir seferde 1 kutu ve kutular arası en az 20 gün. Bantta sonraki veriliş = son verilen kutu × 5 gün; bir seferde en çok 4 kutu. Yan etki vb. durumda farklı tablet ilaca geçiş ilk ilacın 20.–25. günleri arasında; 25. günden sonra 1 yıl beklenir. Bant 15 mg'ın iki kat dağıtılma nedeni tedavinin 4 hafta 25 mg + 8 hafta 15 mg olarak sayılmasıdır.</p></div>
       <div class="card"><div class="card-h"><h2>Veriliş kayıtları</h2></div>${ds.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Tarih</th><th>Ürün</th><th>Kutu</th><th>Gün (1. verilişe göre)</th><th>HSYS durumu</th><th>Not</th><th></th></tr></thead><tbody>${ds.map(x => `<tr><td>${trDate(x.tarih)}</td><td>${esc((KB.PRODUCTS[x.urun] || {}).ad || x.urun)}</td><td>${esc(x.kutu)}</td><td>${E.daysBetween(ds[0].tarih, x.tarih)}. gün</td><td><select data-hs="${x.id}">${['', 'Eklendi', 'Onaylandı', 'Teslim edildi', 'Silindi / iptal'].map(o => `<option ${o === (x.hsys || '') ? 'selected' : ''} value="${o}">${o || '—'}</option>`).join('')}</select></td><td class="sm">${esc(x.not || '')}${x.kuralDisi ? ' <span class="pill bad">kural dışı</span>' : ''}</td><td><button class="btn ghost sm" data-dd="${x.id}"><i data-i="trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Henüz ilaç verilişi yok.</p></div>'}</div>`;
     const chk = () => {
@@ -2749,7 +2785,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const sim = [];
     const rows = pk.kutular.map(k => {
       const t = bas ? E.addDays(bas, k.gun) : null;
-      const verildi = ds.find(x => x.urun === k.urun && t && Math.abs(E.daysBetween(t, x.tarih)) <= 10);
+      const verildi = ds.find(x => x.urun === k.urun && x.hsys !== 'Silindi / iptal' && t && Math.abs(E.daysBetween(t, x.tarih)) <= 10);
       const chk = t ? E.sbpCheck([...ds, ...sim], k.urun, t, k.kutu) : null;
       if (t && !verildi) sim.push({ tarih: t, urun: k.urun, kutu: k.kutu });
       return `<tr><td>${esc(k.ad)}</td><td>${k.gun}. gün</td><td>${t ? trDate(t) : '—'}</td><td>${esc(KB.PRODUCTS[k.urun].ad)} × ${k.kutu}</td><td>${verildi ? `<span class="pill ok">Verildi ${trDate(verildi.tarih)}</span>` : !chk ? '—' : chk.ok ? '<span class="pill okw">HSYS kuralına uygun</span>' : `<span class="pill bad" title="${esc(chk.hata.join(' '))}">Kural dışı — en erken ${trDate(chk.enErken)}</span>`}</td></tr>`;
@@ -3120,7 +3156,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         ${A.users().length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Geçerlilik</th><th>Hatırlatma sorusu</th><th></th></tr></thead><tbody>${A.users().map(u => `<tr><td><b>${esc(u.u)}</b>${A.user && A.user.u === u.u ? ' <span class="pill acc">oturum açık</span>' : ''}</td><td>${esc(u.ad || '')}</td><td>${A.userSync(u) === 'ok' ? '<span class="pill ok">Tüm cihazlar</span>' : '<span class="pill warn">Yalnız bu cihaz — dosya yayımlanmadı</span>'}</td><td class="sm">${u.q ? esc(u.q) : '<span class="pill gray">yok</span>'}</td><td style="text-align:right;white-space:nowrap"><button class="btn ghost sm" data-upw="${esc(u.u)}">Şifre / soru</button> <button class="btn danger ghost sm" data-udel="${esc(u.u)}">Sil</button></td></tr>`).join('')}</tbody></table></div>` : ''}
         <div class="btn-row" style="margin-top:10px"><button class="btn primary" id="uadd"><i data-i="user"></i> Kullanıcı ekle</button>${A.users().length ? '<button class="btn ghost" id="uexp"><i data-i="download"></i> Kullanıcı dosyasını indir (users.json)</button>' : ''}${s.pinHash && !A.users().length ? '<button class="btn ghost" id="pinx">Eski PIN kilidini kaldır</button>' : ''}</div>
         ${A.usersDirty() ? `<div class="alert warn" style="margin-top:10px"><i data-i="alert"></i><span><b>Kullanıcı değişiklikleri yalnız bu cihazda.</b> Tüm bilgisayarlarda geçerli olması için <b>Kullanıcı dosyasını indir</b> ile <code>users.json</code> dosyasını alın ve GitHub deposuna (TOBBETU-SBP › Add file › Upload files) yükleyin. Diğer cihazlar internete bağlandıklarında listeyi kendiliğinden alır.</span></div>` : ''}
-        <p class="small-note">Kullanıcı listesi uygulamayla birlikte yayımlanır; şifreler dosyada yalnızca özet olarak bulunur, yine de güçlü ve başka yerde kullanılmayan şifre seçin. Hasta kayıtları cihazlar arasında paylaşılmaz; aktarım yedek dosyasıyladır. Şifre unutulursa giriş ekranındaki <b>Şifremi unuttum</b> ile hatırlatma sorusu yanıtlanarak yeni şifre belirlenir.</p></div>
+        <p class="small-note">Kullanıcı listesi uygulamayla birlikte yayımlanır; şifreler dosyada yalnızca özet olarak bulunur, yine de güçlü ve başka yerde kullanılmayan şifre seçin. Hasta kayıtları cihazlar arasında paylaşılmaz; aktarım yedek dosyasıyladır. Hatırlatma sorusu ve yanıtı güvenlik nedeniyle yayımlanmaz; <b>Şifremi unuttum</b> yalnızca sorunun tanımlandığı cihazda çalışır. Diğer cihazlarda şifreyi başka bir kullanıcı yeniler.</p></div>
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
         <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
@@ -3147,21 +3183,37 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
         delete nu.del; A.putUser(nu); if (!ed) s.pinHash = null; if (!A.user) A.login(nu);
         await A.saveSettings(); m.remove(); toast(ed ? 'Şifre ve hatırlatma sorusu güncellendi' : 'Kullanıcı eklendi; giriş artık zorunlu'); A.router(); }; };
     $('#uadd').onclick = () => userModal(null);
-    if ($('#uexp')) $('#uexp').onclick = () => { download(new Blob([JSON.stringify({ app: 'sbp-tobbetu', kind: 'users', exportedAt: new Date().toISOString(), users: A.users() }, null, 1)], { type: 'application/json' }), 'users.json'); toast('users.json indirildi — GitHub deposuna yükleyin'); };
+    if ($('#uexp')) $('#uexp').onclick = () => { download(new Blob([JSON.stringify({ app: 'sbp-tobbetu', kind: 'users', exportedAt: new Date().toISOString(), users: A.users().map(({ q, qHash, qSalt, qIt, ...u }) => u) }, null, 1)], { type: 'application/json' }), 'users.json'); toast('users.json indirildi — GitHub deposuna yükleyin'); };
     $$('[data-upw]').forEach(b => b.onclick = () => userModal(b.dataset.upw));
     $$('[data-udel]').forEach(b => b.onclick = async () => { const nm = b.dataset.udel; if (!await confirmBox(`${nm} kullanıcısı silinsin mi?`, 'Sil', true, A.users().length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : 'Tüm cihazlardan kalkması için ardından kullanıcı dosyasını yeniden yayımlayın.')) return; A.putUser({ u: nm, del: true, upd: Date.now() }); if (A.user && A.user.u === nm && A.users().length) A.logout(); else if (!A.users().length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
     if ($('#pinx')) $('#pinx').onclick = async () => { s.pinHash = null; await A.saveSettings(); toast('PIN kaldırıldı'); A.router(); };
-    $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
-    $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
+    const yedekAl = async () => ( { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'remoteUsers').map(m => { if (m.key !== 'settings' || !m.value) return m; const { users, pinHash, ...v } = m.value; return { key: m.key, value: v }; }) });
+    $('#bk').onclick = async () => { const d = await yedekAl(); download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
+    $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); e.target.value = ''; DB.yedekDenetle(d);
+      const se = await yedekSor('Yedek nasıl yüklensin?', `Yedekte ${d.patients?.length || 0} hasta, ${d.visits?.length || 0} izlem, ${d.disps?.length || 0} ilaç verilişi var. Ekleme, bu cihazdaki kayıtları korur. Değiştirme, bu cihazdaki tüm kayıtları siler; önce mevcut kayıtların yedeği indirilir.`);
+      if (!se) return; if (A.leave) { await A.leave(); A.leave = null; }
+      if (se === 'degistir' && A.patients.length) download(new Blob([JSON.stringify(await yedekAl())], { type: 'application/json' }), fileName('SBP_degisim_oncesi', today()) + '.json');
+      const n = await DB.yedekYukle(d, se === 'degistir'); await A.loadAll(); header(); toast(`Yedek yüklendi: ${n.yeni} yeni, ${n.guncel} güncellenen, ${n.ayni} zaten güncel kayıt.`); A.router(); } catch (er) { toast(er.message, 'bad'); } };
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
     $('#demo').onclick = async () => { await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
     $('#demox').onclick = async () => { for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
     $('#wipe').onclick = async () => { if (!await confirmBox('Tüm hasta, izlem ve ilaç kayıtları silinsin mi?', 'Tümünü sil', true, 'Bu işlem geri alınamaz. Önce yedek almanız önerilir.')) return; for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); await A.loadAll(); toast('Tüm veriler silindi'); A.router(); };
   });
 
+  // Yedek yükleme: vazgeç, birleştir, değiştir ayrı düğmelerdir (vazgeçmek hiçbir şeyi değiştirmez)
+  function yedekSor(baslik, ayrinti) {
+    return new Promise(res => {
+      const m = modal(`<h3>${esc(baslik)}</h3><p class="muted">${esc(ayrinti)}</p><div class="modal-actions" style="flex-wrap:wrap"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="yBir">Mevcutlara ekle</button><button class="btn danger" id="yDeg">Silip değiştir</button></div>`);
+      m.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === m) res(null); });
+      $('#yBir', m).onclick = () => { m.remove(); res('birlestir'); }; $('#yDeg', m).onclick = () => { m.remove(); res('degistir'); };
+    });
+  }
+
+  // tırnak içindeki ayraç ve satır sonunu doğru okur
+  function csvOku(t, sep) { const R = [[]]; let h = '', q = false; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { if (c === '"') { if (t[i + 1] === '"') { h += '"'; i++; } else q = false; } else h += c; } else if (c === '"' && !h) q = true; else if (c === sep) { R[R.length - 1].push(h); h = ''; } else if (c === '\n') { R[R.length - 1].push(h.replace(/\r$/, '')); h = ''; R.push([]); } else h += c; } R[R.length - 1].push(h.replace(/\r$/, '')); return R.filter(r => r.some(x => x.trim())); }
   async function importList(fl) {
     let rows;
-    if (/\.csv$/i.test(fl.name)) { const t = (await fl.text()).replace(/^﻿/, ''); const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ','; rows = t.split(/\r?\n/).filter(Boolean).map(l => l.split(sep).map(x => x.replace(/^"|"$/g, ''))); }
+    if (/\.csv$/i.test(fl.name)) { const t = (await fl.text()).replace(/^﻿/, ''); const sep = (t.split('\n')[0].match(/;/g) || []).length >= (t.split('\n')[0].match(/,/g) || []).length ? ';' : ','; rows = csvOku(t, sep); }
     else rows = await XLSX.readFirstSheet(fl);
     const hi = rows.findIndex(r => r.some(c => /t\.?c|kimlik|ad/i.test(c || ''))); if (hi < 0) throw new Error('Başlık satırı bulunamadı.');
     const H = rows[hi].map(x => (x || '').toLocaleLowerCase('tr'));
@@ -3256,13 +3308,17 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
   const needLogin = () => A.users().length > 0;
   A.authBlock = () => needLogin() && !A.user;
   let fails = 0, waitUntil = 0;
+  document.addEventListener('submit', e => e.preventDefault());
+  // telefon uygulamayı arka plana alınca bekleyen yazım hemen kaydedilir
+  const yazKalan = () => { if (A.leave) try { A.leave(); } catch (e) { } };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) yazKalan(); }); window.addEventListener('pagehide', yazKalan);
   function lock(prefill) {
     if ($('#lock')) return;
     if (!needLogin() && !A.settings.pinHash) return;
     A.leave && A.leave();
     const l = document.createElement('div'); l.id = 'lock';
     const pinMode = !needLogin();
-    l.innerHTML = `<form class="lock-box login" autocomplete="on" onsubmit="return false"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
+    l.innerHTML = `<form class="lock-box login" autocomplete="on"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
       <h2>${pinMode ? 'Uygulama kilitli' : 'Oturum aç'}</h2>
       ${pinMode ? `<input type="password" inputmode="numeric" maxlength="8" id="lp" placeholder="PIN" autocomplete="off">` : `<label class="lbl">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}"><label class="lbl">Şifre</label><div class="pwwrap"><input type="password" id="lp" autocomplete="current-password"><button type="button" class="pweye" id="pweye" title="Şifreyi göster">${A.svgIcon('eye')}</button></div>`}
       <button class="btn primary block" id="lb" type="submit">${pinMode ? 'Aç' : 'Giriş'}</button>${pinMode ? '' : '<button type="button" class="lg-link" id="lforgot">Şifremi unuttum</button>'}<p class="lg-err" id="lerr"></p><p class="muted sm lg-n">Veriler yalnızca bu cihazda saklanır.</p></form>`;
@@ -3287,7 +3343,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     const m = modal(`<h3>Şifremi unuttum</h3><label class="lbl">Kullanıcı adı</label><input id="f1" autocapitalize="off" spellcheck="false" value="${esc(pre || '')}"><div id="fq" style="margin-top:10px"></div><div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="fo">Devam</button></div>`);
     let u = null, tries = 0;
     $('#fo', m).onclick = async () => {
-      if (!u) { u = A.users().find(x => x.u === $('#f1', m).value.trim().toLocaleLowerCase('tr')); if (!u || !u.qHash) { u = null; return toast('Bu kullanıcı için hatırlatma sorusu tanımlı değil. Başka bir kullanıcıyla girip şifreyi yenileyin.', 'warn'); }
+      if (!u) { u = A.users().find(x => x.u === $('#f1', m).value.trim().toLocaleLowerCase('tr')); if (!u || !u.qHash) { u = null; return toast('Hatırlatma sorusu yalnızca tanımlandığı cihazda kullanılabilir. Diğer kullanıcı giriş yapıp Ayarlar bölümünden şifreyi yenileyebilir.', 'warn'); }
         $('#f1', m).disabled = true; $('#fq', m).innerHTML = `<p><b>${esc(u.q)}</b></p><input id="f2" autocomplete="off" placeholder="Yanıtınız"><label class="lbl" style="margin-top:10px">Yeni şifre</label><input type="password" id="f3" autocomplete="new-password" placeholder="En az 8 karakter; harf ve rakam"><label class="lbl" style="margin-top:8px">Yeni şifre (tekrar)</label><input type="password" id="f4" autocomplete="new-password">`; $('#fo', m).textContent = 'Şifreyi yenile'; setTimeout(() => $('#f2', m).focus(), 30); return; }
       if (Date.now() < waitUntil) return toast(`Çok sayıda hatalı deneme. ${Math.ceil((waitUntil - Date.now()) / 1000)} sn bekleyin.`, 'warn');
       const a = $('#f3', m).value;
@@ -3312,7 +3368,7 @@ window.ICONS={"home": {"s": 1, "b": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 
     await A.loadAll(); await loadRemoteUsers(); header(); A.setTheme(A.theme());
     $('#themeBtn').onclick = () => { const o = ['light', 'dark', 'auto']; A.setTheme(o[(o.indexOf(A.theme()) + 1) % 3]); };
     window.addEventListener('hashchange', A.router); await A.router();
-    if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 30 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
+    if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 30 * 60 * 1000 && A.users().find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
     $('#userBtn').onclick = async () => { if (await confirmBox('Oturum kapatılsın mı?', 'Oturumu kapat')) A.logout(); };
     $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { A.leave && A.leave(); } catch (e) { } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });

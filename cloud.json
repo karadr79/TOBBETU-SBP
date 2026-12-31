@@ -1,0 +1,12 @@
+{
+  "app": "sbp-tobbetu",
+  "kind": "cloud",
+  "firebase": {
+    "apiKey": "AIzaSyBQqRtqCt7H_rRtGhPqfCNeyI0315wkBP4",
+    "authDomain": "tobbetu-sbp.firebaseapp.com",
+    "projectId": "tobbetu-sbp",
+    "storageBucket": "tobbetu-sbp.firebasestorage.app",
+    "messagingSenderId": "749466010380",
+    "appId": "1:749466010380:web:eeeea5e21073fdc961bf29"
+  }
+}

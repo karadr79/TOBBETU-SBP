@@ -801,7 +801,7 @@ html, body { overflow-x: clip; }
 <body>
 <header class="topbar">
   <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">SBP Karar Destek</b><span id="k2t"></span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
-  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span><span class="verchip" id="verchip" title="Uygulama sürümü">v1.13.8</span>
+  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span><span class="verchip" id="verchip" title="Uygulama sürümü">v1.14.0</span>
     <span id="net" class="net" title="Bağlantı durumu"><span></span><b class="on-t">Çevrimiçi</b><b class="off-t">Çevrimdışı · veriler cihazda</b></span>
     <button id="reloadBtn" class="theme-btn upd" type="button" title="Yeni sürümü denetle ve kayıtları sunucudan yeniden al"><i data-i="refresh"></i><b>Güncelle</b></button>
     <button id="themeBtn" class="theme-btn" type="button" title="Renk teması"><i data-i="auto"></i><b>Otomatik</b></button>
@@ -824,7 +824,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.8';</script>
+<script>window.APP_VERSION='1.14.0';</script>
 <script>
 /** @license
  *
@@ -2565,7 +2565,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const L = APP.patients.filter(p => {
         const S = summary(p);
         if (d && S.durum !== d) return false; if (r && S.rejim !== r) return false;
-        if (!t) return true; return [p.ad, p.soyad, p.tc, p.dosyaNo, p.kod, p.tel].some(x => (x || '').toLocaleLowerCase('tr').includes(t));
+        if (!t) return true; return [p.ad, p.soyad, p.tc, p.dosyaNo, p.kod, p.eskiKod, p.tel].some(x => (x || '').toLocaleLowerCase('tr').includes(t));
       }).sort((a, b) => (b.basvuru || '').localeCompare(a.basvuru || ''));
       $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl plist"><thead><tr>${APP.isAdmin() ? '<th class="ck"><input type="checkbox" id="ckAll" title="Tümünü seç"></th>' : ''}<th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th><th class="act">İşlem</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}">${APP.isAdmin() ? `<td class="ck"><input type="checkbox" data-ck="${p.id}"></td>` : ''}<td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td>${esc(p.kod || '')}</td><td>${trDate(p.basvuru)}</td><td>${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td>${S.ft ?? '—'}</td><td>${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td>${esc(S.rejim || '—')}</td><td>${trDate(p.plan && p.plan.birakmaTarihi)}</td><td>${durumPill(S.durum)}</td><td class="act"><a class="ibtn" href="#/hasta/${p.id}/kimlik" title="Kimlik bilgilerini düzenle"><i data-i="edit"></i></a>${APP.isAdmin() ? `<button class="ibtn danger" data-pdel="${p.id}" title="Hastayı sil"><i data-i="trash"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
       icons($('#list'));
@@ -2625,15 +2625,30 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   'use strict';
   const A = window.APP;
   const DEF = [
-    { id: 'tobb', ad: 'TOBB ETÜ', kurum1: 'TOBB ETÜ Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Doç. Dr. Bilge YILMAZ KARA', polTel: '', kodOnEk: 'TOBB', donem: 'Uygulama', logo: null, varsayilanLogo: true },
+    { id: 'tobb', ad: 'TOBB ETÜ', kurum1: 'TOBB ETÜ Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Doç. Dr. Bilge YILMAZ KARA', polTel: '', kodOnEk: 'TOBBETU', donem: 'Uygulama', logo: null, varsayilanLogo: true },
     { id: 'rteu', ad: 'RTEÜ', kurum1: 'Recep Tayyip Erdoğan Üniversitesi Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Prof. Dr. Dilek KARADOĞAN', polTel: '', kodOnEk: 'RTEU', donem: 'Dönem 2 – uygulama', logo: null, varsayilanLogo: false, logoGomulu: 'RTEU_LOGO_PNG' }
   ];
   A.MERKEZ_DEF = DEF;
   // Merkeze kilitli hasta kodu önekleri: merkezler arası kod çakışması olmasın diye ayarlardan değiştirilemez.
-  const PRE = { tobb: 'TOBB', rteu: 'RTEU' }; A.KOD_ONEK = PRE;
+  const PRE = { tobb: 'TOBBETU', rteu: 'RTEU' }; A.KOD_ONEK = PRE;
   A.prefixOf = id => PRE[id] || String(id || 'X').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   // Kod–merkez tutarlılığı (eski 'SBP-' kodları TOBB ETÜ kaydı sayılır)
-  A.codeCenter = kod => { const k = String(kod || ''); if (/^SBP-/.test(k)) return 'tobb'; const m = Object.keys(PRE).find(id => k.startsWith(PRE[id] + '-')); return m || null; };
+  A.codeCenter = kod => { const k = String(kod || ''); if (/^(SBP|TOBB|TOBBETU)-/.test(k)) return 'tobb'; const m = Object.keys(PRE).find(id => k.startsWith(PRE[id] + '-')); return m || null; };
+  // Eski önekli kodları (SBP-, TOBB-) merkez önekine çevir: aynı numara korunur, çakışırsa sıradaki boş numara; eski kod p.eskiKod'da saklanır
+  A.migrateCodes = async () => {
+    const all = [...A.patients, ...(A.controls || [])].filter(p => !p.ornek && p.kod);
+    const used = new Set(all.map(p => p.kod)); let n = 0;
+    const sorted = all.filter(p => { const pre = A.prefixOf(A.recCenter(p)); return !p.kod.startsWith(pre + '-'); }).sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.kod.localeCompare(b.kod));
+    for (const p of sorted) {
+      const pre = A.prefixOf(A.recCenter(p)), num = parseInt(String(p.kod).split('-').pop(), 10);
+      let k = Number.isFinite(num) ? `${pre}-${String(num).padStart(4, '0')}` : null;
+      if (!k || used.has(k)) { let i = 1; while (used.has(`${pre}-${String(i).padStart(4, '0')}`)) i++; k = `${pre}-${String(i).padStart(4, '0')}`; }
+      used.add(k); p.eskiKod = p.eskiKod || p.kod; p.kod = k; await A.savePatient(p); n++;
+    }
+    for (const pre of Object.values(PRE)) { const mx = [...used].filter(k => k.startsWith(pre + '-')).reduce((m, k) => Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0), 0); const key = 'codeSeq_' + pre; if (((await DB.meta(key)) || 0) < mx) await DB.meta(key, mx); }
+    if (n) console.info('kod dönüşümü:', n);
+    return n;
+  };
   A.codeOk = p => !p || !p.kod || A.codeCenter(p.kod) === A.recCenter(p);
   A.merkezler = () => { const s = A.settings; if (!Array.isArray(s.merkezler) || !s.merkezler.length) s.merkezler = JSON.parse(JSON.stringify(DEF));
     DEF.forEach(d => { const x = s.merkezler.find(m => m.id === d.id); if (!x) s.merkezler.push(JSON.parse(JSON.stringify(d))); else if (d.logoGomulu && !x.logoGomulu) x.logoGomulu = d.logoGomulu; }); return s.merkezler; };
@@ -2927,7 +2942,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const nV = visitsOf(p.id).length, nD = dispsOf(p.id).length;
     main(`<a class="back" href="#/hastalar"><i data-i="back"></i> Hastalar</a>
       <div class="card"><div class="proc-head"><div class="pt-head"><span class="avatar">${esc(initials(p))}</span><div><h1>${esc(pname(p))}</h1>
-        <div class="muted sm">${esc(p.kod || '')}${p.dosyaNo ? ' · Dosya ' + esc(p.dosyaNo) : ''} · ${S.yas ?? '—'} yaş · ${esc(p.cinsiyet || '—')} · Başvuru ${trDate(p.basvuru)}${p.ornek ? ' · <span class="pill gray">örnek veri</span>' : ''}${A.cloud && p._by && p._upd ? ` · <span title="Son değişiklik">son değişiklik: <b>${esc(p._by)}</b>, ${new Date(p._upd).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}</div>
+        <div class="muted sm">${esc(p.kod || '')}${p.eskiKod ? ` (eski kod ${esc(p.eskiKod)})` : ''}${p.dosyaNo ? ' · Dosya ' + esc(p.dosyaNo) : ''} · ${S.yas ?? '—'} yaş · ${esc(p.cinsiyet || '—')} · Başvuru ${trDate(p.basvuru)}${p.ornek ? ' · <span class="pill gray">örnek veri</span>' : ''}${A.cloud && p._by && p._upd ? ` · <span title="Son değişiklik">son değişiklik: <b>${esc(p._by)}</b>, ${new Date(p._upd).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })}</span>` : ''}</div>
         <div class="calcline" style="margin-top:6px">${A.nowBadge(A.patientTimeline(p))} ${durumPill(S.durum)} ${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : ''} <span class="pill">FTND ${S.ft ?? '—'}${S.ft != null ? ' · ' + (A.settings.ftndOlcek == 3 ? KB.ftndLevel3(S.ft) : KB.ftndLevel5(S.ft)) : ''}</span> ${S.pky != null ? `<span class="pill">${fmt(S.pky)} paket-yıl</span>` : ''} ${S.rejim ? `<span class="pill acc">${esc(S.rejim)}</span>` : ''}</div></div></div>
         <div class="btns"><button class="btn ghost sm" id="pdfDosya"><i data-i="pdf"></i> Hasta dosyası PDF</button><button class="btn ghost sm" id="pdfHasta"><i data-i="doc"></i> Hasta bilgilendirme</button><button class="btn ghost sm" id="qrHasta" title="Planı QR kodla hastanın telefonuna aktar"><i data-i="qr"></i> Hastanın telefonuna</button><button class="btn ghost sm" id="msgHasta"><i data-i="msg"></i> Mesaj</button>
         <select id="izd" title="İzlem durumu" style="width:auto">${['Aktif', 'Tamamlandı', 'Ulaşılamadı', 'İzlemden çıktı'].map(x => `<option ${x === (p.izlemDurum || 'Aktif') ? 'selected' : ''}>${x}</option>`).join('')}</select></div></div></div>
@@ -4392,7 +4407,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
           }
           await saveOutbox(); await DB.meta('cloudMerkezV2', true);
         }
-        await fixCodes(); setSt('eşit'); flush(); resolve();
+        await fixCodes(); if (A.isAdmin() && A.migrateCodes) { try { if (await A.migrateCodes()) scheduleRefresh(); } catch (e) { console.warn('kod dönüşümü', e); } }
+        setSt('eşit'); flush(); resolve();
       };
       const fail = e => { console.warn('dinleme', e); pullOk = false; if (/permission/.test(e.code || '')) { setSt('kural'); if (!C._kuralTold) { C._kuralTold = true; A.toast('Bu merkezin ortak kaydı sunucuda henüz açılmamış (Firebase kuralları güncellenmeli). Kayıtlar bu cihazda güvende; kurallar yayımlanınca kendiliğinden eşitlenir.', 'warn'); } } else setSt(isNet(e) ? 'çevrimdışı' : 'hata'); resolve(); };
       const primary = COL(myM() === '*' ? 'tobb' : myM());
@@ -5049,7 +5065,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, key, 256);
     return { salt: b64(salt), hash: b64(new Uint8Array(bits)), it }; };
   A.user = null;
-  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid, merkez: u.merkez || undefined } : null; if (A.user && A.cloud && A.purgeForeign) A.purgeForeign(); if (A.user && A.yedekOnLogin) setTimeout(() => A.yedekOnLogin(), 2500); if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
+  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid, merkez: u.merkez || undefined } : null; if (A.user && A.cloud && A.purgeForeign) A.purgeForeign(); if (A.user && A.yedekOnLogin) setTimeout(() => A.yedekOnLogin(), 2500); if (A.user && !A.cloud && A.migrateCodes) setTimeout(() => A.migrateCodes().then(n => n && A.router()), 1500); if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
   A.isAdmin = () => !A.cloud || !!(A.user && A.user.rol === 'yonetici');
   A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); if (A.cloud) CLOUD.stop(); lock(last); };
   function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u}${A.cloud ? ' · ' + (A.user.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı') : ''} — oturumu kapat`; } }

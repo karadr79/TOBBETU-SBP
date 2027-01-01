@@ -2484,7 +2484,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   'use strict';
   const A = window.APP, E = window.ENGINE, KB = window.KB;
   const esc = t => A.esc(t), num = v => A.num(v);
-  const COL = { icer: '#dc2626', birakti: '#16a34a', kayma: '#f59e0b', azaltti: '#ea580c', bilinmiyor: '#94a3b8', hic: '#0e7c86' };
+  const COL = { icer: '#c8102e', birakti: '#1a9850', kayma: '#f2c200', azaltti: '#7b3294', bilinmiyor: '#9ca3af', hic: '#2166ac' }; // birbirinden net ayrılan tonlar (renk körlüğüne duyarlı)
   const LBL = { icer: 'İçiyor', birakti: 'İçmiyor', kayma: 'Kayma / hata', azaltti: 'Azalttı', bilinmiyor: 'Bilinmiyor', hic: 'Hiç içmemiş' };
   const day = d => Date.parse(d + 'T00:00:00'), iso = t => new Date(t).toISOString().slice(0, 10), today = () => A.today();
   const DAY = 864e5, SHORT = { h1: '1. hf', h2: '2. hf', h4: '1. ay', a3: '3. ay', a6: '6. ay', a12: '12. ay' };
@@ -2591,10 +2591,10 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     m.seg.forEach(s => { const a = X(s.a), b = X(s.b); out += `<rect x="${a}" y="${yb}" width="${Math.max(1.5, b - a)}" height="${bh}" fill="${COL[s.s]}" opacity="${s.faded ? .35 : .9}"${s.faded ? ` stroke="${COL[s.s]}" stroke-dasharray="4 3"` : ''}/>`; });
     // işaretler
     m.mk.forEach(k => { const x = X(k.t);
-      if (k.k === 'flag') out += `<line x1="${x}" x2="${x}" y1="${yb - 16}" y2="${yb + bh}" stroke="#16a34a" stroke-width="2"/><path d="M${x} ${yb - 16}h12l-3 4 3 4h-12z" fill="#16a34a"/><text x="${x + 14}" y="${yb - 9}" font-size="10" fill="#15803d" font-weight="700">${esc(k.l)}</text>`;
-      else if (k.k === 'rel') out += `<line x1="${x}" x2="${x}" y1="${yb - 6}" y2="${yb + bh + 4}" stroke="#991b1b" stroke-width="2"/><path d="M${x - 5} ${yb - 12}l10 10M${x + 5} ${yb - 12}l-10 10" stroke="#991b1b" stroke-width="2.2"/><title>${esc(k.l)} ${A.trDate(k.t)}</title>`;
+      if (k.k === 'flag') out += `<line x1="${x}" x2="${x}" y1="${yb - 16}" y2="${yb + bh}" stroke="#1a9850" stroke-width="2"/><path d="M${x} ${yb - 16}h12l-3 4 3 4h-12z" fill="#1a9850"/><text x="${x + 14}" y="${yb - 9}" font-size="10" fill="#14743c" font-weight="700">${esc(k.l)}</text>`;
+      else if (k.k === 'rel') out += `<line x1="${x}" x2="${x}" y1="${yb - 6}" y2="${yb + bh + 4}" stroke="#111827" stroke-width="2"/><path d="M${x - 5} ${yb - 12}l10 10M${x + 5} ${yb - 12}l-10 10" stroke="#111827" stroke-width="2.2"/><title>${esc(k.l)} ${A.trDate(k.t)}</title>`;
       else if (k.k === 'start') { const fl = m.mk.find(z => z.k === 'flag'), near = fl && Math.abs(X(fl.t) - x) < 110; out += `<path d="M${x} ${yb - 2}l-5 -9h10z" fill="${ink}"/><text x="${near ? x - 4 : x + 7}" y="${near ? yb - 24 : yb - 4}" font-size="10" fill="${ink}">${esc(k.l)} ${A.trDate(k.t).slice(0, 5)}</text>`; }
-      else if (k.k === 'pill') out += `<rect x="${x - 4}" y="${yb + bh + 26}" width="8" height="12" rx="4" fill="#7c3aed"><title>${esc(k.l)} · ${A.trDate(k.t)}</title></rect>`; });
+      else if (k.k === 'pill') out += `<rect x="${x - 4}" y="${yb + bh + 26}" width="8" height="12" rx="4" fill="#4b5563"><title>${esc(k.l)} · ${A.trDate(k.t)}</title></rect>`; });
     // izlem noktaları
     let lastLX = -99, row = 0;
     m.pts.forEach(p => { const x = X(p.t); row = x - lastLX < 40 ? (row + 1) % 2 : 0; lastLX = x; const dy = row * 24; out += `<circle cx="${x}" cy="${yb + bh / 2}" r="7.5" fill="#fff" stroke="${COL[p.s]}" stroke-width="3"><title>${A.trDate(p.t)} · ${LBL[p.s]}${p.co != null ? ' · CO ' + p.co + ' ppm' : ''}</title></circle>`;
@@ -2606,8 +2606,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const lg = [['icer', 'İçiyor'], ['birakti', o.kontrol ? 'İçmiyor / bırakmış' : 'İçmiyor'], ['kayma', 'Kayma / hata'], ['azaltti', 'Azalttı'], ...(o.kontrol ? [['hic', 'Hiç içmemiş']] : [])];
     let lx = L; lg.forEach(([k, t]) => { out += `<rect x="${lx}" y="${y}" width="14" height="10" rx="3" fill="${COL[k]}"/><text x="${lx + 19}" y="${y + 9}" font-size="10.5" fill="${ink}">${t}</text>`; lx += 30 + t.length * 6.2; });
     out += `<rect x="${lx}" y="${y}" width="14" height="10" rx="3" fill="${COL.birakti}" opacity=".35" stroke="${COL.birakti}" stroke-dasharray="3 2"/><text x="${lx + 19}" y="${y + 9}" font-size="10.5" fill="${ink}">Son kayıttan bugüne (varsayılan)</text>`; lx += 210;
-    out += `<path d="M${lx + 2} ${y}l8 8M${lx + 10} ${y}l-8 8" stroke="#991b1b" stroke-width="2"/><text x="${lx + 16}" y="${y + 9}" font-size="10.5" fill="${ink}">Yeniden başlama</text>`; lx += 112;
-    if (!o.kontrol) { out += `<rect x="${lx}" y="${y - 1}" width="7" height="11" rx="3.5" fill="#7c3aed"/><text x="${lx + 12}" y="${y + 9}" font-size="10.5" fill="${ink}">İlaç verilişi</text>`; lx += 86; out += `<circle cx="${lx + 5}" cy="${y + 5}" r="4.5" fill="#fff" stroke="${mute}" stroke-dasharray="2 2"/><text x="${lx + 14}" y="${y + 9}" font-size="10.5" fill="${ink}">Planlanan izlem</text>`; }
+    out += `<path d="M${lx + 2} ${y}l8 8M${lx + 10} ${y}l-8 8" stroke="#111827" stroke-width="2"/><text x="${lx + 16}" y="${y + 9}" font-size="10.5" fill="${ink}">Yeniden başlama</text>`; lx += 112;
+    if (!o.kontrol) { out += `<rect x="${lx}" y="${y - 1}" width="7" height="11" rx="3.5" fill="#4b5563"/><text x="${lx + 12}" y="${y + 9}" font-size="10.5" fill="${ink}">İlaç verilişi</text>`; lx += 86; out += `<circle cx="${lx + 5}" cy="${y + 5}" r="4.5" fill="#fff" stroke="${mute}" stroke-dasharray="2 2"/><text x="${lx + 14}" y="${y + 9}" font-size="10.5" fill="${ink}">Planlanan izlem</text>`; }
     y += 18;
     return `<svg class="smoketl" viewBox="0 0 ${W} ${y}" xmlns="http://www.w3.org/2000/svg" font-family="Open Sans, Segoe UI, Arial, sans-serif" role="img" aria-label="Sigara içme durumu zaman çizelgesi">${out}</svg>`;
   }

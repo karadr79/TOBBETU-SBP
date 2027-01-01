@@ -746,6 +746,16 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 .mchip:empty{display:none}
 @media (max-width:700px){.mchip{margin-left:6px;padding:2px 8px;font-size:.72rem}}
 .lg-m{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:var(--mint,#e2f3f1);color:var(--teal,#0e7c86);font-weight:700;font-size:.78rem;font-style:normal}
+
+/* Yedekleme */
+.yrows{display:grid;gap:10px;margin:10px 0}
+.yrow{border:1px solid var(--line,#e5e7eb);border-left:4px solid #16a34a;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.yrow.warn{border-left-color:#d97706}.yrow.bad{border-left-color:#dc2626}
+.yrow-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.yrow .btn-row{margin:0;align-items:center}
+.ybanner{display:flex;gap:10px;align-items:center;margin:0 0 14px}.ybanner>span{flex:1}
+
+.mchip.click{cursor:pointer;text-decoration:underline dotted}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -775,7 +785,7 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.12.0';</script>
+<script>window.APP_VERSION='1.13.0';</script>
 <script>
 /** @license
  *
@@ -2468,6 +2478,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
     main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(APP.cs ? APP.cs().kurum1 + ' · ' + APP.cs().kurum3 : s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
+      <div id="ybn"></div>
       <div class="stats">
         <a class="stat link ${late.length ? 'warn' : ''}" href="#/takvim"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${late.length}</span><span class="stat-l">Geciken kontrol</span></span></a>
         <a class="stat link" href="#/takvim"><span class="stat-ic"><i data-i="calendar"></i></span><span><span class="stat-n">${week.length}</span><span class="stat-l">7 gün içinde kontrol</span></span></a>
@@ -2487,6 +2498,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         <div class="card w6"><div class="card-h"><h2>Aylık yeni başvuru</h2></div>${barChart(months, { label: 'Aylık başvuru' })}</div>
         <div class="card w6"><div class="card-h"><h2>Bırakma oranı (CO doğrulamalı, İTT)</h2></div>${A.tp.some(x => x.itt.n) ? barChart(tp, { pct: true, label: 'Bırakma oranı' }) + `<p class="small-note">7 günlük nokta prevalans; izleme ulaşılamayan hasta içiyor kabul edilir. CO eşiği ≤${s.coCut} ppm.</p>` : '<div class="empty"><p>Bırakma tarihinden sonra izlem kaydı oldukça oranlar burada görünür.</p></div>'}</div>
       </div>`);
+    if (APP.yedekBannerHTML) APP.yedekBannerHTML().then(h => { const el = document.getElementById('ybn'); if (el && h) { el.innerHTML = h; icons(el); } });
   });
   function dueTable(list) {
     if (!list.length) return '<div class="empty"><p>Planlanmış kontrol yok.</p></div>';
@@ -2593,8 +2605,9 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const dev = () => { try { return localStorage.getItem('sbp-merkez') || ''; } catch (e) { return ''; } };
   A.setDeviceCenter = id => { try { localStorage.setItem('sbp-merkez', id); } catch (e) { } };
   // Giriş yapan kullanıcının merkezi → cihazın son merkezi → ilk profil
+  A.allCenters = () => !!(A.user && (A.user.rol === 'yonetici' || A.user.merkez === '*'));
   A.myCenter = () => { const M = A.merkezler(), map = A.userMap(), u = A.user && A.user.u;
-    const id = (A.user && A.user.merkez && A.user.rol !== 'yonetici' ? A.user.merkez : null) || (u && map[u]) || (A.user && A.user.merkez) || dev() || M[0].id; return M.some(m => m.id === id) ? id : M[0].id; };
+    const id = (A.user && A.user.merkez && A.user.merkez !== '*' && A.user.rol !== 'yonetici' ? A.user.merkez : null) || (u && map[u]) || (A.user && A.user.merkez !== '*' && A.user.merkez) || dev() || M[0].id; return M.some(m => m.id === id) ? id : M[0].id; };
   A.center = id => { const M = A.merkezler(); return M.find(m => m.id === (id || A.myCenter())) || M[0]; };
   // Okuma amaçlı birleşik ayar: merkez profili genel ayarların üzerine yazılır
   A.cs = id => { const c = A.center(id), o = Object.assign({}, A.settings);
@@ -2602,12 +2615,12 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     o.logo = A.centerLogo(c); o.logoPdf = c.logo || gl(c) || (c.varsayilanLogo ? (A.settings.logo || window.DEFAULT_LOGO_PNG) : null);
     o.merkezId = c.id; o.merkezAd = c.ad; o.donem = c.donem || ''; return o; };
   A.recCenter = p => (p && p.merkez) || A.merkezler()[0].id;
-  A.foreign = p => !!(p && A.user && A.recCenter(p) !== A.myCenter());
+  A.foreign = p => !!(p && A.user && !(A.user.merkez === '*') && A.recCenter(p) !== A.myCenter());
   // Selamlama için kullanıcının adı (boşsa yalnız selam)
   A.userName = () => (A.user && A.user.ad) || '';
   // Yönetici olmayan ortak kayıt kullanıcısının cihazında başka merkezin kayıtları kalmasın (yalnız yerel silme; sunucuya gönderilmez)
   A.purgeForeign = async () => {
-    if (!A.user || A.user.rol === 'yonetici' || !window.DB) return;
+    if (!A.user || A.allCenters() || !window.DB) return;
     const mine = A.myCenter(), all = [...A.patients, ...(A.controls || [])].filter(p => (p.merkez || 'tobb') !== mine);
     if (!all.length) return;
     for (const p of all) {
@@ -3611,6 +3624,181 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const k = A.kazanim(p); r.icmeme_gun_kesintisiz = k.gun || 0; r.icilmeyen_sigara = k.gun && k.icilmeyen != null ? k.icilmeyen : ''; r.tasarruf_tl = k.gun && k.tl != null ? Math.round(k.tl) : ''; return r; };
   A.iletisimSheet = P => ({ name: 'İletişim ve ALO 171', header: 0, filter: true, rows: [['Çalışma kodu', 'Tarih', 'Tür', 'Şablon', 'ALO 171 noktası', 'ALO 171 beyanı', 'Sonuç', 'Not'], ...P.flatMap(p => (p.iletisim || []).map(c => [p.kod, c.tarih, TUR[c.tur] || c.tur, c.sablon ? (TPL.find(t => t.k === c.sablon) || { ad: c.sablon }).ad : '', (c.alo || {}).nokta || '', (c.alo || {}).durum || '', c.sonuc || '', c.not || '']))] });
 })();
+</script><script>/* Merkez bazlı yedekleme: her merkez için ayrı (isteğe bağlı şifreli) yedek dosyası, okunabilir Excel çıktısı,
+   cihaz içi otomatik günlük anlık kopya, yedek hatırlatmaları ve merkez kısıtlı geri yükleme. */
+(function () {
+  'use strict';
+  const A = window.APP;
+  const SNAP_KEEP = 7;                       // cihazda saklanan günlük anlık kopya sayısı (merkez başına)
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  const sha = async s => hex(await crypto.subtle.digest('SHA-256', te.encode(s)));
+  async function keyOf(pw, salt, it) { const k = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+
+  const gun = () => Math.max(1, +A.settings.yedekGun || 7);        // hatırlatma aralığı (gün)
+  const esik = () => Math.max(1, +A.settings.yedekDegisiklik || 25); // bu kadar değişiklikte gün beklemeden uyar
+  const merkezlerim = () => A.allCenters() ? A.merkezler().map(m => m.id) : [A.myCenter()];
+  const cOf = (s, o) => { if (s === 'patients') return A.recCenter(o); const p = A.patients.find(x => x.id === o.patientId) || (A.controls || []).find(x => x.id === o.patientId); return p ? A.recCenter(p) : null; };
+  const stamp = o => Date.parse(o._upd ? new Date(o._upd).toISOString() : (o.updatedAt || o.createdAt || o.tarih || '')) || 0;
+
+  // ------------------------------------------------------------ veri toplama
+  async function collect(m) {
+    const P = (await DB.all('patients')).filter(p => !p.ornek && A.recCenter(p) === m), ids = new Set(P.map(p => p.id));
+    const V = (await DB.all('visits')).filter(v => ids.has(v.patientId)), D = (await DB.all('disps')).filter(d => ids.has(d.patientId));
+    return { patients: P, visits: V, disps: D };
+  }
+  const counts = d => ({ hasta: d.patients.filter(p => p.tur !== 'kontrol').length, kontrol: d.patients.filter(p => p.tur === 'kontrol').length, izlem: d.visits.length, ilac: d.disps.length });
+
+  // ------------------------------------------------------------ yedek günlüğü (son yedek kimde, ne zaman)
+  const log = async () => (await DB.meta('yedekLog')) || {};
+  async function setLog(m, e, fromRemote) {
+    const L = await log(); if (L[m] && L[m].t >= e.t) return false; L[m] = e; await DB.meta('yedekLog', L);
+    if (!fromRemote && window.CLOUD && CLOUD.on && CLOUD.logBackup) CLOUD.logBackup(m, e).catch(er => console.warn('yedek günlüğü', er));
+    return true;
+  }
+  A.yedekRemote = (m, e) => setLog(m, e, true);
+
+  async function status(m) {
+    const e = (await log())[m], t = e ? e.t : 0, d = await collect(m);
+    const all = [...d.patients, ...d.visits, ...d.disps], n = all.length;
+    const deg = all.filter(o => stamp(o) > t).length;
+    const gecen = t ? Math.floor((Date.now() - t) / 864e5) : null;
+    const uyumsuz = d.patients.filter(p => p.kod && !A.codeOk(p)).map(p => p.kod);
+    let sev = 'ok';
+    if (n && (!t || (deg && gecen >= gun()) || deg >= esik())) sev = 'warn';
+    if (n && ((!t && n >= 5) || (deg && gecen >= Math.max(30, gun() * 3)))) sev = 'bad';
+    return { m, ad: A.center(m).ad, e, gecen, deg, n, sayim: counts(d), uyumsuz, sev };
+  }
+  A.yedekDurum = async () => { const r = []; for (const m of merkezlerim()) r.push(await status(m)); return r; };
+
+  // ------------------------------------------------------------ dosya oluşturma
+  async function build(m, pw) {
+    const d = await collect(m), json = JSON.stringify(d), c = A.center(m);
+    const kodlar = d.patients.map(p => p.kod).filter(Boolean).sort();
+    const head = { app: 'sbp-tobbetu', version: 2, tur: 'merkez-yedegi', merkez: m, merkezAd: c.ad, kurum: A.cs(m).kurum1, exportedAt: new Date().toISOString(), by: (A.user && A.user.u) || '', uygulama: window.APP_VERSION, sayim: counts(d), kodAraligi: kodlar.length ? [kodlar[0], kodlar[kodlar.length - 1]] : [], sha256: await sha(json) };
+    if (!pw) return Object.assign(head, { sifreli: false, data: d });
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 200000;
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(pw, salt, it), te.encode(json));
+    return Object.assign(head, { sifreli: true, enc: { alg: 'AES-GCM-256/PBKDF2-SHA256', it, salt: b64(salt), iv: b64(iv) }, ct: b64(ct) });
+  }
+  async function backup(m, pw, xl) {
+    const f = await build(m, pw), c = A.center(m);
+    A.download(new Blob([JSON.stringify(f)], { type: 'application/json' }), A.fileName('SBP_yedek_' + A.prefixOf(m), A.today()) + (pw ? '.sifreli' : '') + '.json');
+    if (xl && A.exportExcel) A.exportExcel(A.patients.filter(p => !p.ornek && A.recCenter(p) === m), m);
+    await setLog(m, { t: Date.now(), by: (A.user && A.user.u) || '', n: f.sayim.hasta + f.sayim.kontrol, tur: pw ? 'şifreli' : 'şifresiz' });
+    A.toast(`${c.ad} yedeği alındı (${f.sayim.hasta} hasta, ${f.sayim.izlem} izlem)`);
+  }
+
+  // ------------------------------------------------------------ otomatik cihaz içi anlık kopya (günde bir, merkez başına)
+  async function snapshot() {
+    if (!A.user || !window.DB) return; const bug = A.today();
+    for (const m of merkezlerim()) {
+      const idx = (await DB.meta('snapIdx_' + m)) || []; if (idx.includes(bug)) continue;
+      const d = await collect(m); if (!d.patients.length) continue;
+      await DB.meta(`snap_${m}_${bug}`, { t: Date.now(), sayim: counts(d), data: d });
+      idx.push(bug); idx.sort(); while (idx.length > SNAP_KEEP) { const old = idx.shift(); await DB.meta(`snap_${m}_${old}`, null); }
+      await DB.meta('snapIdx_' + m, idx);
+    }
+  }
+  A.yedekSnapshot = snapshot;
+
+  // ------------------------------------------------------------ geri yükleme (yalnız yönetici; merkez kısıtlı, silme yapmaz)
+  async function readFile(fl) {
+    let f = JSON.parse(await fl.text());
+    if (f.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.');
+    if (f.version === 1 || !f.tur) return { f, d: { patients: f.patients || [], visits: f.visits || [], disps: f.disps || [] }, eski: true };
+    let d = f.data;
+    if (f.sifreli) {
+      const pw = await askPw('Yedek şifresi', `${f.merkezAd} yedeği şifreli. Yedek alınırken belirlenen şifreyi girin.`); if (pw == null) return null;
+      try { d = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(f.enc.iv) }, await keyOf(pw, unb64(f.enc.salt), f.enc.it), unb64(f.ct)))); }
+      catch (e) { throw new Error('Şifre yanlış ya da dosya bozulmuş.'); }
+    }
+    if (f.sha256 && await sha(JSON.stringify(d)) !== f.sha256) throw new Error('Dosya bütünlük denetiminden geçmedi (SHA-256 uyuşmuyor). Dosya değiştirilmiş ya da bozulmuş olabilir.');
+    return { f, d, eski: false };
+  }
+  async function restore(d, m, kaynak) {
+    const P = d.patients.filter(p => !m || A.recCenter(p) === m), ids = new Set(P.map(p => p.id));
+    const V = d.visits.filter(v => ids.has(v.patientId)), D = d.disps.filter(x => ids.has(x.patientId));
+    const yabanci = d.patients.length - P.length;
+    const merk = [...new Set(P.map(p => A.recCenter(p)))].map(x => A.center(x).ad).join(', ') || '—';
+    if (!await A.confirmBox(`${kaynak}: ${P.length} hasta/kontrol, ${V.length} izlem, ${D.length} ilaç kaydı geri yüklensin mi?`, 'Geri yükle', true,
+      `Merkez: ${merk}. Mevcut kayıtlar silinmez; yedekteki kayıtlar eklenir, aynı kayıtlar yedekteki hâliyle değiştirilir.${yabanci ? ` Dosyadaki ${yabanci} başka merkez kaydı yüklenmeyecek.` : ''}${A.cloud ? ' Değişiklikler ortak kayda da gönderilir.' : ''}`)) return;
+    for (const p of P) { if (!p.merkez) p.merkez = A.codeCenter(p.kod) || 'tobb'; await DB.put('patients', p); }
+    for (const v of V) await DB.put('visits', v); for (const x of D) await DB.put('disps', x);
+    await A.loadAll(); A.toast('Geri yükleme tamamlandı'); A.router();
+  }
+  function askPw(title, note, twice) {
+    return new Promise(res => {
+      const m = A.modal(`<h3>${title}</h3><p class="muted sm">${note}</p><div class="fld"><label class="lbl">Şifre</label><input type="password" id="yp1" autocomplete="new-password"></div>${twice ? '<div class="fld"><label class="lbl">Şifre (tekrar)</label><input type="password" id="yp2" autocomplete="new-password"></div>' : ''}<div class="modal-actions"><button class="btn ghost" id="ypx">Vazgeç</button><button class="btn primary" id="ypo">Tamam</button></div>`);
+      const done = v => { m.remove(); res(v); };
+      A.$('#ypx', m).onclick = () => done(null);
+      A.$('#ypo', m).onclick = () => { const a = A.$('#yp1', m).value; if (twice) { if (a.length < 8) return A.toast('Şifre en az 8 karakter olmalı', 'bad'); if (a !== A.$('#yp2', m).value) return A.toast('Şifreler uyuşmuyor', 'bad'); } if (!a) return; done(a); };
+      setTimeout(() => A.$('#yp1', m).focus(), 50);
+    });
+  }
+
+  // ------------------------------------------------------------ arayüz
+  const trd = t => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const pill = s => s.sev === 'ok' ? '<span class="pill ok">Güncel</span>' : s.sev === 'warn' ? '<span class="pill warn">Yedek gerekli</span>' : '<span class="pill bad">Yedek gecikti</span>';
+  function line(s) {
+    const e = s.e;
+    return `${e ? `Son yedek <b>${trd(e.t)}</b> (${s.gecen} gün önce${e.by ? ', ' + A.esc(e.by) : ''}${e.tur ? ', ' + e.tur : ''})` : '<b>Henüz yedek alınmadı</b>'} · ${s.deg ? `o tarihten beri <b>${s.deg}</b> yeni/değişen kayıt` : 'o tarihten beri değişiklik yok'}`;
+  }
+  A.yedekCardHTML = async () => {
+    const R = await A.yedekDurum(), adm = A.isAdmin();
+    const snaps = []; for (const s of R) for (const g of ((await DB.meta('snapIdx_' + s.m)) || []).slice().reverse()) snaps.push({ m: s.m, ad: s.ad, g });
+    return `<div class="card" id="ycard"><div class="card-h"><h2>Yedekleme (merkez bazlı)</h2><span class="muted sm">Hatırlatma: ${gun()} günde bir ya da ${esik()} değişiklikte</span></div>
+      <p class="muted sm">Her merkezin kayıtları ayrı dosyaya yedeklenir; bir merkezin yedeğinde diğer merkezin hiçbir kaydı bulunmaz. Dosyada kayıt sayıları, kod aralığı ve SHA-256 bütünlük özeti yer alır. Ortak kayıt sunucusu tek başına yedek sayılmaz: yanlışlıkla silinen bir kayıt tüm cihazlardan silinir.</p>
+      <div class="yrows">${R.map(s => `<div class="yrow ${s.sev}"><div class="yrow-h"><b>${A.esc(s.ad)}</b> ${pill(s)} <span class="muted sm">${s.sayim.hasta} hasta · ${s.sayim.kontrol} kontrol · ${s.sayim.izlem} izlem · ${s.sayim.ilac} ilaç</span></div>
+        <div class="sm">${line(s)}</div>${s.uyumsuz.length ? `<div class="alert warn sm"><i data-i="alert"></i><span>Kodu merkezle uyuşmayan kayıt: ${s.uyumsuz.map(A.esc).join(', ')}</span></div>` : ''}
+        <div class="btn-row"><button class="btn primary sm" data-yb="${s.m}" data-pw="1"><i data-i="download"></i> Şifreli yedek al</button>${adm ? `<button class="btn ghost sm" data-yb="${s.m}"><i data-i="download"></i> Şifresiz yedek</button>` : ''}<label class="tg sm"><input type="checkbox" data-yx="${s.m}" ${adm ? '' : 'disabled'}> <span>Okunabilir Excel çıktısı da al</span></label></div></div>`).join('')}</div>
+      ${adm ? `<div class="btn-row" style="margin-top:10px"><label class="btn ghost"><input type="file" accept=".json,application/json" id="yrs" hidden><i data-i="upload"></i> Yedekten geri yükle</label></div>
+      <details style="margin-top:10px"><summary class="sm"><b>Cihazdaki otomatik günlük kopyalar</b> (${snaps.length}; merkez başına son ${SNAP_KEEP} gün)</summary>
+        ${snaps.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Merkez</th><th>Gün</th><th></th></tr></thead><tbody>${snaps.map(x => `<tr><td>${A.esc(x.ad)}</td><td>${A.trDate(x.g)}</td><td><button class="btn ghost sm" data-ysn="${x.m}|${x.g}">Geri yükle</button> <button class="btn ghost sm" data-ysd="${x.m}|${x.g}">İndir</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted sm">Henüz kopya yok.</p>'}
+        <p class="small-note">Bu kopyalar yalnız bu cihazın tarayıcısında durur ve şifresizdir; tarayıcı verileri silinirse kaybolur. Asıl güvence, düzenli alınıp kurumun güvenli depolama alanında saklanan yedek dosyasıdır.</p></details>
+      <div class="grid" style="margin-top:10px"><div class="fld w3"><label class="lbl">Hatırlatma aralığı (gün)</label><input type="number" min="1" id="ygun" value="${gun()}"></div><div class="fld w3"><label class="lbl">Değişiklik eşiği</label><input type="number" min="1" id="yesik" value="${esik()}"></div></div>` : '<p class="small-note">Geri yükleme yalnız yönetici tarafından yapılır.</p>'}
+      <p class="small-note">Yedek dosyası kimlik bilgisi içerir (KVKK). Şifreli yedek önerilir; şifreyi dosyadan ayrı saklayın, şifre olmadan dosya açılamaz. Şifresiz yedeği ve Excel çıktısını yalnız kurumun güvenli depolama alanında tutun, e-posta ya da kişisel bulut hesabıyla paylaşmayın.</p></div>`;
+  };
+  A.bindYedek = root => {
+    root.querySelectorAll('[data-yb]').forEach(b => b.onclick = async () => {
+      const m = b.dataset.yb; if (!A.allCenters() && m !== A.myCenter()) return;
+      let pw = null; if (b.dataset.pw) { pw = await askPw('Yedek şifresi belirleyin', `${A.center(m).ad} yedeği bu şifreyle şifrelenecek (en az 8 karakter). Şifreyi unutursanız dosya açılamaz.`, true); if (pw == null) return; }
+      const x = root.querySelector(`[data-yx="${m}"]`); await backup(m, pw, x && x.checked && A.isAdmin()); A.router();
+    });
+    const rs = root.querySelector('#yrs'); if (rs) rs.onchange = async e => {
+      const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
+      try { const r = await readFile(fl); if (!r) return; await restore(r.d, r.eski ? null : r.f.merkez, r.eski ? 'Eski biçimli tam yedek' : `${r.f.merkezAd} yedeği (${trd(r.f.exportedAt)})`); } catch (er) { A.toast(er.message, 'bad'); }
+    };
+    root.querySelectorAll('[data-ysn]').forEach(b => b.onclick = async () => { const [m, g] = b.dataset.ysn.split('|'); const s = await DB.meta(`snap_${m}_${g}`); if (s) await restore(s.data, m, `${A.center(m).ad} ${A.trDate(g)} otomatik kopyası`); });
+    root.querySelectorAll('[data-ysd]').forEach(b => b.onclick = async () => { const [m, g] = b.dataset.ysd.split('|'); const s = await DB.meta(`snap_${m}_${g}`); if (!s) return; const json = JSON.stringify(s.data);
+      A.download(new Blob([JSON.stringify({ app: 'sbp-tobbetu', version: 2, tur: 'merkez-yedegi', merkez: m, merkezAd: A.center(m).ad, exportedAt: new Date(s.t).toISOString(), kaynak: 'otomatik günlük kopya', sayim: s.sayim, sha256: await sha(json), sifreli: false, data: s.data })], { type: 'application/json' }), A.fileName('SBP_kopya_' + A.prefixOf(m), g) + '.json'); });
+    const g = root.querySelector('#ygun'), k = root.querySelector('#yesik');
+    if (g) g.onchange = async () => { A.settings.yedekGun = Math.max(1, +g.value || 7); await A.saveSettings(); };
+    if (k) k.onchange = async () => { A.settings.yedekDegisiklik = Math.max(1, +k.value || 25); await A.saveSettings(); };
+  };
+
+  // Pano uyarısı
+  A.yedekBannerHTML = async () => {
+    if (!A.user) return ''; try { await snapshot(); } catch (e) { }
+    const R = (await A.yedekDurum()).filter(s => s.sev !== 'ok'); if (!R.length) return '';
+    const bad = R.some(s => s.sev === 'bad');
+    return `<div class="alert ${bad ? 'bad' : 'warn'} ybanner"><i data-i="alert"></i><span><b>Yedek ${bad ? 'gecikti' : 'zamanı'}:</b> ${R.map(s => `${A.esc(s.ad)} — ${s.e ? `son yedek ${s.gecen} gün önce, ${s.deg} yeni/değişen kayıt` : 'henüz yedek alınmadı'}`).join('; ')}.</span><a class="btn sm ${bad ? 'danger' : 'primary'}" href="#/ayarlar?yedek">Şimdi yedekle</a></div>`;
+  };
+  // Oturum başına bir kez bildirim + günlük anlık kopya
+  let told = false;
+  A.yedekOnLogin = async () => {
+    try {
+      if (!A.allCenters()) for (const c of A.merkezler()) { if (c.id === A.myCenter()) continue; // paylaşılan cihazda diğer merkezin kopyaları kalmasın
+        const idx = (await DB.meta('snapIdx_' + c.id)) || []; for (const g of idx) await DB.meta(`snap_${c.id}_${g}`, null); if (idx.length) await DB.meta('snapIdx_' + c.id, []); }
+      await snapshot();
+    } catch (e) { console.warn('anlık kopya', e); }
+    if (told) return; told = true;
+    const R = (await A.yedekDurum()).filter(s => s.sev !== 'ok');
+    if (R.length) setTimeout(() => A.toast(`Yedek alınması gerekiyor: ${R.map(s => s.ad).join(', ')} (Ayarlar › Yedekleme)`, 'warn'), 1800);
+  };
+})();
 </script><script>var qrcode=(function(){var P=function(x,w){var g=236,l=17,n=x,s=O[w],t=null,r=0,h=null,i=[],v={},_=function(a,f){r=n*4+17,t=(function(e){for(var u=new Array(e),o=0;o<e;o+=1){u[o]=new Array(e);for(var d=0;d<e;d+=1)u[o][d]=null}return u})(r),B(0,0),B(r-7,0),B(0,r-7),E(),T(),m(a,f),n>=7&&N(a),h==null&&(h=nr(n,s,i)),U(h,f)},B=function(a,f){for(var e=-1;e<=7;e+=1)if(!(a+e<=-1||r<=a+e))for(var u=-1;u<=7;u+=1)f+u<=-1||r<=f+u||(0<=e&&e<=6&&(u==0||u==6)||0<=u&&u<=6&&(e==0||e==6)||2<=e&&e<=4&&2<=u&&u<=4?t[a+e][f+u]=!0:t[a+e][f+u]=!1)},y=function(){for(var a=0,f=0,e=0;e<8;e+=1){_(!0,e);var u=k.getLostPoint(v);(e==0||a>u)&&(a=u,f=e)}return f},T=function(){for(var a=8;a<r-8;a+=1)t[a][6]==null&&(t[a][6]=a%2==0);for(var f=8;f<r-8;f+=1)t[6][f]==null&&(t[6][f]=f%2==0)},E=function(){for(var a=k.getPatternPosition(n),f=0;f<a.length;f+=1)for(var e=0;e<a.length;e+=1){var u=a[f],o=a[e];if(t[u][o]==null)for(var d=-2;d<=2;d+=1)for(var c=-2;c<=2;c+=1)d==-2||d==2||c==-2||c==2||d==0&&c==0?t[u+d][o+c]=!0:t[u+d][o+c]=!1}},N=function(a){for(var f=k.getBCHTypeNumber(n),e=0;e<18;e+=1){var u=!a&&(f>>e&1)==1;t[Math.floor(e/3)][e%3+r-8-3]=u}for(var e=0;e<18;e+=1){var u=!a&&(f>>e&1)==1;t[e%3+r-8-3][Math.floor(e/3)]=u}},m=function(a,f){for(var e=s<<3|f,u=k.getBCHTypeInfo(e),o=0;o<15;o+=1){var d=!a&&(u>>o&1)==1;o<6?t[o][8]=d:o<8?t[o+1][8]=d:t[r-15+o][8]=d}for(var o=0;o<15;o+=1){var d=!a&&(u>>o&1)==1;o<8?t[8][r-o-1]=d:o<9?t[8][15-o-1+1]=d:t[8][15-o-1]=d}t[r-8][8]=!a},U=function(a,f){for(var e=-1,u=r-1,o=7,d=0,c=k.getMaskFunction(f),p=r-1;p>0;p-=2)for(p==6&&(p-=1);;){for(var b=0;b<2;b+=1)if(t[u][p-b]==null){var C=!1;d<a.length&&(C=(a[d]>>>o&1)==1);var A=c(u,p-b);A&&(C=!C),t[u][p-b]=C,o-=1,o==-1&&(d+=1,o=7)}if(u+=e,u<0||r<=u){u-=e,e=-e;break}}},H=function(a,f){for(var e=0,u=0,o=0,d=new Array(f.length),c=new Array(f.length),p=0;p<f.length;p+=1){var b=f[p].dataCount,C=f[p].totalCount-b;u=Math.max(u,b),o=Math.max(o,C),d[p]=new Array(b);for(var A=0;A<d[p].length;A+=1)d[p][A]=255&a.getBuffer()[A+e];e+=b;var R=k.getErrorCorrectPolynomial(C),I=K(d[p],R.getLength()-1),S=I.mod(R);c[p]=new Array(R.getLength()-1);for(var A=0;A<c[p].length;A+=1){var X=A+S.getLength()-c[p].length;c[p][A]=X>=0?S.getAt(X):0}}for(var Z=0,A=0;A<f.length;A+=1)Z+=f[A].totalCount;for(var J=new Array(Z),Q=0,A=0;A<u;A+=1)for(var p=0;p<f.length;p+=1)A<d[p].length&&(J[Q]=d[p][A],Q+=1);for(var A=0;A<o;A+=1)for(var p=0;p<f.length;p+=1)A<c[p].length&&(J[Q]=c[p][A],Q+=1);return J},nr=function(a,f,e){for(var u=Y.getRSBlocks(a,f),o=G(),d=0;d<e.length;d+=1){var c=e[d];o.put(c.getMode(),4),o.put(c.getLength(),k.getLengthInBits(c.getMode(),a)),c.write(o)}for(var p=0,d=0;d<u.length;d+=1)p+=u[d].dataCount;if(o.getLengthInBits()>p*8)throw"code length overflow. ("+o.getLengthInBits()+">"+p*8+")";for(o.getLengthInBits()+4<=p*8&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=p*8||(o.put(g,8),o.getLengthInBits()>=p*8));)o.put(l,8);return H(o,u)};v.addData=function(a,f){f=f||"Byte";var e=null;switch(f){case"Numeric":e=$(a);break;case"Alphanumeric":e=W(a);break;case"Byte":e=V(a);break;case"Kanji":e=q(a);break;default:throw"mode:"+f}i.push(e),h=null},v.isDark=function(a,f){if(a<0||r<=a||f<0||r<=f)throw a+","+f;return t[a][f]},v.getModuleCount=function(){return r},v.make=function(){if(n<1){for(var a=1;a<40;a++){for(var f=Y.getRSBlocks(a,s),e=G(),u=0;u<i.length;u++){var o=i[u];e.put(o.getMode(),4),e.put(o.getLength(),k.getLengthInBits(o.getMode(),a)),o.write(e)}for(var d=0,u=0;u<f.length;u++)d+=f[u].dataCount;if(e.getLengthInBits()<=d*8)break}n=a}_(!1,y())},v.createTableTag=function(a,f){a=a||2,f=typeof f>"u"?a*4:f;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+f+"px;",e+='">',e+="<tbody>";for(var u=0;u<v.getModuleCount();u+=1){e+="<tr>";for(var o=0;o<v.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+a+"px;",e+=" height: "+a+"px;",e+=" background-color: ",e+=v.isDark(u,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>",e},v.createSvgTag=function(a,f,e,u){var o={};typeof arguments[0]=="object"&&(o=arguments[0],a=o.cellSize,f=o.margin,e=o.alt,u=o.title),a=a||2,f=typeof f>"u"?a*4:f,e=typeof e=="string"?{text:e}:e||{},e.text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,u=typeof u=="string"?{text:u}:u||{},u.text=u.text||null,u.id=u.text?u.id||"qrcode-title":null;var d=v.getModuleCount()*a+f*2,c,p,b,C,A="",R;for(R="l"+a+",0 0,"+a+" -"+a+",0 0,-"+a+"z ",A+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',A+=o.scalable?"":' width="'+d+'px" height="'+d+'px"',A+=' viewBox="0 0 '+d+" "+d+'" ',A+=' preserveAspectRatio="xMinYMin meet"',A+=u.text||e.text?' role="img" aria-labelledby="'+F([u.id,e.id].join(" ").trim())+'"':"",A+=">",A+=u.text?'<title id="'+F(u.id)+'">'+F(u.text)+"</title>":"",A+=e.text?'<description id="'+F(e.id)+'">'+F(e.text)+"</description>":"",A+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',A+='<path d="',b=0;b<v.getModuleCount();b+=1)for(C=b*a+f,c=0;c<v.getModuleCount();c+=1)v.isDark(b,c)&&(p=c*a+f,A+="M"+p+","+C+R);return A+='" stroke="transparent" fill="black"/>',A+="</svg>",A},v.createDataURL=function(a,f){a=a||2,f=typeof f>"u"?a*4:f;var e=v.getModuleCount()*a+f*2,u=f,o=e-f;return er(e,e,function(d,c){if(u<=d&&d<o&&u<=c&&c<o){var p=Math.floor((d-u)/a),b=Math.floor((c-u)/a);return v.isDark(b,p)?0:1}else return 1})},v.createImgTag=function(a,f,e){a=a||2,f=typeof f>"u"?a*4:f;var u=v.getModuleCount()*a+f*2,o="";return o+="<img",o+=' src="',o+=v.createDataURL(a,f),o+='"',o+=' width="',o+=u,o+='"',o+=' height="',o+=u,o+='"',e&&(o+=' alt="',o+=F(e),o+='"'),o+="/>",o};var F=function(a){for(var f="",e=0;e<a.length;e+=1){var u=a.charAt(e);switch(u){case"<":f+="&lt;";break;case">":f+="&gt;";break;case"&":f+="&amp;";break;case'"':f+="&quot;";break;default:f+=u;break}}return f},ar=function(a){var f=1;a=typeof a>"u"?f*2:a;var e=v.getModuleCount()*f+a*2,u=a,o=e-a,d,c,p,b,C,A={"\u2588\u2588":"\u2588","\u2588 ":"\u2580"," \u2588":"\u2584","  ":" "},R={"\u2588\u2588":"\u2580","\u2588 ":"\u2580"," \u2588":" ","  ":" "},I="";for(d=0;d<e;d+=2){for(p=Math.floor((d-u)/f),b=Math.floor((d+1-u)/f),c=0;c<e;c+=1)C="\u2588",u<=c&&c<o&&u<=d&&d<o&&v.isDark(p,Math.floor((c-u)/f))&&(C=" "),u<=c&&c<o&&u<=d+1&&d+1<o&&v.isDark(b,Math.floor((c-u)/f))?C+=" ":C+="\u2588",I+=a<1&&d+1>=o?R[C]:A[C];I+=`
 `}return e%2&&a>0?I.substring(0,I.length-e-1)+Array(e+1).join("\u2580"):I.substring(0,I.length-1)};return v.createASCII=function(a,f){if(a=a||1,a<2)return ar(f);a-=1,f=typeof f>"u"?a*2:f;var e=v.getModuleCount()*a+f*2,u=f,o=e-f,d,c,p,b,C=Array(a+1).join("\u2588\u2588"),A=Array(a+1).join("  "),R="",I="";for(d=0;d<e;d+=1){for(p=Math.floor((d-u)/a),I="",c=0;c<e;c+=1)b=1,u<=c&&c<o&&u<=d&&d<o&&v.isDark(p,Math.floor((c-u)/a))&&(b=0),I+=b?C:A;for(p=0;p<a;p+=1)R+=I+`
 `}return R.substring(0,R.length-1)},v.renderTo2dContext=function(a,f){f=f||2;for(var e=v.getModuleCount(),u=0;u<e;u++)for(var o=0;o<e;o++)a.fillStyle=v.isDark(u,o)?"black":"white",a.fillRect(o*f,u*f,f,f)},v};P.stringToBytesFuncs={default:function(x){for(var w=[],g=0;g<x.length;g+=1){var l=x.charCodeAt(g);w.push(l&255)}return w}},P.stringToBytes=P.stringToBytesFuncs.default,P.createStringToBytes=function(x,w){var g=(function(){for(var n=rr(x),s=function(){var T=n.read();if(T==-1)throw"eof";return T},t=0,r={};;){var h=n.read();if(h==-1)break;var i=s(),v=s(),_=s(),B=String.fromCharCode(h<<8|i),y=v<<8|_;r[B]=y,t+=1}if(t!=w)throw t+" != "+w;return r})(),l=63;return function(n){for(var s=[],t=0;t<n.length;t+=1){var r=n.charCodeAt(t);if(r<128)s.push(r);else{var h=g[n.charAt(t)];typeof h=="number"?(h&255)==h?s.push(h):(s.push(h>>>8),s.push(h&255)):s.push(l)}}return s}};var D={MODE_NUMBER:1,MODE_ALPHA_NUM:2,MODE_8BIT_BYTE:4,MODE_KANJI:8},O={L:1,M:0,Q:3,H:2},L={PATTERN000:0,PATTERN001:1,PATTERN010:2,PATTERN011:3,PATTERN100:4,PATTERN101:5,PATTERN110:6,PATTERN111:7},k=(function(){var x=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],w=1335,g=7973,l=21522,n={},s=function(t){for(var r=0;t!=0;)r+=1,t>>>=1;return r};return n.getBCHTypeInfo=function(t){for(var r=t<<10;s(r)-s(w)>=0;)r^=w<<s(r)-s(w);return(t<<10|r)^l},n.getBCHTypeNumber=function(t){for(var r=t<<12;s(r)-s(g)>=0;)r^=g<<s(r)-s(g);return t<<12|r},n.getPatternPosition=function(t){return x[t-1]},n.getMaskFunction=function(t){switch(t){case L.PATTERN000:return function(r,h){return(r+h)%2==0};case L.PATTERN001:return function(r,h){return r%2==0};case L.PATTERN010:return function(r,h){return h%3==0};case L.PATTERN011:return function(r,h){return(r+h)%3==0};case L.PATTERN100:return function(r,h){return(Math.floor(r/2)+Math.floor(h/3))%2==0};case L.PATTERN101:return function(r,h){return r*h%2+r*h%3==0};case L.PATTERN110:return function(r,h){return(r*h%2+r*h%3)%2==0};case L.PATTERN111:return function(r,h){return(r*h%3+(r+h)%2)%2==0};default:throw"bad maskPattern:"+t}},n.getErrorCorrectPolynomial=function(t){for(var r=K([1],0),h=0;h<t;h+=1)r=r.multiply(K([1,M.gexp(h)],0));return r},n.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case D.MODE_NUMBER:return 10;case D.MODE_ALPHA_NUM:return 9;case D.MODE_8BIT_BYTE:return 8;case D.MODE_KANJI:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case D.MODE_NUMBER:return 12;case D.MODE_ALPHA_NUM:return 11;case D.MODE_8BIT_BYTE:return 16;case D.MODE_KANJI:return 10;default:throw"mode:"+t}else if(r<41)switch(t){case D.MODE_NUMBER:return 14;case D.MODE_ALPHA_NUM:return 13;case D.MODE_8BIT_BYTE:return 16;case D.MODE_KANJI:return 12;default:throw"mode:"+t}else throw"type:"+r},n.getLostPoint=function(t){for(var r=t.getModuleCount(),h=0,i=0;i<r;i+=1)for(var v=0;v<r;v+=1){for(var _=0,B=t.isDark(i,v),y=-1;y<=1;y+=1)if(!(i+y<0||r<=i+y))for(var T=-1;T<=1;T+=1)v+T<0||r<=v+T||y==0&&T==0||B==t.isDark(i+y,v+T)&&(_+=1);_>5&&(h+=3+_-5)}for(var i=0;i<r-1;i+=1)for(var v=0;v<r-1;v+=1){var E=0;t.isDark(i,v)&&(E+=1),t.isDark(i+1,v)&&(E+=1),t.isDark(i,v+1)&&(E+=1),t.isDark(i+1,v+1)&&(E+=1),(E==0||E==4)&&(h+=3)}for(var i=0;i<r;i+=1)for(var v=0;v<r-6;v+=1)t.isDark(i,v)&&!t.isDark(i,v+1)&&t.isDark(i,v+2)&&t.isDark(i,v+3)&&t.isDark(i,v+4)&&!t.isDark(i,v+5)&&t.isDark(i,v+6)&&(h+=40);for(var v=0;v<r;v+=1)for(var i=0;i<r-6;i+=1)t.isDark(i,v)&&!t.isDark(i+1,v)&&t.isDark(i+2,v)&&t.isDark(i+3,v)&&t.isDark(i+4,v)&&!t.isDark(i+5,v)&&t.isDark(i+6,v)&&(h+=40);for(var N=0,v=0;v<r;v+=1)for(var i=0;i<r;i+=1)t.isDark(i,v)&&(N+=1);var m=Math.abs(100*N/r/r-50)/5;return h+=m*10,h},n})(),M=(function(){for(var x=new Array(256),w=new Array(256),g=0;g<8;g+=1)x[g]=1<<g;for(var g=8;g<256;g+=1)x[g]=x[g-4]^x[g-5]^x[g-6]^x[g-8];for(var g=0;g<255;g+=1)w[x[g]]=g;var l={};return l.glog=function(n){if(n<1)throw"glog("+n+")";return w[n]},l.gexp=function(n){for(;n<0;)n+=255;for(;n>=256;)n-=255;return x[n]},l})();function K(x,w){if(typeof x.length>"u")throw x.length+"/"+w;var g=(function(){for(var n=0;n<x.length&&x[n]==0;)n+=1;for(var s=new Array(x.length-n+w),t=0;t<x.length-n;t+=1)s[t]=x[t+n];return s})(),l={};return l.getAt=function(n){return g[n]},l.getLength=function(){return g.length},l.multiply=function(n){for(var s=new Array(l.getLength()+n.getLength()-1),t=0;t<l.getLength();t+=1)for(var r=0;r<n.getLength();r+=1)s[t+r]^=M.gexp(M.glog(l.getAt(t))+M.glog(n.getAt(r)));return K(s,0)},l.mod=function(n){if(l.getLength()-n.getLength()<0)return l;for(var s=M.glog(l.getAt(0))-M.glog(n.getAt(0)),t=new Array(l.getLength()),r=0;r<l.getLength();r+=1)t[r]=l.getAt(r);for(var r=0;r<n.getLength();r+=1)t[r]^=M.gexp(M.glog(n.getAt(r))+s);return K(t,0).mod(n)},l}var Y=(function(){var x=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],w=function(n,s){var t={};return t.totalCount=n,t.dataCount=s,t},g={},l=function(n,s){switch(s){case O.L:return x[(n-1)*4+0];case O.M:return x[(n-1)*4+1];case O.Q:return x[(n-1)*4+2];case O.H:return x[(n-1)*4+3];default:return}};return g.getRSBlocks=function(n,s){var t=l(n,s);if(typeof t>"u")throw"bad rs block @ typeNumber:"+n+"/errorCorrectionLevel:"+s;for(var r=t.length/3,h=[],i=0;i<r;i+=1)for(var v=t[i*3+0],_=t[i*3+1],B=t[i*3+2],y=0;y<v;y+=1)h.push(w(_,B));return h},g})(),G=function(){var x=[],w=0,g={};return g.getBuffer=function(){return x},g.getAt=function(l){var n=Math.floor(l/8);return(x[n]>>>7-l%8&1)==1},g.put=function(l,n){for(var s=0;s<n;s+=1)g.putBit((l>>>n-s-1&1)==1)},g.getLengthInBits=function(){return w},g.putBit=function(l){var n=Math.floor(w/8);x.length<=n&&x.push(0),l&&(x[n]|=128>>>w%8),w+=1},g},$=function(x){var w=D.MODE_NUMBER,g=x,l={};l.getMode=function(){return w},l.getLength=function(t){return g.length},l.write=function(t){for(var r=g,h=0;h+2<r.length;)t.put(n(r.substring(h,h+3)),10),h+=3;h<r.length&&(r.length-h==1?t.put(n(r.substring(h,h+1)),4):r.length-h==2&&t.put(n(r.substring(h,h+2)),7))};var n=function(t){for(var r=0,h=0;h<t.length;h+=1)r=r*10+s(t.charAt(h));return r},s=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-48;throw"illegal char :"+t};return l},W=function(x){var w=D.MODE_ALPHA_NUM,g=x,l={};l.getMode=function(){return w},l.getLength=function(s){return g.length},l.write=function(s){for(var t=g,r=0;r+1<t.length;)s.put(n(t.charAt(r))*45+n(t.charAt(r+1)),11),r+=2;r<t.length&&s.put(n(t.charAt(r)),6)};var n=function(s){if("0"<=s&&s<="9")return s.charCodeAt(0)-48;if("A"<=s&&s<="Z")return s.charCodeAt(0)-65+10;switch(s){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+s}};return l},V=function(x){var w=D.MODE_8BIT_BYTE,g=x,l=P.stringToBytes(x),n={};return n.getMode=function(){return w},n.getLength=function(s){return l.length},n.write=function(s){for(var t=0;t<l.length;t+=1)s.put(l[t],8)},n},q=function(x){var w=D.MODE_KANJI,g=x,l=P.stringToBytesFuncs.SJIS;if(!l)throw"sjis not supported.";(function(t,r){var h=l(t);if(h.length!=2||(h[0]<<8|h[1])!=r)throw"sjis not supported."})("\u53CB",38726);var n=l(x),s={};return s.getMode=function(){return w},s.getLength=function(t){return~~(n.length/2)},s.write=function(t){for(var r=n,h=0;h+1<r.length;){var i=(255&r[h])<<8|255&r[h+1];if(33088<=i&&i<=40956)i-=33088;else if(57408<=i&&i<=60351)i-=49472;else throw"illegal char at "+(h+1)+"/"+i;i=(i>>>8&255)*192+(i&255),t.put(i,13),h+=2}if(h<r.length)throw"illegal char at "+(h+1)},s},j=function(){var x=[],w={};return w.writeByte=function(g){x.push(g&255)},w.writeShort=function(g){w.writeByte(g),w.writeByte(g>>>8)},w.writeBytes=function(g,l,n){l=l||0,n=n||g.length;for(var s=0;s<n;s+=1)w.writeByte(g[s+l])},w.writeString=function(g){for(var l=0;l<g.length;l+=1)w.writeByte(g.charCodeAt(l))},w.toByteArray=function(){return x},w.toString=function(){var g="";g+="[";for(var l=0;l<x.length;l+=1)l>0&&(g+=","),g+=x[l];return g+="]",g},w},z=function(){var x=0,w=0,g=0,l="",n={},s=function(r){l+=String.fromCharCode(t(r&63))},t=function(r){if(!(r<0)){if(r<26)return 65+r;if(r<52)return 97+(r-26);if(r<62)return 48+(r-52);if(r==62)return 43;if(r==63)return 47}throw"n:"+r};return n.writeByte=function(r){for(x=x<<8|r&255,w+=8,g+=1;w>=6;)s(x>>>w-6),w-=6},n.flush=function(){if(w>0&&(s(x<<6-w),x=0,w=0),g%3!=0)for(var r=3-g%3,h=0;h<r;h+=1)l+="="},n.toString=function(){return l},n},rr=function(x){var w=x,g=0,l=0,n=0,s={};s.read=function(){for(;n<8;){if(g>=w.length){if(n==0)return-1;throw"unexpected end of file./"+n}var r=w.charAt(g);if(g+=1,r=="=")return n=0,-1;if(r.match(/^\s$/))continue;l=l<<6|t(r.charCodeAt(0)),n+=6}var h=l>>>n-8&255;return n-=8,h};var t=function(r){if(65<=r&&r<=90)return r-65;if(97<=r&&r<=122)return r-97+26;if(48<=r&&r<=57)return r-48+52;if(r==43)return 62;if(r==47)return 63;throw"c:"+r};return s},tr=function(x,w){var g=x,l=w,n=new Array(x*w),s={};s.setPixel=function(i,v,_){n[v*g+i]=_},s.write=function(i){i.writeString("GIF87a"),i.writeShort(g),i.writeShort(l),i.writeByte(128),i.writeByte(0),i.writeByte(0),i.writeByte(0),i.writeByte(0),i.writeByte(0),i.writeByte(255),i.writeByte(255),i.writeByte(255),i.writeString(","),i.writeShort(0),i.writeShort(0),i.writeShort(g),i.writeShort(l),i.writeByte(0);var v=2,_=r(v);i.writeByte(v);for(var B=0;_.length-B>255;)i.writeByte(255),i.writeBytes(_,B,255),B+=255;i.writeByte(_.length-B),i.writeBytes(_,B,_.length-B),i.writeByte(0),i.writeString(";")};var t=function(i){var v=i,_=0,B=0,y={};return y.write=function(T,E){if(T>>>E)throw"length over";for(;_+E>=8;)v.writeByte(255&(T<<_|B)),E-=8-_,T>>>=8-_,B=0,_=0;B=T<<_|B,_=_+E},y.flush=function(){_>0&&v.writeByte(B)},y},r=function(i){for(var v=1<<i,_=(1<<i)+1,B=i+1,y=h(),T=0;T<v;T+=1)y.add(String.fromCharCode(T));y.add(String.fromCharCode(v)),y.add(String.fromCharCode(_));var E=j(),N=t(E);N.write(v,B);var m=0,U=String.fromCharCode(n[m]);for(m+=1;m<n.length;){var H=String.fromCharCode(n[m]);m+=1,y.contains(U+H)?U=U+H:(N.write(y.indexOf(U),B),y.size()<4095&&(y.size()==1<<B&&(B+=1),y.add(U+H)),U=H)}return N.write(y.indexOf(U),B),N.write(_,B),N.flush(),E.toByteArray()},h=function(){var i={},v=0,_={};return _.add=function(B){if(_.contains(B))throw"dup key:"+B;i[B]=v,v+=1},_.size=function(){return v},_.indexOf=function(B){return i[B]},_.contains=function(B){return typeof i[B]<"u"},_};return s},er=function(x,w,g){for(var l=tr(x,w),n=0;n<w;n+=1)for(var s=0;s<x;s+=1)l.setPixel(s,n,g(s,n));var t=j();l.write(t);for(var r=z(),h=t.toByteArray(),i=0;i<h.length;i+=1)r.writeByte(h[i]);return r.flush(),"data:image/gif;base64,"+r};return P})();(function(){qrcode.stringToBytesFuncs["UTF-8"]=function(P){function D(O){for(var L=[],k=0;k<O.length;k++){var M=O.charCodeAt(k);M<128?L.push(M):M<2048?L.push(192|M>>6,128|M&63):M<55296||M>=57344?L.push(224|M>>12,128|M>>6&63,128|M&63):(k++,M=65536+((M&1023)<<10|O.charCodeAt(k)&1023),L.push(240|M>>18,128|M>>12&63,128|M>>6&63,128|M&63))}return L}return D(P)}})(),(function(P){typeof define=="function"&&define.amd?define([],P):typeof exports=="object"&&(module.exports=P())})(function(){return qrcode});
@@ -3935,7 +4123,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const A = window.APP;
   const C = window.CLOUD = { on: false, cfg: null, st: 'kapalı', pending: 0 };
   const DOMAIN = 'tobbetu-sbp.app', SYNC = ['patients', 'visits', 'disps'];
-  const SHARED = ['kurum1', 'kurum2', 'kurum3', 'hekim', 'altBilgi', 'logo', 'coCut', 'ftndOlcek', 'bantProtokol', 'kodOnEk', 'hedef1y', 'mevcut', 'sbpKural', 'polTel', 'paketFiyat', 'merkezler', 'kullaniciMerkez'];
+  const SHARED = ['kurum1', 'kurum2', 'kurum3', 'hekim', 'altBilgi', 'logo', 'coCut', 'ftndOlcek', 'bantProtokol', 'kodOnEk', 'hedef1y', 'mevcut', 'sbpKural', 'polTel', 'paketFiyat', 'merkezler', 'kullaniciMerkez', 'yedekGun', 'yedekDegisiklik'];
   const te = new TextEncoder(), td = new TextDecoder();
   const esc = t => A.esc(t);
   const b64 = u8 => { u8 = new Uint8Array(u8); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -3959,7 +4147,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const COL = m => m === 'rteu' ? 'records_rteu' : 'records';
   const recM = (s, o) => { if (!o) return 'tobb'; if (s === 'patients') return o.merkez || 'tobb'; const p = A.patients.find(x => x.id === o.patientId) || (A.controls || []).find(x => x.id === o.patientId); return (p && p.merkez) || 'tobb'; };
   const myM = () => (A.user && A.user.merkez) || 'tobb';
-  const allowedM = () => A.isAdmin() ? ['tobb', 'rteu'] : [myM()];
+  const allowedM = () => (A.isAdmin() || myM() === '*') ? ['tobb', 'rteu'] : [myM()];
 
   // ------------------------------------------------------------ yapılandırma ve SDK
   C.loadConfig = async () => {
@@ -4007,12 +4195,13 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const isNew = op === 'put' && !findAny(s, id);
       const kod = s === 'patients' ? (cur || {}).kod : (A.patients.find(p => p.id === (cur || {}).patientId) || {}).kod;
       const prev = outbox[s + '_' + id];
-      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '', m: cur ? recM(s, cur) : ((prev && prev.m) || (A.isAdmin() ? '*' : myM())) };
+      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '', m: cur ? recM(s, cur) : ((prev && prev.m) || ((A.isAdmin() || myM() === '*') ? '*' : myM())) };
       saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 700);
     }
   };
   const sig = () => JSON.stringify(SHARED.map(x => A.settings[x]));
   C.queueSettings = () => { if (!C.on || !A.isAdmin()) return; const g = sig(); if (g === A.settings._ssig) return; A.settings._ssig = g; A.settings._supd = Date.now(); A.saveSettings(true); outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle', kod: '' }; saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 700); };
+  C.logBackup = async (m, e) => { if (!C.canSync()) return; await F.setDoc(D(COL(m), 'yedek_' + m), { s: 'yedek', del: false, m, t: e.t, by: e.by, n: e.n, tur: e.tur, upd: e.t, srv: F.serverTimestamp() }); };
   C.canSync = () => !!(C.on && A.user && DK && auth && auth.currentUser && navigator.onLine && pullOk);
   async function flush() {
     if (flushing || !C.canSync()) { chip(); return; }
@@ -4043,6 +4232,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       if ((A.settings._supd || 0) >= d.upd) return false;
       const o = await dec(d); SHARED.forEach(x => { if (o[x] !== undefined) A.settings[x] = o[x]; }); A.settings._supd = d.upd; A.settings._ssig = sig(); await A.saveSettings(true); return true;
     }
+    if (d.s === 'yedek') { if (A.yedekRemote && d.m && d.t) await A.yedekRemote(d.m, { t: d.t, by: d.by || '', n: d.n || 0, tur: d.tur || '' }); return false; }
     const s = d.s, id = key.slice(s.length + 1); if (!SYNC.includes(s)) return false;
     const local = findAny(s, id);
     if (col && local && COL(recM(s, local)) !== col) return false; // başka merkezin koleksiyonundaki eski kopya: yok say
@@ -4087,7 +4277,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         await fixCodes(); setSt('eşit'); flush(); resolve();
       };
       const fail = e => { console.warn('dinleme', e); pullOk = false; setSt(isNet(e) ? 'çevrimdışı' : 'hata'); if (/permission/.test(e.code || '')) A.toast('Bu merkezin kayıtlarına erişim yetkiniz yok ya da sunucu kuralları güncel değil.', 'bad'); resolve(); };
-      const primary = COL(myM());
+      const primary = COL(myM() === '*' ? 'tobb' : myM());
       for (const col of cols) {
         const lk = col === 'records' ? 'cloudLast' : 'cloudLast_' + col;
         (async () => {
@@ -4257,14 +4447,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     try {
       await sdk(); const qs = await F.getDocs(F.collection(db, 'members')); const L = []; qs.forEach(d => L.push(Object.assign({ uid: d.id }, d.data())));
       L.sort((a, b) => a.u.localeCompare(b.u, 'tr'));
-      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Merkez</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.rol === 'yonetici' ? 'Tüm merkezler' : esc((A.center ? A.center(m.merkez || 'tobb').ad : (m.merkez || 'tobb')))}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Merkez</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.rol === 'yonetici' || m.merkez === '*' ? 'Tüm merkezler' : esc((A.center ? A.center(m.merkez || 'tobb').ad : (m.merkez || 'tobb')))}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
       el.querySelectorAll('[data-crs]').forEach(b => b.onclick = () => userModal(L.find(x => x.uid === b.dataset.crs)));
       el.querySelectorAll('[data-cdl]').forEach(b => b.onclick = async () => { const m = L.find(x => x.uid === b.dataset.cdl); if (!await A.confirmBox(`${m.u} kullanıcısı silinsin mi?`, 'Sil', true, 'Kullanıcı artık giriş yapamaz. Girdiği kayıtlar ortak kayıtta kalır.')) return; try { await F.deleteDoc(D('directory', await dirId(m.u))); await F.deleteDoc(D('members', m.uid)); A.toast('Kullanıcı silindi'); listUsers(); } catch (e) { A.toast(errTr(e), 'bad'); } });
     } catch (e) { el.textContent = errTr(e); }
   }
   function userModal(old) {
     const pw = tmpPw();
-    const m = A.modal(`<h3>${old ? 'Geçici şifre ver: ' + esc(old.u) : 'Kullanıcı ekle'}</h3>${old ? '' : '<label class="lbl">Kullanıcı adı</label><input id="n1" autocapitalize="off" spellcheck="false" placeholder="ör. cennet"><label class="lbl" style="margin-top:8px">Ad soyad / unvan</label><input id="n2"><label class="lbl" style="margin-top:8px">Rol</label><select id="n3"><option value="kullanici">Kullanıcı</option><option value="yonetici">Yönetici</option></select><label class="lbl" style="margin-top:8px">Merkez</label><select id="n5">' + (A.merkezler ? A.merkezler().map(x => `<option value="${x.id}">${esc(x.ad)}</option>`).join('') : '') + '</select>'}
+    const m = A.modal(`<h3>${old ? 'Geçici şifre ver: ' + esc(old.u) : 'Kullanıcı ekle'}</h3>${old ? '' : '<label class="lbl">Kullanıcı adı</label><input id="n1" autocapitalize="off" spellcheck="false" placeholder="ör. cennet"><label class="lbl" style="margin-top:8px">Ad soyad / unvan</label><input id="n2"><label class="lbl" style="margin-top:8px">Rol</label><select id="n3"><option value="kullanici">Kullanıcı</option><option value="yonetici">Yönetici</option></select><label class="lbl" style="margin-top:8px">Merkez</label><select id="n5">' + (A.merkezler ? A.merkezler().map(x => `<option value="${x.id}">${esc(x.ad)}</option>`).join('') : '') + '<option value="*">Tüm merkezler (iki merkezi de görür; kullanıcı yönetemez)</option></select>'}
       <label class="lbl" style="margin-top:8px">Geçici şifre</label><input id="n4" value="${pw}" autocomplete="off"><p class="small-note">Bu şifreyi kullanıcıya iletin; ilk girişte kendi şifresini belirleyecek.${old ? ' Eski şifresi geçersiz olur.' : ''}</p>
       <div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="no">${old ? 'Geçici şifre ver' : 'Ekle'}</button></div>`);
     A.$('#no', m).onclick = async () => {
@@ -4276,7 +4466,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         await sdk();
         if (!old && (await F.getDoc(D('directory', await dirId(u)))).exists()) throw new Error('Bu kullanıcı adı zaten var');
         await putMember(u, old ? old.ad : A.$('#n2', m).value.trim(), old ? old.rol : A.$('#n3', m).value, p, true, old ? (old.merkez || 'tobb') : (A.$('#n5', m) ? A.$('#n5', m).value : 'tobb'));
-        if (!old && A.$('#n5', m)) { A.settings.kullaniciMerkez = A.settings.kullaniciMerkez || {}; A.settings.kullaniciMerkez[u] = A.$('#n5', m).value; await A.saveSettings(); }
+        if (!old && A.$('#n5', m) && A.$('#n5', m).value !== '*') { A.settings.kullaniciMerkez = A.settings.kullaniciMerkez || {}; A.settings.kullaniciMerkez[u] = A.$('#n5', m).value; await A.saveSettings(); }
         if (old) await F.deleteDoc(D('members', old.uid));
         m.remove(); A.toast(old ? `${u} için geçici şifre tanımlandı` : `${u} eklendi`); listUsers();
       } catch (e) { A.$('#no', m).disabled = false; A.toast(e.code ? errTr(e) : e.message, 'bad'); }
@@ -4463,7 +4653,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.route('analiz', async () => {
     const all = A.patients; const groups = [...new Set(all.map(grpName))].sort();
     main(`<div class="page-h"><div><h1>Analiz ve araştırma</h1><p class="muted">Tanımlayıcı istatistik, sonlanımlar, Kaplan–Meier, yan etkiler. Excel ve PDF olarak dışa aktarılabilir. Kontrol grupları ve grup karşılaştırması: <a href="#/kontrol">Kontrol grubu</a>.</p></div>
-      <div class="btns" ${A.isAdmin() ? '' : 'style="display:none"'}><button class="btn primary" id="xl"><i data-i="sheet"></i> Excel (akademik)</button><button class="btn ghost" id="csv"><i data-i="download"></i> CSV veri seti</button><button class="btn ghost" id="pdf"><i data-i="pdf"></i> PDF rapor</button></div></div>
+      <div class="btns" ${A.isAdmin() || A.allCenters() ? '' : 'style="display:none"'}><button class="btn primary" id="xl"><i data-i="sheet"></i> Excel (akademik)</button><button class="btn ghost" id="csv"><i data-i="download"></i> CSV veri seti</button><button class="btn ghost" id="pdf"><i data-i="pdf"></i> PDF rapor</button></div></div>
       <div class="card"><div class="filters">
         <label class="dt">Başvuru <input type="date" id="fb" value="${F.bas}"></label><label class="dt">– <input type="date" id="fe" value="${F.bit}"></label>
         <select id="fr"><option value="">Tüm tedaviler</option>${groups.map(g => `<option ${g === F.rejim ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -4508,13 +4698,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     $('#pdf').onclick = () => { const P = filtered(), an = analytics(P); A.PDF.analysis({ P, an, t1: table1(P), ot: outcomesTable(an), km: kmData(P), se: sideTable(P), bg: TP.map((t, j) => ({ t, c: byGroupTable(P, an, j, 'contCo'), a: byGroupTable(P, an, j, 'abst7co') })), methods: methodsText(P, an), filt: { ...F } }); };
   });
 
-  function exportExcel(P) {
-    const an = analytics(P), s = A.cs();
+  A.exportExcel = (P, m) => exportExcel(P, m);
+  function exportExcel(P, merkez) {
+    const an = analytics(P), s = A.cs(merkez);
     const title = (t, sub) => [[t], [sub || `${s.kurum1} · ${s.kurum2} · ${s.kurum3} · oluşturma ${new Date().toLocaleString('tr-TR')}`]];
     const sheets = [];
     // 1. Hastalar (kimlikli)
     const ph = ['Çalışma kodu', 'Dosya no', 'T.C.', 'Ad', 'Soyad', 'Doğum', 'Yaş', 'Cinsiyet', 'Telefon', 'Başvuru', 'Adet/gün', 'Paket-yıl', 'FTND', 'Evre', 'Tedavi', 'Bırakma tarihi', 'Durum', 'Araştırma onamı', 'HSYS işleme alındı'];
-    sheets.push({ name: 'Hastalar (kimlikli)', title: true, filter: true, rows: [...title('Hasta listesi — kimlik bilgisi içerir (KVKK: kurum dışına çıkarmayın); yalnız bu merkezin hastaları'), ph, ...P.filter(p => !A.foreign(p)).map(p => { const Sm = summary(p); return [p.kod, p.dosyaNo, p.tc, p.ad, p.soyad, p.dogum, Sm.yas, p.cinsiyet, p.tel, p.basvuru, num((p.ilk || {}).adet), Sm.pky != null ? +Sm.pky.toFixed(1) : '', Sm.ft, Sm.st ? Sm.st.ad : '', Sm.rejim || '', p.plan && p.plan.birakmaTarihi, Sm.durum, p.arastirmaOnam, (p.hsys || {}).islemeAlindi]; })] });
+    sheets.push({ name: 'Hastalar (kimlikli)', title: true, filter: true, rows: [...title('Hasta listesi — kimlik bilgisi içerir (KVKK: kurum dışına çıkarmayın); yalnız bu merkezin hastaları'), ph, ...P.filter(p => merkez ? A.recCenter(p) === merkez : !A.foreign(p)).map(p => { const Sm = summary(p); return [p.kod, p.dosyaNo, p.tc, p.ad, p.soyad, p.dogum, Sm.yas, p.cinsiyet, p.tel, p.basvuru, num((p.ilk || {}).adet), Sm.pky != null ? +Sm.pky.toFixed(1) : '', Sm.ft, Sm.st ? Sm.st.ad : '', Sm.rejim || '', p.plan && p.plan.birakmaTarihi, Sm.durum, p.arastirmaOnam, (p.hsys || {}).islemeAlindi]; })] });
     // 2. Araştırma veri seti
     const rs = P.map(p => rowOf(p, an)); const keys = Object.keys(rs[0] || rowOf({ ilk: {}, plan: {}, id: 'x' }, an));
     sheets.push({ name: 'Araştırma veri seti', header: 0, filter: true, rows: [keys, ...rs.map(r => keys.map(k => r[k] == null ? '' : r[k]))] });
@@ -4541,7 +4732,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     // 10. Yöntem
     A.controlSheets(P, { ornek: F.ornek }).forEach(x => sheets.push(x));
     sheets.push({ name: 'Yöntem', title: true, wrap: true, widths: [140], rows: [...title('Yöntem metni taslağı'), ...methodsText(P, an).split('\n').filter(Boolean).map(x => [x])] });
-    download(XLSX.build(sheets, { title: 'Sigara Bırakma Polikliniği veri seti', author: s.hekim }), fileName('SBP_akademik', today()) + '.xlsx');
+    download(XLSX.build(sheets, { title: 'Sigara Bırakma Polikliniği veri seti', author: s.hekim }), fileName('SBP_akademik' + (merkez ? '_' + A.prefixOf(merkez) : ''), today()) + '.xlsx');
     toast('Excel dosyası oluşturuldu');
   }
   A.rowOf = rowOf; A.table1 = table1;
@@ -4592,9 +4783,9 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
 
   // ------------------------------------------------------------ ayarlar
   async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sbp:' + s)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
-  A.route('ayarlar', async () => {
+  A.route('ayarlar', async (_, q) => {
     const s = A.settings; const f = A.form(s);
-    if (A.cloud && !A.isAdmin()) { main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ortak kayıt</p></div></div>${CLOUD.accountHTML()}<div class="card"><p class="muted">Kurum ayarları, kullanıcılar, yedek ve toplu işlemler yalnızca yönetici tarafından yönetilir.</p></div>`); CLOUD.bindAccount(); return; }
+    if (A.cloud && !A.isAdmin()) { main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ortak kayıt</p></div></div>${CLOUD.accountHTML()}${await A.yedekCardHTML()}<div class="card"><p class="muted">Kurum ayarları, kullanıcılar, geri yükleme ve toplu işlemler yalnızca yönetici tarafından yönetilir.</p></div>`); CLOUD.bindAccount(); A.icons($('#ycard')); A.bindYedek($('#ycard')); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); return; }
     main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ${A.cloud ? 'ortak kayıt (uçtan uca şifreli) + bu cihazda çevrimdışı kopya' : 'veriler yalnız bu cihazda (IndexedDB)'}</p></div></div>${A.cloud ? CLOUD.accountHTML() : ''}
       <div class="card" id="sf"><div class="card-h"><h2>Varsayılan kurum bilgileri</h2><span class="muted sm">Merkez profilinde boş bırakılan alanlar için</span></div><div class="grid">
         ${f.text('kurum1', 'Kurum (1. satır)', { w: 4 })}${f.text('kurum2', 'Anabilim dalı (2. satır)', { w: 4 })}${f.text('kurum3', 'Birim (3. satır)', { w: 4 })}
@@ -4615,10 +4806,10 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         ${A.usersDirty() ? `<div class="alert warn" style="margin-top:10px"><i data-i="alert"></i><span><b>Kullanıcı değişiklikleri yalnız bu cihazda.</b> Tüm bilgisayarlarda geçerli olması için <b>Kullanıcı dosyasını indir</b> ile <code>users.json</code> dosyasını alın ve GitHub deposuna (TOBBETU-SBP › Add file › Upload files) yükleyin. Diğer cihazlar internete bağlandıklarında listeyi kendiliğinden alır.</span></div>` : ''}
         <p class="small-note">Kullanıcı listesi uygulamayla birlikte yayımlanır; şifreler dosyada yalnızca özet olarak bulunur, yine de güçlü ve başka yerde kullanılmayan şifre seçin. Hasta kayıtları cihazlar arasında paylaşılmaz; aktarım yedek dosyasıyladır. Şifre unutulursa giriş ekranındaki <b>Şifremi unuttum</b> ile hatırlatma sorusu yanıtlanarak yeni şifre belirlenir.</p></div>`}
       <div class="card"><div class="card-h"><h2>Veri</h2></div><div class="btn-row">
-        <button class="btn primary" id="bk"><i data-i="download"></i> Tam yedek al (JSON)</button><label class="btn ghost"><input type="file" accept=".json,application/json" id="rs" hidden><i data-i="upload"></i> Yedekten geri yükle</label>
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
         <button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
-        <p class="small-note">Yedek dosyası şifrelenmemiştir ve kimlik bilgisi içerir; kurumun güvenli depolama alanında saklayın (KVKK). Tarayıcı verilerinin silinmesi kayıtları da siler. Cihazlar arası aktarım yedek dosyasıyla yapılır.</p></div>`);
+        <p class="small-note">Tarayıcı verilerinin silinmesi bu cihazdaki kayıtları da siler; yedekleme için Yedekleme kartını kullanın.</p></div><div id="yslot"></div>`);
+    { const ys = $('#yslot'); ys.outerHTML = await A.yedekCardHTML(); A.icons($('#ycard')); A.bindYedek($('#ycard')); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); }
     const save = A.debounce(async () => { s.coCut = num(s.coCut) || 6; s.ftndOlcek = +s.ftndOlcek || 5; await A.saveSettings(); header(); });
     A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.bindMerkez(async re => { save(); if (re) { await save.flush(); A.router(); } }); A.leave = () => save.flush();
     $$('[data-mv]').forEach(b => b.onclick = () => { const k = b.getAttribute('data-mv'); s.mevcut[k] = s.mevcut[k] === false; b.classList.toggle('on', s.mevcut[k] !== false); save(); });
@@ -4646,8 +4837,6 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     $$('[data-udel]').forEach(b => b.onclick = async () => { const nm = b.dataset.udel; if (!await confirmBox(`${nm} kullanıcısı silinsin mi?`, 'Sil', true, A.users().length === 1 ? 'Son kullanıcı silinirse giriş ekranı kapanır.' : 'Tüm cihazlardan kalkması için ardından kullanıcı dosyasını yeniden yayımlayın.')) return; A.putUser({ u: nm, del: true, upd: Date.now() }); if (A.user && A.user.u === nm && A.users().length) A.logout(); else if (!A.users().length) A.login(null); await A.saveSettings(); toast('Kullanıcı silindi'); A.router(); });
     }
     if ($('#pinx')) $('#pinx').onclick = async () => { s.pinHash = null; await A.saveSettings(); toast('PIN kaldırıldı'); A.router(); };
-    $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
-    $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
     $('#demo').onclick = async () => { await demo(); if (!(A.controls || []).some(c => c.ornek)) { let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; await A.demoControls(rnd, a => a[Math.floor(rnd() * a.length)]); } toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
     $('#demox').onclick = async () => { for (const c of (A.controls || []).filter(x => x.ornek)) await DB.del('patients', c.id); for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
@@ -4736,7 +4925,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, key, 256);
     return { salt: b64(salt), hash: b64(new Uint8Array(bits)), it }; };
   A.user = null;
-  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid, merkez: u.merkez || undefined } : null; if (A.user && A.cloud && A.purgeForeign) A.purgeForeign(); if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
+  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid, merkez: u.merkez || undefined } : null; if (A.user && A.cloud && A.purgeForeign) A.purgeForeign(); if (A.user && A.yedekOnLogin) setTimeout(() => A.yedekOnLogin(), 2500); if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
   A.isAdmin = () => !A.cloud || !!(A.user && A.user.rol === 'yonetici');
   A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); if (A.cloud) CLOUD.stop(); lock(last); };
   function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u}${A.cloud ? ' · ' + (A.user.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı') : ''} — oturumu kapat`; } }
@@ -4809,7 +4998,9 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.setTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('sbp-theme', t); } catch (e) { } const b = $('#themeBtn'); if (b) { b.innerHTML = `${A.svgIcon(THEMES[t][0])}<b>${THEMES[t][1]}</b>`; } };
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   if (mq) { const f = () => document.documentElement.classList.toggle('sys-dark', mq.matches); f(); (mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f)); }
-  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) mc.textContent = 'Merkez: ' + s.merkezAd; }
+  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) { const multi = A.allCenters && A.allCenters(); mc.textContent = 'Merkez: ' + s.merkezAd + (multi ? ' ▾' : ''); mc.classList.toggle('click', !!multi); mc.title = multi ? 'Yeni kayıtların açılacağı merkezi değiştir (tüm merkezleri görürsünüz)' : 'Bu oturumun merkezi';
+      mc.onclick = multi ? () => { const m = A.modal(`<h3>Çalışılan merkez</h3><p class="muted sm">İki merkezin kayıtlarını da görürsünüz. Seçtiğiniz merkez yeni hasta kaydında, kod önekinde (TOBB-/RTEU-) ve PDF başlığında kullanılır.</p><select id="msw">${A.merkezler().map(x => `<option value="${x.id}" ${x.id === A.myCenter() ? 'selected' : ''}>${esc(x.ad)}</option>`).join('')}</select><div class="modal-actions"><button class="btn ghost" id="mswx">Vazgeç</button><button class="btn primary" id="mswo">Seç</button></div>`);
+        $('#mswx', m).onclick = () => m.remove(); $('#mswo', m).onclick = () => { A.setDeviceCenter($('#msw', m).value); m.remove(); header(); A.router(); toast('Çalışılan merkez: ' + A.center().ad); }; } : null; } }
 
   async function boot() {
     await A.loadAll(); await loadRemoteUsers(); await CLOUD.loadConfig(); header(); A.setTheme(A.theme());
@@ -4832,7 +5023,6 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       let rl = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (!rl) { rl = true; location.reload(); } });
     }).catch(() => { });
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
-    const lb = await DB.meta('lastBackup'); if (A.patients.length > 5 && (!lb || Date.now() - new Date(lb) > 7 * 864e5)) setTimeout(() => toast('Son 7 günde yedek alınmadı: Ayarlar › Tam yedek al.', 'warn'), 1500);
   }
   document.addEventListener('DOMContentLoaded', () => { A.icons(document); boot(); });
 })();

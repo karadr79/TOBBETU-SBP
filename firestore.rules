@@ -9,6 +9,9 @@ service cloud.firestore {
     function isAdmin() { return isMember() && get(memberPath()).data.rol == 'yonetici'; }
     // Kullanıcının merkezi (alan yoksa TOBB ETÜ). Yönetici tüm merkezleri görür.
     function memberCenter() { return get(memberPath()).data.get('merkez', 'tobb'); }
+    // merkez '*': iki merkezi de görür ve yazar (kullanıcı yönetimi yetkisi yoktur)
+    function seesTobb() { return isAdmin() || memberCenter() in ['tobb', '*']; }
+    function seesRteu() { return isAdmin() || memberCenter() in ['rteu', '*']; }
     function isSetupAdmin() { return signedIn() && exists(/databases/$(database)/documents/meta/setup)
       && get(/databases/$(database)/documents/meta/setup).data.admin == request.auth.uid; }
 
@@ -37,14 +40,14 @@ service cloud.firestore {
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
-    // Şifreli kayıtlar — TOBB ETÜ merkezi ve ortak ayarlar. RTEÜ kullanıcıları yalnız ortak ayar belgesini okuyabilir.
+    // Şifreli kayıtlar — TOBB ETÜ merkezi ('yedek' belgesi: son yedeğin tarihi/kişisi, hasta verisi içermez) ve ortak ayarlar. RTEÜ kullanıcıları yalnız ortak ayar belgesini okuyabilir.
     match /records/{id} {
-      allow get: if isMember() && (isAdmin() || memberCenter() == 'tobb' || id == 'settings_shared');
-      allow list: if isMember() && (isAdmin() || memberCenter() == 'tobb');
+      allow get: if isMember() && (seesTobb() || id == 'settings_shared');
+      allow list: if isMember() && seesTobb();
       allow create, update: if isMember()
-        && request.resource.data.s in ['patients', 'visits', 'disps', 'settings']
+        && request.resource.data.s in ['patients', 'visits', 'disps', 'settings', 'yedek']
         && (request.resource.data.s != 'settings' || isAdmin())
-        && (request.resource.data.s == 'settings' || isAdmin() || memberCenter() == 'tobb')
+        && (request.resource.data.s == 'settings' || seesTobb())
         && (request.resource.data.s == 'settings' || request.resource.data.get('m', 'tobb') == 'tobb')
         && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
         && request.resource.data.size() < 20;
@@ -53,9 +56,9 @@ service cloud.firestore {
 
     // Şifreli kayıtlar — RTEÜ merkezi. Yalnız RTEÜ kullanıcıları ve yönetici.
     match /records_rteu/{id} {
-      allow read: if isMember() && (isAdmin() || memberCenter() == 'rteu');
-      allow create, update: if isMember() && (isAdmin() || memberCenter() == 'rteu')
-        && request.resource.data.s in ['patients', 'visits', 'disps']
+      allow read: if isMember() && seesRteu();
+      allow create, update: if isMember() && seesRteu()
+        && request.resource.data.s in ['patients', 'visits', 'disps', 'yedek']
         && request.resource.data.get('m', '') == 'rteu'
         && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
         && request.resource.data.size() < 20;

@@ -1,5 +1,5 @@
 /* Çevrimdışı çalışma: uygulama kabuğu önbelleğe alınır; veriler IndexedDB'dedir. Yeni sürümde VERSION artırılır. */
-const VERSION = 'sbp-tobbetu-v1.9.0-9538cc4bcf';
+const VERSION = 'sbp-tobbetu-v1.10.0-136d5647df';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'app-icon.svg', 'logo.png', 'icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'fb.js'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS))); });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });

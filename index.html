@@ -674,6 +674,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .hyil { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .hy { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--soft-2); }
 .hy span { flex: 1; font-weight: 600; font-size: .88rem; } .hy input { width: 80px; } .hy em { font-style: normal; color: var(--muted); font-size: .85rem; }
+.tbl.cmp td:first-child { min-width: 250px; white-space: normal; font-weight: 600; } .tbl.cmp td, .tbl.cmp th { white-space: nowrap; } .tbl.cmp th { white-space: normal; min-width: 120px; vertical-align: bottom; }
+.tbl.cmp td.sig { font-weight: 800; color: var(--head); } .tbl.cmp tr.grp td { background: var(--soft) !important; color: var(--head); font-weight: 750; }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -693,6 +695,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
     <a href="#/hastalar"><i data-i="users"></i><span>Hastalar</span></a>
     <a href="#/takvim"><i data-i="calendar"></i><span>Kontroller</span></a>
     <a href="#/analiz"><i data-i="chart"></i><span>Analiz</span></a>
+    <a href="#/kontrol"><i data-i="users"></i><span>Kontrol grubu</span></a>
     <a href="#/kilavuz"><i data-i="book"></i><span>Kılavuz</span></a>
     <a href="#/ayarlar"><i data-i="gear"></i><span>Ayarlar</span></a>
     <div class="nav-foot">Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve SBP/HSYS kuralları ile uyumlu. Karar destek aracıdır; nihai karar hekime aittir.</div>
@@ -701,7 +704,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.6.0';</script>
+<script>window.APP_VERSION='1.7.0';</script>
 <script>
 /** @license
  *
@@ -2228,7 +2231,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function loadAll() {
     const s = (await DB.meta('settings')) || {};
     APP.settings = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), s); APP.settings.mevcut = Object.assign({}, DEFAULTS.mevcut, s.mevcut || {});
-    APP.patients = await DB.all('patients'); APP.visits = await DB.all('visits'); APP.disps = await DB.all('disps');
+    const allP = await DB.all('patients'); APP.patients = allP.filter(p => p.tur !== 'kontrol'); APP.controls = allP.filter(p => p.tur === 'kontrol'); APP.visits = await DB.all('visits'); APP.disps = await DB.all('disps');
   }
   const saveSettings = async noSync => { await DB.meta('settings', APP.settings); if (!noSync && APP.cloud && window.CLOUD && APP.isAdmin && APP.isAdmin()) window.CLOUD.queueSettings(); };
   const patient = id => APP.patients.find(p => p.id === id);
@@ -2236,7 +2239,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const initials = p => ((p.ad || '?')[0] + ((p.soyad || '')[0] || '')).toLocaleUpperCase('tr');
   const visitsOf = id => APP.visits.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
   const dispsOf = id => APP.disps.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
-  async function savePatient(p) { p.updatedAt = new Date().toISOString(); await DB.put('patients', p); const i = APP.patients.findIndex(x => x.id === p.id); if (i < 0) APP.patients.push(p); else APP.patients[i] = p; }
+  async function savePatient(p) { p.updatedAt = new Date().toISOString(); await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
   async function saveVisit(v) { await DB.put('visits', v); const i = APP.visits.findIndex(x => x.id === v.id); if (i < 0) APP.visits.push(v); else APP.visits[i] = v; }
   async function saveDisp(v) { await DB.put('disps', v); const i = APP.disps.findIndex(x => x.id === v.id); if (i < 0) APP.disps.push(v); else APP.disps[i] = v; }
   async function nextCode() { const pre = APP.settings.kodOnEk || 'SBP'; const mx = APP.patients.reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta('codeSeq')) || 0, mx) + 1; await DB.meta('codeSeq', n); return `${APP.settings.kodOnEk || 'SBP'}-${String(n).padStart(4, '0')}`; }
@@ -2683,7 +2686,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   };
   A.bindLab = (card, L, p, onChange) => {
     const out = $('[id^=labCalc]', card), upd = () => { const s = A.labSummary(L, p); out.className = 'calc ' + s.cls; out.innerHTML = s.html; };
-    bind(card, L, k => { if (L.nokta === 'Başlangıç' && ['kreatinin', 'egfr', 'alt'].includes(k)) p.ilk[k] = L[k]; upd(); onChange && onChange(k); });
+    bind(card, L, k => { if (L.nokta === 'Başlangıç' && p.ilk && ['kreatinin', 'egfr', 'alt'].includes(k)) p.ilk[k] = L[k]; upd(); onChange && onChange(k); });
     ['input', 'change', 'click'].forEach(t => card.addEventListener(t, e => { if (e.target.closest('[data-b],[data-seg],[data-multi]')) e.stopPropagation(); }));
     upd();
   };
@@ -2979,6 +2982,222 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     $('#hsysPdf').onclick = () => A.PDF.hsys(p);
   }
 })();
+</script><script>/* Kontrol grubu: polikliniğe başvurmayan sigara içen (bırakmayan) ve hiç içmemiş sağlıklı bireyler.
+   Hasta grubu (poliklinik hastaları; bırakan / bırakamayan) ile başlangıç özelliklerinin karşılaştırılması. */
+(function () {
+  'use strict';
+  const A = window.APP, KB = window.KB, E = window.ENGINE, S = window.STATS;
+  const { $, $$, esc, num, today, trDate, toast, confirmBox, main, form, bind, debounce } = A;
+  const ALT = ['Sigara içen (bırakma girişimi yok)', 'Eski içici (uzun süredir bırakmış)', 'Hiç içmemiş'];
+  const isSm = c => c.altGrup === ALT[0], isEx = c => c.altGrup === ALT[1], isNv = c => c.altGrup === ALT[2];
+  const EX_MIN = 1; // eski içici: en az 1 yıldır bırakmış
+  const C = () => A.controls || (A.controls = []);
+  const fmt = (v, d = 1) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+  async function nextKCode() { const mx = C().reduce((m, c) => Math.max(m, parseInt(String(c.kod || '').replace(/\D/g, ''), 10) || 0), 0); return 'KON-' + String(mx + 1).padStart(4, '0'); }
+  A.newControl = async (extra) => { const c = Object.assign({ id: DB.uid('k'), tur: 'kontrol', kod: await nextKCode(), tarih: today(), createdAt: new Date().toISOString(), lab: [] }, extra || {}); await A.savePatient(c); return c; };
+
+  // ------------------------------------------------------------ uygunluk
+  function elig(c) {
+    const ex = [], w = [], yas = E.age(c.dogum, c.tarih);
+    if (!c.altGrup) ex.push('Alt grup seçilmedi');
+    if (yas != null && yas < 18) ex.push('18 yaş altı');
+    if (isSm(c)) {
+      if (!(num(c.adet) > 0)) ex.push('Günlük sigara sayısı girilmedi');
+      if (c.tedavi === 'Evet') ex.push('Son 12 ayda bırakma tedavisi almış');
+      if (c.niyet === 'Önümüzdeki 30 günde') w.push('Bırakmaya hazırlanıyor: hasta grubuna yönlendirilebilir');
+      const co = num(c.co); if (co != null && co <= 6) w.push(`Soluk CO ${co} ppm: aktif içicilikle uyumsuz olabilir`);
+    } else if (isEx(c)) {
+      const y = num(c.birakmaSure); if (y == null) ex.push('Bırakma süresi girilmedi'); else if (y < EX_MIN) ex.push(`Bırakalı ${EX_MIN} yıldan az`);
+      if (!(num(c.eskiAdet) > 0)) w.push('Önceki günlük sigara sayısı girilmedi (paket-yıl hesaplanamaz)');
+      if (c.digerUrun === 'Kullanıyor') ex.push('Başka tütün / nikotin ürünü kullanıyor');
+      const co = num(c.co); if (co != null && co > 6) ex.push(`Soluk CO ${co} ppm (>6): içmeme doğrulanamadı`);
+      if (c.pasifEv === 'Var' || c.pasifIs === 'Var') w.push('Düzenli pasif maruziyet var (raporlanmalı)');
+    } else if (c.altGrup) {
+      if (c.hic !== 'Evet') ex.push('Ömür boyu 100 sigaradan az ölçütü karşılanmıyor');
+      if (c.digerUrun === 'Kullanıyor') ex.push('Başka tütün / nikotin ürünü kullanıyor');
+      const co = num(c.co); if (co != null && co > 6) ex.push(`Soluk CO ${co} ppm (>6): içmeme doğrulanamadı`);
+      if (c.pasifEv === 'Var' || c.pasifIs === 'Var') w.push('Düzenli pasif maruziyet var (raporlanmalı)');
+      if (c.digerUrun === 'Geçmişte denedi') w.push('Geçmişte başka tütün ürününü denemiş');
+    }
+    if (c.kronik === 'Var') ex.push('Kronik hastalık'); if (c.ilac === 'Var') ex.push('Düzenli ilaç kullanımı');
+    if (c.akut === 'Var') ex.push('Son 4 haftada akut enfeksiyon / inflamasyon'); if (c.gebelik === 'Var') ex.push('Gebelik / emzirme');
+    return { ok: !ex.length && !!c.altGrup, ex, w };
+  }
+  A.controlElig = elig;
+
+  // ------------------------------------------------------------ ortak değişkenler (hasta ve kontrol)
+  function vals(x, kind) {
+    const i = kind === 'h' ? (x.ilk || {}) : x, tarih = kind === 'h' ? (i.tarih || x.basvuru) : x.tarih;
+    const L = (x.lab || []).find(l => l.nokta === 'Başlangıç') || {}, yas = E.age(x.dogum, tarih), boy = num(i.boy), kilo = num(i.kilo), d = KB.labDerived(L, yas, x.cinsiyet);
+    const smoker = kind === 'h' || isSm(x), ex = kind === 'k' && isEx(x), adet = smoker ? num(i.adet) : 0, yil = smoker ? num(i.yil) : 0;
+    const o = { yas, kadin: x.cinsiyet ? x.cinsiyet === 'Kadın' : null, bki: boy && kilo ? kilo / (boy / 100) ** 2 : null, tas: num(i.tas), tad: num(i.tad), nabiz: num(i.nabiz), spo2: num(i.spo2), co: num(i.co), fev1: num(i.fev1), fev1fvc: num(i.fev1fvc),
+      adet, pky: smoker ? (adet != null && yil != null ? adet / 20 * yil : null) : ex ? (num(x.eskiAdet) != null && num(x.eskiYil) != null ? num(x.eskiAdet) / 20 * num(x.eskiYil) : null) : 0, birakmaSure: ex ? num(x.birakmaSure) : null, baslamaYasi: smoker ? num(i.baslamaYasi) : null, hsi: smoker && (i.f1 || adet != null) ? KB.hsi(i) : null,
+      alkol: i.alkol ? !/^(Kullanmıyor|Hayır|Yok|Hiç)/.test(i.alkol) : null };
+    KB.LABF.forEach(f => { if (!f.sel) o['lab_' + f.k] = num(L[f.k]); });
+    Object.assign(o, { nlr: d.nlr ?? null, plr: d.plr ?? null, sii: d.sii ?? null, mlr: d.mlr ?? null, egfr: d.egfr ?? null, ldlT: num(L.ldl) ?? d.ldlHesap ?? null, nonhdl: d.nonhdl ?? null, tgHdl: d.tgHdl ?? null, prot: L.idrarProt ? L.idrarProt !== 'Negatif' : null });
+    return o;
+  }
+  const LF = k => KB.LABF.find(f => f.k === k);
+  const CMP = [
+    ['h', 'Demografi ve klinik'], ['yas', 'Yaş, yıl', 'c', 1], ['kadin', 'Kadın, n (%)', 'b'], ['bki', 'BKİ, kg/m²', 'c', 1], ['tas', 'Sistolik TA, mmHg', 'c', 0], ['tad', 'Diyastolik TA, mmHg', 'c', 0], ['nabiz', 'Nabız, /dk', 'c', 0], ['spo2', 'SpO₂, %', 'm', 0], ['alkol', 'Alkol kullanımı, n (%)', 'b'],
+    ['h', 'Tütün maruziyeti'], ['adet', 'Günlük sigara (şu an), adet', 'm', 0], ['pky', 'Paket-yıl (ömür boyu)', 'm', 1], ['birakmaSure', 'Bırakalı geçen süre, yıl', 'm', 1], ['co', 'Soluk CO, ppm', 'm', 0], ['lab_cohb', 'COHb, %', 'm', 1], ['hsi', 'HSI (0–6)', 'm', 0],
+    ['h', 'Solunum işlevi'], ['fev1', 'FEV₁, % beklenen', 'c', 0], ['fev1fvc', 'FEV₁/FVC, %', 'c', 0],
+    ['h', 'Tam kan sayımı'], ...['wbc', 'neu', 'lym', 'mono', 'eos', 'ig', 'hb', 'hct', 'mcv', 'rdw', 'plt'].map(k => ['lab_' + k, `${LF(k).ad}, ${LF(k).u}`, ['hb', 'hct', 'mcv'].includes(k) ? 'c' : 'm', ['ig', 'eos', 'mono'].includes(k) ? 2 : ['plt'].includes(k) ? 0 : 1]),
+    ['nlr', 'NLR', 'm', 2], ['plr', 'PLR', 'm', 1], ['sii', 'SII, ×10⁹/L', 'm', 0], ['mlr', 'MLR', 'm', 2],
+    ['h', 'Metabolik ve lipid'], ['lab_glu', 'Açlık kan şekeri, mg/dL', 'm', 0], ['lab_hba1c', 'HbA1c, %', 'm', 1], ['lab_tkol', 'Total kolesterol, mg/dL', 'c', 0], ['lab_tg', 'Trigliserit, mg/dL', 'm', 0], ['lab_hdl', 'HDL, mg/dL', 'c', 0], ['ldlT', 'LDL (ölçülen / Friedewald), mg/dL', 'c', 0], ['nonhdl', 'non-HDL, mg/dL', 'c', 0], ['tgHdl', 'TG/HDL', 'm', 2], ['lab_urik', 'Ürik asit, mg/dL', 'c', 1],
+    ['h', 'Böbrek, karaciğer, inflamasyon'], ['lab_ure', 'Üre, mg/dL', 'm', 0], ['lab_kreatinin', 'Kreatinin, mg/dL', 'm', 2], ['egfr', 'eGFR, mL/dk/1,73 m²', 'c', 0], ['lab_na', 'Sodyum, mmol/L', 'm', 0], ['lab_k', 'Potasyum, mmol/L', 'm', 1], ['lab_ca', 'Kalsiyum, mg/dL', 'm', 1],
+    ['lab_alt', 'ALT, U/L', 'm', 0], ['lab_ast', 'AST, U/L', 'm', 0], ['lab_alp', 'ALP, U/L', 'm', 0], ['lab_ggt', 'GGT, U/L', 'm', 0], ['lab_tp', 'Total protein, g/dL', 'c', 1], ['lab_alb', 'Albümin, g/dL', 'c', 1], ['lab_ldh', 'LDH, U/L', 'm', 0], ['lab_crp', 'CRP, mg/L', 'm', 1], ['lab_uacr', 'İdrar ACR, mg/g', 'm', 0], ['prot', 'Proteinüri (strip ≥eser), n (%)', 'b']
+  ];
+
+  // Hasta grubunun bırakma durumu: bırakma günü olan hastada son değerlendirilebilir zaman noktasında CO doğrulamalı 7 gün PPA (İTT)
+  function groups(P, opt) {
+    const an = A.analytics(P), st = p => { const o = an.per.get(p.id); if (!o) return null; for (let j = o.length - 1; j >= 0; j--) if (o[j].eligible) return o[j].abst7co ? 'b' : 'n'; return null; };
+    const K = C().filter(c => (opt.ornek || !c.ornek) && (opt.tum || elig(c).ok));
+    const H = P.map(p => ({ p, s: st(p) }));
+    const v12 = p => { const L = (p.lab || []).find(l => l.nokta === '12. ay'); if (!L) return null; const v = vals(Object.assign({}, p, { ilk: {}, lab: [Object.assign({}, L, { nokta: 'Başlangıç' })] }), 'h'); Object.keys(v).forEach(k => { if (!/^lab_|^(nlr|plr|sii|mlr|egfr|ldlT|nonhdl|tgHdl|prot)$/.test(k)) v[k] = null; }); return v; };
+    const g1 = H.filter(x => x.s === 'b'), g2a = H.filter(x => x.s === 'n').map(x => vals(x.p, 'h')), g2b = K.filter(isSm).map(c => vals(c, 'k'));
+    return { g1: g1.map(x => vals(x.p, 'h')), g1p: g1.map(x => [vals(x.p, 'h'), v12(x.p)]).filter(x => x[1]), g1_12: g1.map(x => v12(x.p)).filter(Boolean), g2a, g2b, g2: [...g2a, ...g2b], g3: K.filter(isEx).map(c => vals(c, 'k')), g4: K.filter(isNv).map(c => vals(c, 'k')), K };
+  }
+  // Eşleştirilmiş Wilcoxon işaretli sıralar testi (normal yaklaşım, bağ düzeltmeli)
+  function wilcoxon(pairs) {
+    const d = pairs.map(([a, b]) => (a != null && b != null ? b - a : null)).filter(x => x != null && x !== 0); const n = d.length; if (n < 5) return null;
+    const r = d.map(x => ({ a: Math.abs(x), s: Math.sign(x) })).sort((x, y) => x.a - y.a); let tie = 0;
+    for (let i = 0; i < n;) { let j = i; while (j < n && r[j].a === r[i].a) j++; const rk = (i + 1 + j) / 2, t = j - i; tie += t ** 3 - t; for (let k = i; k < j; k++) r[k].r = rk; i = j; }
+    const W = r.filter(x => x.s > 0).reduce((s, x) => s + x.r, 0), mu = n * (n + 1) / 4, sd = Math.sqrt(n * (n + 1) * (2 * n + 1) / 24 - tie / 48), z = (W - mu) / sd;
+    return S.chi2p(z * z, 1);
+  }
+  function cmpTable(P, opt) {
+    const G = groups(P, opt);
+    const cols = [['g1', 'Grup 1 — SBP sonrası bırakan (başlangıç)'], ['g1_12', 'Grup 1 — 12. ay'], ['g2a', 'Grup 2a — SBP, bırakamayan'], ['g2b', 'Grup 2b — kontrol, içen'], ['g2', 'Grup 2 — içmeye devam eden (toplam)'], ['g3', 'Grup 3 — eski içici'], ['g4', 'Grup 4 — hiç içmemiş']];
+    const PN = ['p₁ (grup 1–4)', 'p₂ (1 vs 2)', 'p₃ (3 vs 4)', 'p₄ (2 vs 4)', 'p₅ (grup 1: başlangıç–12. ay)'];
+    const head = ['Değişken', ...cols.map(([k, l]) => `${l} (n=${G[k].length})`), ...PN];
+    const rows = [];
+    const contP = gs => { const k = A.kruskal(gs); return k ? k.p : null; };
+    const binP = gs => { const c = S.compare(gs.map(a => { const v = a.filter(x => x != null); return { k: v.filter(Boolean).length, n: v.length }; })); return c ? c.p : null; };
+    for (const r of CMP) {
+      if (r[0] === 'h') { rows.push({ h: r[1] }); continue; }
+      const [k, l, t, d] = r, get = g => G[g].map(o => o[k]);
+      if (![...G.g1, ...G.g2, ...G.g3, ...G.g4].some(o => o[k] != null)) continue;
+      const cell = g => { const v = get(g); if (t === 'b') { const a = v.filter(x => x != null); return a.length ? `${a.filter(Boolean).length} (${fmt(100 * a.filter(Boolean).length / a.length, 1)})` : '—'; } const s = S.desc(v, d); return s.n ? (t === 'c' ? s.ms : s.mi) : '—'; };
+      const T = t === 'b' ? binP : contP;
+      const p = [T([get('g1'), get('g2'), get('g3'), get('g4')]), T([get('g1'), get('g2')]), T([get('g3'), get('g4')]), T([get('g2'), get('g4')]), t === 'b' ? null : wilcoxon(G.g1p.map(([a, b]) => [a[k], b[k]]))];
+      rows.push({ c: [l + (t === 'c' ? ' (ort ± SS)' : t === 'm' ? ' [ortanca (ÇAA)]' : ''), ...cols.map(([g]) => cell(g)), ...p.map(x => S.pfmt(x))], p });
+    }
+    const note = `Grup 1–2a: poliklinik hastalarının başlangıç (tedavi öncesi) değerleri; grup 1 ayrıca 12. ay laboratuvar değerleriyle verildi. Bırakan/bırakamayan: bırakma günü belirlenen hastalarda son değerlendirilebilir zaman noktasında CO doğrulamalı 7 günlük nokta prevalans abstinans (İTT; ulaşılamayan = içiyor). Grup 2b–4: uygunluk ölçütlerini karşılayan kontroller (eski içici: en az ${EX_MIN} yıldır içmeyen, soluk CO ≤6 ppm; hiç içmemiş: ömür boyu <100 sigara, CO ≤6 ppm). Grup 2 = 2a + 2b. Bağımsız gruplar Kruskal–Wallis (iki grupta Mann–Whitney U ile eşdeğer), kategorik değişkenler Fisher kesin / Pearson ki-kare; grup 1 başlangıç–12. ay karşılaştırması eşleştirilmiş Wilcoxon işaretli sıralar testiyle yapıldı. Çoklu karşılaştırma düzeltmesi uygulanmamıştır (gerekirse Bonferroni: p × 5).`;
+    return { head, rows, note, G, np: PN.length };
+  }
+  A.controlCmp = cmpTable;
+
+  // ------------------------------------------------------------ Excel sayfaları
+  const CKEYS = c => { const e = elig(c), L = (c.lab || []).find(l => l.nokta === 'Başlangıç') || {}, v = vals(c, 'k');
+    const o = { kod: c.kod, alt_grup: c.altGrup || '', uygun: e.ok ? 1 : 0, dislama_nedeni: e.ex.join('; '), uyari: e.w.join('; '), tarih: c.tarih, yas: v.yas, cinsiyet: c.cinsiyet || '', egitim: c.egitim || '', medeni: c.medeni || '', calisma: c.calisma || '', eslesen_hasta: c.eslesen || '', onam: c.onam || '',
+      hic_icmemis: c.hic || '', eski_adet: isEx(c) ? num(c.eskiAdet) : null, eski_yil: isEx(c) ? num(c.eskiYil) : null, birakma_sure_yil: isEx(c) ? num(c.birakmaSure) : null, birakma_yolu: isEx(c) ? c.birakmaYol || '' : '', diger_urun: c.digerUrun || '', pasif_ev: c.pasifEv || '', pasif_is: c.pasifIs || '', adet_gun: isSm(c) ? num(c.adet) : 0, icilen_yil: isSm(c) ? num(c.yil) : 0, paket_yil: v.pky != null ? +v.pky.toFixed(1) : null, baslama_yasi: v.baslamaYasi, ilk_sigara: isSm(c) ? c.f1 || '' : '', hsi: v.hsi, niyet: isSm(c) ? c.niyet || '' : '', onceki_tedavi: isSm(c) ? c.tedavi || '' : '',
+      kronik: c.kronik || '', ilac: c.ilac || '', akut: c.akut || '', alkol: c.alkol || '', aktivite: c.aktivite || '',
+      bki: v.bki != null ? +v.bki.toFixed(1) : null, bel: num(c.bel), ta_sis: v.tas, ta_dia: v.tad, nabiz: v.nabiz, spo2: v.spo2, co: v.co, fev1_yuzde: v.fev1, fvc_yuzde: num(c.fvc), fev1_fvc: v.fev1fvc };
+    KB.LABF.forEach(f => o['lab_' + f.k] = f.sel ? (L[f.k] || '') : num(L[f.k]));
+    Object.assign(o, { lab_nlr: v.nlr, lab_plr: v.plr, lab_sii: v.sii, lab_mlr: v.mlr, lab_egfr_hesap: v.egfr, lab_ldl_hesap: v.ldlT, lab_nonhdl: v.nonhdl });
+    return o; };
+  A.controlSheets = (P, opt) => {
+    opt = opt || {}; const K = C().filter(c => opt.ornek || !c.ornek); if (!K.length) return [];
+    const rs = K.map(CKEYS), keys = Object.keys(rs[0]);
+    const t = cmpTable(P, opt);
+    const comb = [['grup', 'alt_grup', 'kod', ...CMP.filter(r => r[0] !== 'h').map(r => r[0])]];
+    const an = A.analytics(P); const st = p => { const o = an.per.get(p.id); if (!o) return ''; for (let j = o.length - 1; j >= 0; j--) if (o[j].eligible) return o[j].abst7co ? '1' : '2a'; return ''; };
+    comb[0][0] = 'calisma_grubu'; comb[0][1] = 'alt_grup';
+    P.forEach(p => { const v = vals(p, 'h'), g = st(p); comb.push([g === '1' ? 1 : g === '2a' ? 2 : '', g === '1' ? '1 SBP-bırakan' : g === '2a' ? '2a SBP-bırakamayan' : 'SBP-bırakma günü yok / değerlendirilemedi', p.kod, ...comb[0].slice(3).map(k => v[k] == null ? '' : typeof v[k] === 'boolean' ? (v[k] ? 1 : 0) : +(+v[k]).toFixed(3))]); });
+    K.filter(c => elig(c).ok).forEach(c => { const v = vals(c, 'k'); comb.push([isSm(c) ? 2 : isEx(c) ? 3 : 4, isSm(c) ? '2b Kontrol-içen' : isEx(c) ? '3 Eski içici' : '4 Hiç içmemiş', c.kod, ...comb[0].slice(3).map(k => v[k] == null ? '' : typeof v[k] === 'boolean' ? (v[k] ? 1 : 0) : +(+v[k]).toFixed(3))]); });
+    return [
+      { name: 'Kontrol grubu', header: 0, filter: true, rows: [keys, ...rs.map(r => keys.map(k => r[k] == null ? '' : r[k]))] },
+      { name: 'Grup karşılaştırması', title: true, wrap: true, widths: [34, 18, 18, 18, 18, 18, 18, 18, 10, 10, 10, 10, 12], rows: [['Tablo. Çalışma gruplarının özellikleri (grup 1: SBP sonrası bırakan; 2: içmeye devam eden [2a SBP, 2b kontrol]; 3: eski içici; 4: hiç içmemiş)'], [t.note], [], t.head, ...t.rows.map(r => r.h ? [r.h] : r.c)] },
+      { name: 'Birleşik veri (analiz)', header: 0, filter: true, rows: comb }
+    ];
+  };
+
+  // ------------------------------------------------------------ liste ve karşılaştırma sayfası
+  const OPT = { ornek: false, tum: false };
+  A.route('kontrol', async (parts) => {
+    if (parts[0]) return editPage(parts[0]);
+    const K = C().filter(c => OPT.ornek || !c.ornek), P = A.patients.filter(p => OPT.ornek || !p.ornek);
+    const n = a => K.filter(a).length;
+    const t = cmpTable(P, OPT);
+    const m = main(`<div class="page-h"><div><h1>Kontrol grubu</h1><p class="muted">Grup 2b (bırakma girişimi olmayan içici), grup 3 (eski içici) ve grup 4 (hiç içmemiş) · poliklinik hastalarıyla (grup 1–2a) karşılaştırma</p></div><div class="btns"><button class="btn primary" id="kadd"><i data-i="plus"></i> Kontrol ekle</button></div></div>
+      <div class="stats"><div class="stat"><span class="stat-ic"><i data-i="user"></i></span><span><span class="stat-n">${K.length}</span><span class="stat-l">Kayıtlı kontrol</span></span></div><div class="stat"><span class="stat-ic"><i data-i="cigoff"></i></span><span><span class="stat-n">${n(c => isSm(c) && elig(c).ok)}</span><span class="stat-l">Uygun — içen (grup 2b)</span></span></div><div class="stat"><span class="stat-ic"><i data-i="lungs"></i></span><span><span class="stat-n">${n(c => isEx(c) && elig(c).ok)} / ${n(c => isNv(c) && elig(c).ok)}</span><span class="stat-l">Uygun — eski içici / hiç içmemiş</span></span></div><div class="stat ${n(c => !elig(c).ok) ? 'warn' : ''}"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${n(c => !elig(c).ok)}</span><span class="stat-l">Uygun değil / eksik</span></span></div></div>
+      <div class="card"><div class="card-h"><h2>Kontrol kayıtları</h2><span class="btn-row"><label class="tg sm"><input type="checkbox" id="ko" ${OPT.ornek ? 'checked' : ''}><span></span>Örnek verileri dahil et</label></span></div>
+      ${K.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kod</th><th>Ad soyad</th><th>Alt grup</th><th>Yaş / cinsiyet</th><th>CO</th><th>Tarih</th><th>Uygunluk</th></tr></thead><tbody>${K.slice().sort((a, b) => (b.tarih || '').localeCompare(a.tarih || '')).map(c => { const e = elig(c); return `<tr data-href="#/kontrol/${c.id}" style="cursor:pointer"><td><b>${esc(c.kod)}</b>${c.ornek ? ' <span class="pill gray">örnek</span>' : ''}</td><td>${esc(A.pname(c))}</td><td>${isSm(c) ? '<span class="pill warn">İçen</span>' : isEx(c) ? '<span class="pill acc">Eski içici</span>' : isNv(c) ? '<span class="pill ok">Hiç içmemiş</span>' : '<span class="pill gray">—</span>'}</td><td>${E.age(c.dogum, c.tarih) ?? '—'} · ${esc(c.cinsiyet || '—')}</td><td>${esc(c.co ?? '—')}</td><td>${trDate(c.tarih)}</td><td>${e.ok ? '<span class="pill ok">Uygun</span>' : `<span class="pill bad" title="${esc(e.ex.join('; '))}">Uygun değil</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Henüz kontrol kaydı yok. <b>Kontrol ekle</b> ile başlayın.</p>'}</div>
+      <div class="card"><div class="card-h"><h2>Çalışma gruplarının karşılaştırması</h2><span class="btn-row"><label class="tg sm"><input type="checkbox" id="kt" ${OPT.tum ? 'checked' : ''}><span></span>Uygun olmayan kontrolleri de kat</label></span></div>
+      <div class="tbl-scroll"><table class="tbl cmp"><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => r.h ? `<tr class="grp"><td colspan="${t.head.length}">${esc(r.h)}</td></tr>` : `<tr>${r.c.map((x, j) => `<td${j > 7 && r.p[j - 8] != null && r.p[j - 8] < 0.05 ? ' class="sig"' : ''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="small-note">${esc(t.note)} Kalın p değerleri &lt;0,05. Tablo, kontrol ve birleşik veri sayfalarıyla birlikte Analiz › Excel dosyasına eklenir.</p></div>`);
+    $('#kadd').onclick = async () => { const c = await A.newControl(); location.hash = '#/kontrol/' + c.id; };
+    $('#ko').onchange = e => { OPT.ornek = e.target.checked; A.router(); }; $('#kt').onchange = e => { OPT.tum = e.target.checked; A.router(); };
+    $$('tr[data-href]', m).forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
+  });
+
+  // ------------------------------------------------------------ kontrol formu
+  function editPage(id) {
+    const c = C().find(x => x.id === id); if (!c) { main('<div class="card"><p>Kayıt bulunamadı.</p><a href="#/kontrol">Kontrol listesine dön</a></div>'); return; }
+    c.lab = c.lab || []; let L = c.lab.find(l => l.nokta === 'Başlangıç'); if (!L) { L = { id: DB.uid('l'), nokta: 'Başlangıç', tarih: c.tarih || today() }; c.lab.push(L); }
+    const f = form(c), sm = isSm(c), codes = A.patients.filter(p => !p.ornek || c.ornek).map(p => p.kod).filter(Boolean);
+    const m = main(`<div class="page-h"><div><a href="#/kontrol" class="muted sm">‹ Kontrol grubu</a><h1>${esc(c.kod)} · ${esc(A.pname(c))}</h1><p class="muted">${c.altGrup ? esc(c.altGrup) : 'Alt grup seçilmedi'}${c.ornek ? ' · örnek veri' : ''}</p></div><div class="btns">${A.isAdmin() ? '<button class="btn danger ghost sm" id="kdel"><i data-i="trash"></i> Kaydı sil</button>' : ''}</div></div>
+      <div id="kel" class="alert"></div>
+      <div id="kform">
+      <div class="card"><div class="sec-h"><i data-i="user"></i><h3>1. Grup ve kimlik</h3></div><div class="grid">
+        ${f.seg('altGrup', 'Kontrol alt grubu', ALT, { w: 12, sm: 1 })}
+        ${f.text('ad', 'Ad', { w: 3 })}${f.text('soyad', 'Soyad', { w: 3 })}${f.text('tc', 'T.C. kimlik no (isteğe bağlı)', { w: 3 })}${f.text('tel', 'Telefon', { w: 3 })}
+        ${f.text('dogum', 'Doğum tarihi', { w: 3, type: 'date' })}${f.seg('cinsiyet', 'Cinsiyet', ['Kadın', 'Erkek'], { w: 3 })}${f.text('tarih', 'Değerlendirme tarihi', { w: 3, type: 'date' })}${f.seg('onam', 'Araştırma onamı', ['Alındı', 'Alınmadı'], { w: 3 })}
+        ${f.sel('egitim', 'Eğitim durumu', ['Okuryazar değil', 'Okuryazar', 'İlkokul', 'Ortaokul', 'Lise', 'Üniversite', 'Yüksek lisans / doktora'], { w: 3 })}${f.sel('medeni', 'Medeni durum', ['Bekâr', 'Evli', 'Boşanmış / dul'], { w: 3 })}${f.seg('calisma', 'Çalışma durumu', ['Çalışıyor', 'Çalışmıyor', 'Emekli', 'Öğrenci'], { w: 6, sm: 1 })}
+        <div class="fld w4"><label class="lbl">Eşleştirilen hasta kodu (isteğe bağlı)</label><input data-b="eslesen" list="kcodes" value="${esc(c.eslesen || '')}" placeholder="ör. SBP-0012"><datalist id="kcodes">${codes.map(k => `<option>${esc(k)}</option>`).join('')}</datalist><div class="hint">Yaş (±5) ve cinsiyete göre eşleştirme yapılıyorsa</div></div>
+      </div></div>
+      <div class="card"><div class="sec-h"><i data-i="cigoff"></i><h3>2. Tütün öyküsü</h3></div><div class="grid">
+        ${sm ? `${f.text('adet', 'Günlük sigara', { w: 3, type: 'number', unit: 'adet' })}${f.text('yil', 'Kaç yıldır içiyor', { w: 3, type: 'number', unit: 'yıl' })}${f.text('baslamaYasi', 'Başlama yaşı', { w: 3, type: 'number' })}${f.sel('f1', 'Uyanınca ilk sigara', ['≤5 dk', '6–30 dk', '31–60 dk', '>60 dk'], { w: 3 })}
+          ${f.multi('urunler', 'Kullandığı ürünler', ['Sigara', 'Sarma tütün', 'Nargile', 'Elektronik sigara', 'Isıtılmış tütün'])}
+          ${f.seg('niyet', 'Bırakma niyeti', ['Bırakmayı düşünmüyor', '6 ay içinde düşünüyor', 'Önümüzdeki 30 günde'], { w: 8, sm: 1 })}${f.seg('tedavi', 'Son 12 ayda bırakma tedavisi aldı mı?', ['Hayır', 'Evet'], { w: 4 })}`
+        : isEx(c) ? `${f.text('eskiAdet', 'İçtiği dönemde günlük sigara', { w: 3, type: 'number', unit: 'adet' })}${f.text('eskiYil', 'Kaç yıl içti', { w: 3, type: 'number', unit: 'yıl' })}${f.text('birakmaSure', 'Kaç yıldır içmiyor', { w: 3, type: 'number', unit: 'yıl', hint: `En az ${EX_MIN} yıl` })}${f.sel('birakmaYol', 'Nasıl bıraktı', ['Kendi kendine', 'İlaç desteğiyle', 'SBP / danışmanlıkla', 'Bilinmiyor'], { w: 3 })}
+          ${f.seg('digerUrun', 'Nargile, e-sigara, ısıtılmış tütün', ['Hiç kullanmadı', 'Geçmişte denedi', 'Kullanıyor'], { w: 6, sm: 1 })}${f.seg('pasifEv', 'Evde pasif maruziyet', ['Yok', 'Var'], { w: 3 })}${f.seg('pasifIs', 'İşyerinde pasif maruziyet', ['Yok', 'Var'], { w: 3 })}`
+        : c.altGrup ? `${f.seg('hic', 'Ömür boyu 100 sigaradan az içmiş (hiç içmemiş)', ['Evet', 'Hayır'], { w: 6 })}${f.seg('digerUrun', 'Nargile, e-sigara, ısıtılmış tütün', ['Hiç kullanmadı', 'Geçmişte denedi', 'Kullanıyor'], { w: 6, sm: 1 })}
+          ${f.seg('pasifEv', 'Evde pasif maruziyet', ['Yok', 'Var'], { w: 3 })}${f.seg('pasifIs', 'İşyerinde pasif maruziyet', ['Yok', 'Var'], { w: 3 })}` : '<p class="muted">Önce alt grubu seçin.</p>'}
+      </div></div>
+      <div class="card"><div class="sec-h"><i data-i="steth"></i><h3>3. Sağlık durumu (dışlama ölçütleri)</h3></div><div class="grid">
+        ${f.seg('kronik', 'Bilinen kronik hastalık', ['Yok', 'Var'], { w: 3 })}${f.text('kronikNot', 'Varsa hangisi', { w: 3 })}${f.seg('ilac', 'Düzenli ilaç kullanımı', ['Yok', 'Var'], { w: 3 })}${f.text('ilacNot', 'Varsa hangisi', { w: 3 })}
+        ${f.seg('akut', 'Son 4 haftada akut enfeksiyon / inflamasyon', ['Yok', 'Var'], { w: 4 })}${f.seg('gebelik', 'Gebelik / emzirme', ['Yok', 'Var', 'Uygulanmaz'], { w: 4, sm: 1 })}${f.sel('alkol', 'Alkol', ['Kullanmıyor', 'Sosyal içici', 'Düzenli'], { w: 2 })}${f.sel('aktivite', 'Fiziksel aktivite', ['Sedanter', 'Haftada <150 dk', 'Haftada ≥150 dk'], { w: 2 })}
+      </div></div>
+      <div class="card"><div class="sec-h"><i data-i="lungs"></i><h3>4. Ölçümler</h3></div><div class="grid">
+        ${f.text('boy', 'Boy', { w: 2, type: 'number', unit: 'cm' })}${f.text('kilo', 'Kilo', { w: 2, type: 'number', unit: 'kg' })}${f.text('bel', 'Bel çevresi', { w: 2, type: 'number', unit: 'cm' })}${f.text('tas', 'TA sistolik', { w: 2, type: 'number', unit: 'mmHg' })}${f.text('tad', 'TA diyastolik', { w: 2, type: 'number', unit: 'mmHg' })}${f.text('nabiz', 'Nabız', { w: 2, type: 'number', unit: '/dk' })}
+        ${f.text('spo2', 'SpO₂', { w: 2, type: 'number', unit: '%' })}${f.text('co', 'Soluk CO', { w: 2, type: 'number', unit: 'ppm', hint: 'İçmeyenlerde ≤6 ppm beklenir' })}${f.text('fev1', 'FEV₁', { w: 2, type: 'number', unit: '% bekl.' })}${f.text('fvc', 'FVC', { w: 2, type: 'number', unit: '% bekl.' })}${f.text('fev1fvc', 'FEV₁/FVC', { w: 2, type: 'number', unit: '%' })}
+        <div class="fld w2"><label class="lbl">BKİ</label><div class="calc" id="kbki" style="margin:0">—</div></div>
+      </div></div></div>
+      <div class="card" id="labCard"><div class="sec-h"><i data-i="flask"></i><h3>5. Laboratuvar</h3></div>${A.labFormHTML(L, c, true)}<p class="small-note">Hasta grubuyla aynı tetkik seti ve birimleri kullanılır. Referans aralıkları yaklaşık erişkin değerleridir.</p></div>
+      <div class="form-foot"><span class="savestate muted sm" id="kss">Değişiklikler otomatik kaydedilir</span></div>`);
+    const save = debounce(async () => { await A.savePatient(c); $('#kss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
+    const upd = () => { const e = elig(c), el = $('#kel'); el.className = 'alert ' + (e.ok ? (e.w.length ? 'warn' : 'ok') : 'bad'); el.innerHTML = `<i data-i="${e.ok ? 'check' : 'alert'}"></i><span><b>${e.ok ? 'Kontrol grubuna uygun' : 'Kontrol grubuna uygun değil'}</b>${e.ex.length ? ': ' + e.ex.map(esc).join('; ') : ''}${e.w.length ? `<br><span class="sm">${e.w.map(esc).join('; ')}</span>` : ''}</span>`; A.icons(el);
+      const b = num(c.boy), k = num(c.kilo); $('#kbki').textContent = b && k ? fmt(k / (b / 100) ** 2, 1) + ' kg/m²' : '—'; };
+    bind($('#kform'), c, k => { save(); upd(); if (k === 'altGrup') { save.flush && save.flush(); setTimeout(() => editPage(id), 0); } if (k === 'tarih' && !L.tarihElle) { L.tarih = c.tarih; } });
+    A.bindLab($('#labCard'), L, c, () => save());
+    A.leave = () => save.flush();
+    upd();
+    if ($('#kdel')) $('#kdel').onclick = async () => { if (!await confirmBox(`${c.kod} kontrol kaydı silinsin mi?`, 'Sil', true, A.cloud ? 'Ortak kayıttan, tüm kullanıcılar için silinir.' : '')) return; await DB.del('patients', c.id); A.controls = C().filter(x => x !== c); toast('Kontrol kaydı silindi'); location.hash = '#/kontrol'; };
+  }
+
+  // ------------------------------------------------------------ örnek kontroller
+  A.demoControls = async (rnd, pick) => {
+    const AD_K = ['Derya', 'Nur', 'Aslı', 'Ebru', 'Sibel', 'Özlem'], AD_E = ['Kemal', 'Serkan', 'Cem', 'Onur', 'Tolga', 'Yusuf'], SOY = ['Arslan', 'Koç', 'Kurt', 'Özkan', 'Polat', 'Erdem', 'Güneş'];
+    for (let n = 0; n < 34; n++) {
+      const smk = n % 6 < 2, exs = !smk && n % 6 < 4, kad = rnd() < 0.4, yas = 24 + Math.floor(rnd() * 45), tr = new Date(Date.now() - Math.floor(rnd() * 300) * 864e5).toISOString().slice(0, 10);
+      const g = (m, s, d = 1) => +(m + (rnd() + rnd() + rnd() - 1.5) * s).toFixed(d), adet = smk ? pick([10, 15, 20, 20, 25, 30]) : 0, f = smk ? 1 + adet / 60 : 1;
+      const c = { id: DB.uid('k'), tur: 'kontrol', ornek: true, kod: 'KON-' + String(n + 1).padStart(4, '0'), tarih: tr, createdAt: new Date().toISOString(), altGrup: smk ? ALT[0] : exs ? ALT[1] : ALT[2], ad: pick(kad ? AD_K : AD_E), soyad: pick(SOY), cinsiyet: kad ? 'Kadın' : 'Erkek', dogum: (new Date().getFullYear() - yas) + '-0' + (1 + Math.floor(rnd() * 9)) + '-15', onam: 'Alındı',
+        egitim: pick(['Lise', 'Üniversite', 'Üniversite', 'İlkokul']), medeni: pick(['Evli', 'Evli', 'Bekâr']), calisma: pick(['Çalışıyor', 'Çalışıyor', 'Emekli']), kronik: 'Yok', ilac: 'Yok', akut: 'Yok', gebelik: kad ? 'Yok' : 'Uygulanmaz', alkol: pick(['Kullanmıyor', 'Kullanmıyor', 'Sosyal içici']), aktivite: pick(['Sedanter', 'Haftada <150 dk', 'Haftada ≥150 dk']),
+        boy: String(kad ? g(163, 6, 0) : g(176, 7, 0)), kilo: String(kad ? g(66, 9, 0) : g(80, 10, 0)), tas: String(g(121, 11, 0)), tad: String(g(77, 8, 0)), nabiz: String(g(smk ? 80 : 74, 8, 0)), spo2: String(g(smk ? 96 : 98, 1, 0)), co: String(smk ? g(adet * 0.9, 4, 0) : g(2, 1, 0)), fev1: String(g(smk ? 90 : 97, 8, 0)), fev1fvc: String(g(smk ? 76 : 81, 4, 0)) };
+      if (smk) Object.assign(c, { adet: String(adet), yil: String(Math.max(3, yas - 18 - Math.floor(rnd() * 5))), baslamaYasi: String(15 + Math.floor(rnd() * 8)), f1: pick(['≤5 dk', '6–30 dk', '31–60 dk']), urunler: ['Sigara'], niyet: pick(['Bırakmayı düşünmüyor', 'Bırakmayı düşünmüyor', '6 ay içinde düşünüyor']), tedavi: 'Hayır' });
+      else if (exs) Object.assign(c, { eskiAdet: String(pick([10, 15, 20, 25])), eskiYil: String(8 + Math.floor(rnd() * 15)), birakmaSure: String(1 + Math.floor(rnd() * 12)), birakmaYol: pick(['Kendi kendine', 'Kendi kendine', 'İlaç desteğiyle']), digerUrun: 'Hiç kullanmadı', pasifEv: 'Yok', pasifIs: pick(['Yok', 'Var']) });
+      else Object.assign(c, { hic: 'Evet', digerUrun: pick(['Hiç kullanmadı', 'Hiç kullanmadı', 'Geçmişte denedi']), pasifEv: pick(['Yok', 'Yok', 'Var']), pasifIs: pick(['Yok', 'Var']) });
+      const wbc = g(6.4 * f, 1.3), lym = g(2.1, .45), neu = +(Math.max(1.4, wbc - lym - .75)).toFixed(1);
+      c.lab = [{ id: DB.uid('l'), nokta: 'Başlangıç', tarih: tr, wbc, neu, lym, mono: g(.5, .1, 2), eos: g(.17, .07, 2), ig: g(.02, .01, 2), hb: g(kad ? 13.2 : 15 * (smk ? 1.02 : 1), .8), hct: g(kad ? 39.5 : 44.5, 2.2), mcv: g(smk ? 91 : 88.5, 4), rdw: g(12.9, .7), plt: g(255 * (smk ? 1.04 : 1), 45, 0),
+        glu: g(92, 8, 0), tkol: g(smk ? 200 : 190, 25, 0), tg: g(smk ? 150 : 118, 40, 0), hdl: g(smk ? (kad ? 48 : 41) : (kad ? 57 : 48), 7, 0), ure: g(29, 6, 0), kreatinin: g(kad ? .72 : .93, .12, 2), urik: g(kad ? 4.4 : 5.6, .7), na: g(140, 2, 0), k: g(4.3, .3), ca: g(9.4, .3),
+        alt: g(22, 7, 0), ast: g(21, 5, 0), alp: g(74, 14, 0), ggt: g(smk ? 28 : 21, 8, 0), tp: g(7.2, .4), alb: g(4.4, .25), ldh: g(178, 22, 0), idrarProt: 'Negatif', crp: g(smk ? 3 : 1.6, 1), cohb: g(smk ? 4.8 : 1, smk ? 1.3 : .3) }];
+      await A.savePatient(c);
+    }
+  };
+})();
 </script><script>/* Ortak kayıt (Firebase) — uçtan uca şifreli eşitleme, kullanıcı ve rol yönetimi.
    Sunucuya yalnızca AES-GCM ile şifrelenmiş kayıtlar gider. Veri anahtarı (DK) her kullanıcı için
    kendi şifresinden türetilen anahtarla sarılır; Firebase Auth'a şifrenin kendisi değil, ayrı tuzla
@@ -3045,13 +3264,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   let outbox = {}, flushT = null, flushing = false;
   const loadOutbox = async () => { outbox = (await DB.meta('cloudOutbox')) || {}; };
   const saveOutbox = () => DB.meta('cloudOutbox', outbox);
-  const arrOf = s => A[s] || [];
+  const arrOf = (s, o) => s === 'patients' ? (o && o.tur === 'kontrol' ? (A.controls = A.controls || []) : A.patients) : (A[s] || []);
+  const findAny = (s, id) => s === 'patients' ? (A.patients.find(x => x.id === id) || (A.controls || []).find(x => x.id === id)) : (A[s] || []).find(x => x.id === id);
   function isDemo(s, o) { if (!o) return false; if (s === 'patients') return !!o.ornek; const p = A.patients.find(x => x.id === o.patientId); return !!(p && p.ornek); }
   const hook = {
     beforePut(s, o) { o._upd = Date.now(); o._by = A.user ? A.user.u : ''; },
     after(s, id, op, o) {
-      if (!C.on) return; const cur = o || arrOf(s).find(x => x.id === id); if (isDemo(s, cur)) return;
-      const isNew = op === 'put' && !arrOf(s).some(x => x.id === id);
+      if (!C.on) return; const cur = o || findAny(s, id); if (isDemo(s, cur)) return;
+      const isNew = op === 'put' && !findAny(s, id);
       const kod = s === 'patients' ? (cur || {}).kod : (A.patients.find(p => p.id === (cur || {}).patientId) || {}).kod;
       const prev = outbox[s + '_' + id];
       outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '' };
@@ -3088,11 +3308,11 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const o = await dec(d); SHARED.forEach(x => { if (o[x] !== undefined) A.settings[x] = o[x]; }); A.settings._supd = d.upd; A.settings._ssig = sig(); await A.saveSettings(true); return true;
     }
     const s = d.s, id = key.slice(s.length + 1); if (!SYNC.includes(s)) return false;
-    const arr = arrOf(s), ix = arr.findIndex(x => x.id === id), local = ix >= 0 ? arr[ix] : null;
+    const local = findAny(s, id);
     if (local && (local._upd || 0) >= d.upd) return false;
-    if (d.del) { if (!local) return false; await DB.del(s, id, true); arr.splice(ix, 1); return true; }
+    if (d.del) { if (!local) return false; await DB.del(s, id, true); const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); return true; }
     const o = await dec(d); o._upd = d.upd; o._by = d.by; await DB.put(s, o, true);
-    if (ix >= 0) arr[ix] = o; else arr.push(o);
+    if (local) { const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); } arrOf(s, o).push(o);
     return true;
   }
   async function fixCodes() {
@@ -3119,7 +3339,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         if (initial) {
           initial = false; pullOk = true;
           if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle
-            for (const s of SYNC) for (const o of arrOf(s)) { if (isDemo(s, o)) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: seen[k] == null ? 'ekle' : 'güncelle', kod: s === 'patients' ? o.kod : '' }; } }
+            for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o)) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: seen[k] == null ? 'ekle' : 'güncelle', kod: s === 'patients' ? o.kod : '' }; } }
             if (A.isAdmin() && seen.settings_shared == null) outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle' };
             await saveOutbox(); await DB.meta('cloudInit', true);
           }
@@ -3337,6 +3557,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
   A.analytics = analytics;
 
+  A.kruskal = groups => kruskal(groups);
   function kruskal(groups) { // [[x..]]
     const G = groups.map(g => S.nums(g)).filter(g => g.length); if (G.length < 2) return null;
     const all = G.flatMap((g, i) => g.map(v => ({ v, i }))).sort((a, b) => a.v - b.v); const N = all.length;
@@ -3467,13 +3688,13 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
   function methodsText(P, an) {
     const s = A.settings, n = P.length;
-    return `Yöntem (taslak)\n\n${s.kurum1} ${s.kurum2} ${s.kurum3}'nde ${trDate(P.map(p => p.basvuru).filter(Boolean).sort()[0])}–${trDate(P.map(p => p.basvuru).filter(Boolean).sort().slice(-1)[0])} tarihleri arasında başvuran ${n} hastanın verileri prospektif olarak yapılandırılmış elektronik formla kaydedildi. Değerlendirmede tütün kullanım öyküsü, paket-yıl, önceki bırakma girişimleri, bırakma isteği ve değişim evresi (Prochaska–DiClemente), Fagerström Nikotin Bağımlılık Testi (FTND; Heatherton ve ark. 1991, Türkçe güvenilirlik Uysal ve ark. 2004), Heaviness of Smoking Index, eşlik eden kronik hastalıklar ve süreleri, kullanılan ilaçlar, soluk karbonmonoksit (CO) ölçümü ve başlangıç laboratuvar tetkikleri (tam kan sayımı, açlık kan şekeri ve gerektiğinde HbA1c, lipid profili, üre, kreatinin, eGFR [CKD-EPI 2021], ürik asit, elektrolitler, ALT, AST, ALP, GGT, total protein, albümin, LDH ve proteinüri) yer aldı. Tam kan sayımından nötrofil/lenfosit oranı (NLR), trombosit/lenfosit oranı (PLR) ve sistemik immün-inflamasyon indeksi (SII = trombosit × nötrofil / lenfosit) hesaplandı; LDL ölçülmediğinde Friedewald formülü (TG <400 mg/dL) kullanıldı. Laboratuvar tetkikleri kontrol ziyaretlerinde (1., 3., 6. ve 12. ay) tekrarlanabildi. Farmakoterapi seçimi, T.C. Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve ürün kısa ürün bilgilerine dayalı kural tabanlı bir karar destek aracı ile önerildi; nihai karar hekim tarafından verildi ve öneri ile uyum kaydedildi.\n\nİzlemler bırakma gününden sonra 1., 2. ve 4. hafta ile 3., 6. ve 12. ayda yüz yüze ya da telefonla yapıldı. Birincil sonlanım Russell standardına (West ve ark. 2005) uygun olarak bırakma gününden itibaren toplam ≤5 sigara ile tanımlanan sürekli abstinanstı; ikincil sonlanım 7 günlük nokta prevalans abstinansıydı (PPA). Biyokimyasal doğrulamada soluk CO ≤${s.coCut} ppm eşiği kullanıldı (Benowitz ve ark. 2020). Analizler tedavi niyetine göre (İTT) yapıldı; izlem penceresinde ulaşılamayan hasta sigara içiyor kabul edildi. Zaman pencereleri: 1. ay 21–42, 3. ay 70–121, 6. ay 150–230, 12. ay 330–425. gün. Oranlar Wilson yöntemiyle %95 güven aralığıyla verildi. Gruplar arası karşılaştırmada kategorik değişkenler için Fisher kesin testi ya da Pearson ki-kare, sürekli değişkenler için Kruskal–Wallis testi kullanıldı. Nükse kadar geçen süre Kaplan–Meier yöntemiyle hesaplandı (nüks: >5 sigara ya da nüks kaydı; son izlemde sansürlendi) ve gruplar log-rank testiyle karşılaştırıldı. p<0,05 anlamlı kabul edildi. Çalışma Helsinki Bildirgesi'ne uygun yürütüldü; ${P.filter(p => p.arastirmaOnam === 'Alındı').length}/${n} hastadan araştırma onamı alındı. Etik kurul onayı: [karar no]. Veriler KVKK'ya uygun olarak takma ad (çalışma kodu) ile analiz edildi.`;
+    return `Yöntem (taslak)\n\n${s.kurum1} ${s.kurum2} ${s.kurum3}'nde ${trDate(P.map(p => p.basvuru).filter(Boolean).sort()[0])}–${trDate(P.map(p => p.basvuru).filter(Boolean).sort().slice(-1)[0])} tarihleri arasında başvuran ${n} hastanın verileri prospektif olarak yapılandırılmış elektronik formla kaydedildi. Değerlendirmede tütün kullanım öyküsü, paket-yıl, önceki bırakma girişimleri, bırakma isteği ve değişim evresi (Prochaska–DiClemente), Fagerström Nikotin Bağımlılık Testi (FTND; Heatherton ve ark. 1991, Türkçe güvenilirlik Uysal ve ark. 2004), Heaviness of Smoking Index, eşlik eden kronik hastalıklar ve süreleri, kullanılan ilaçlar, soluk karbonmonoksit (CO) ölçümü ve başlangıç laboratuvar tetkikleri (tam kan sayımı, açlık kan şekeri ve gerektiğinde HbA1c, lipid profili, üre, kreatinin, eGFR [CKD-EPI 2021], ürik asit, elektrolitler, ALT, AST, ALP, GGT, total protein, albümin, LDH ve proteinüri) yer aldı. Tam kan sayımından nötrofil/lenfosit oranı (NLR), trombosit/lenfosit oranı (PLR) ve sistemik immün-inflamasyon indeksi (SII = trombosit × nötrofil / lenfosit) hesaplandı; LDL ölçülmediğinde Friedewald formülü (TG <400 mg/dL) kullanıldı. Laboratuvar tetkikleri kontrol ziyaretlerinde (1., 3., 6. ve 12. ay) tekrarlanabildi.${(A.controls || []).some(c => F.ornek || !c.ornek) ? ' Çalışma grupları: (1) SBP sonrası sigarayı bırakan hastalar, (2) içmeye devam edenler — SBP\'de bırakamayan hastalar (2a) ve bırakma girişimi olmayan içici kontroller (2b), (3) en az 1 yıldır içmeyen eski içiciler ve (4) hiç içmemiş (ömür boyu <100 sigara) bireyler. Kontrol grupları kronik hastalığı, düzenli ilaç kullanımı ve son 4 haftada akut enfeksiyonu olmayan erişkinlerden oluşturuldu; içmeyen gruplarda soluk CO ≤6 ppm ile doğrulandı. Grup 1\'in başlangıç ve 12. ay değerleri eşleştirilmiş Wilcoxon testiyle karşılaştırıldı.' : ''} Farmakoterapi seçimi, T.C. Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve ürün kısa ürün bilgilerine dayalı kural tabanlı bir karar destek aracı ile önerildi; nihai karar hekim tarafından verildi ve öneri ile uyum kaydedildi.\n\nİzlemler bırakma gününden sonra 1., 2. ve 4. hafta ile 3., 6. ve 12. ayda yüz yüze ya da telefonla yapıldı. Birincil sonlanım Russell standardına (West ve ark. 2005) uygun olarak bırakma gününden itibaren toplam ≤5 sigara ile tanımlanan sürekli abstinanstı; ikincil sonlanım 7 günlük nokta prevalans abstinansıydı (PPA). Biyokimyasal doğrulamada soluk CO ≤${s.coCut} ppm eşiği kullanıldı (Benowitz ve ark. 2020). Analizler tedavi niyetine göre (İTT) yapıldı; izlem penceresinde ulaşılamayan hasta sigara içiyor kabul edildi. Zaman pencereleri: 1. ay 21–42, 3. ay 70–121, 6. ay 150–230, 12. ay 330–425. gün. Oranlar Wilson yöntemiyle %95 güven aralığıyla verildi. Gruplar arası karşılaştırmada kategorik değişkenler için Fisher kesin testi ya da Pearson ki-kare, sürekli değişkenler için Kruskal–Wallis testi kullanıldı. Nükse kadar geçen süre Kaplan–Meier yöntemiyle hesaplandı (nüks: >5 sigara ya da nüks kaydı; son izlemde sansürlendi) ve gruplar log-rank testiyle karşılaştırıldı. p<0,05 anlamlı kabul edildi. Çalışma Helsinki Bildirgesi'ne uygun yürütüldü; ${P.filter(p => p.arastirmaOnam === 'Alındı').length}/${n} hastadan araştırma onamı alındı. Etik kurul onayı: [karar no]. Veriler KVKK'ya uygun olarak takma ad (çalışma kodu) ile analiz edildi.`;
   }
 
   // ------------------------------------------------------------ analiz sayfası
   A.route('analiz', async () => {
     const all = A.patients; const groups = [...new Set(all.map(grpName))].sort();
-    main(`<div class="page-h"><div><h1>Analiz ve araştırma</h1><p class="muted">Tanımlayıcı istatistik, sonlanımlar, Kaplan–Meier, yan etkiler. Excel ve PDF olarak dışa aktarılabilir.</p></div>
+    main(`<div class="page-h"><div><h1>Analiz ve araştırma</h1><p class="muted">Tanımlayıcı istatistik, sonlanımlar, Kaplan–Meier, yan etkiler. Excel ve PDF olarak dışa aktarılabilir. Kontrol grupları ve grup karşılaştırması: <a href="#/kontrol">Kontrol grubu</a>.</p></div>
       <div class="btns" ${A.isAdmin() ? '' : 'style="display:none"'}><button class="btn primary" id="xl"><i data-i="sheet"></i> Excel (akademik)</button><button class="btn ghost" id="csv"><i data-i="download"></i> CSV veri seti</button><button class="btn ghost" id="pdf"><i data-i="pdf"></i> PDF rapor</button></div></div>
       <div class="card"><div class="filters">
         <label class="dt">Başvuru <input type="date" id="fb" value="${F.bas}"></label><label class="dt">– <input type="date" id="fe" value="${F.bit}"></label>
@@ -3547,6 +3768,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const lk = KB.LABF.map(x => x.k); sheets.push({ name: 'Laboratuvar (uzun)', header: 0, filter: true, rows: [['Çalışma kodu', 'Zaman noktası', 'Tarih', 'Bırakma gününden gün', ...KB.LABF.map(x => x.ad + (x.u ? ' (' + x.u + ')' : '')), 'eGFR (hesaplanan)', 'NLR', 'PLR', 'SII', 'LDL (Friedewald)', 'non-HDL'], ...P.flatMap(p => (p.lab || []).filter(L => lk.some(k => L[k] != null && L[k] !== '')).map(L => { const d = KB.labDerived(L, E.age(p.dogum, L.tarih), p.cinsiyet); return [p.kod, L.nokta, L.tarih, p.plan && p.plan.birakmaTarihi && L.tarih ? E.daysBetween(p.plan.birakmaTarihi, L.tarih) : '', ...KB.LABF.map(x => x.sel ? (L[x.k] || '') : (num(L[x.k]) ?? '')), d.egfr ?? '', d.nlr ?? '', d.plr ?? '', d.sii ?? '', d.ldlHesap ?? '', d.nonhdl ?? '']; }))] });
     const se = sideTable(P); sheets.push({ name: 'Yan etkiler', title: true, rows: [...title('Yan etkiler (en az bir izlemde bildirilen hasta)'), se.head, ...se.rows] });
     // 10. Yöntem
+    A.controlSheets(P, { ornek: F.ornek }).forEach(x => sheets.push(x));
     sheets.push({ name: 'Yöntem', title: true, wrap: true, widths: [140], rows: [...title('Yöntem metni taslağı'), ...methodsText(P, an).split('\n').filter(Boolean).map(x => [x])] });
     download(XLSX.build(sheets, { title: 'Sigara Bırakma Polikliniği veri seti', author: s.hekim }), fileName('SBP_akademik', today()) + '.xlsx');
     toast('Excel dosyası oluşturuldu');
@@ -3646,8 +3868,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     $('#bk').onclick = async () => { const d = { app: 'sbp-tobbetu', version: 1, exportedAt: new Date().toISOString(), patients: await DB.all('patients'), visits: await DB.all('visits'), disps: await DB.all('disps'), meta: (await DB.all('meta')).filter(m => m.key !== 'settings' || true) }; download(new Blob([JSON.stringify(d)], { type: 'application/json' }), fileName('SBP_yedek', today()) + '.json'); await DB.meta('lastBackup', new Date().toISOString()); toast('Yedek alındı'); };
     $('#rs').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { const d = JSON.parse(await fl.text()); if (d.app !== 'sbp-tobbetu') throw new Error('Bu dosya bu uygulamanın yedeği değil.'); const rep = await confirmBox('Mevcut kayıtlar silinip yedek yüklensin mi?', 'Değiştir', true, 'Vazgeçerseniz yedek mevcut kayıtlara eklenir.'); if (rep) for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); for (const st of ['patients', 'visits', 'disps']) for (const x of d[st] || []) await DB.put(st, x); for (const m of d.meta || []) if (m.key !== 'pin') await DB.put('meta', m); await A.loadAll(); header(); toast('Yedek yüklendi'); A.router(); } catch (er) { toast(er.message, 'bad'); } };
     $('#imp').onchange = async e => { const fl = e.target.files[0]; if (!fl) return; try { await importList(fl); } catch (er) { toast(er.message, 'bad'); } };
-    $('#demo').onclick = async () => { await demo(); toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
-    $('#demox').onclick = async () => { for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
+    $('#demo').onclick = async () => { await demo(); if (!(A.controls || []).some(c => c.ornek)) { let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; await A.demoControls(rnd, a => a[Math.floor(rnd() * a.length)]); } toast('Örnek veri yüklendi'); location.hash = '#/pano'; };
+    $('#demox').onclick = async () => { for (const c of (A.controls || []).filter(x => x.ornek)) await DB.del('patients', c.id); for (const p of A.patients.filter(x => x.ornek)) { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); } await A.loadAll(); toast('Örnek veriler silindi'); A.router(); };
     $('#wipe').onclick = async () => { if (!await confirmBox('Tüm hasta, izlem ve ilaç kayıtları silinsin mi?', 'Tümünü sil', true, (A.cloud ? 'Ortak kayıttan da silinir; TÜM KULLANICILAR için geçerlidir. ' : '') + 'Bu işlem geri alınamaz. Önce yedek almanız önerilir.')) return; for (const st of ['patients', 'visits', 'disps']) await DB.clear(st); await A.loadAll(); toast('Tüm veriler silindi'); A.router(); };
   });
 

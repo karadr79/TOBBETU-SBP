@@ -1557,7 +1557,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const DAY = 864e5;
   const dd = s => { const d = new Date(s); d.setHours(0, 0, 0, 0); return d; };
   const daysBetween = (a, b) => Math.round((dd(b) - dd(a)) / DAY);
-  const addDays = (s, n) => { const d = dd(s); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const addDays = (s, n) => { const d = new Date(String(s).slice(0, 10) + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const localToday = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const age = (dob, at) => { if (!dob) return null; const b = new Date(dob), a = at ? new Date(at) : new Date(); let y = a.getFullYear() - b.getFullYear(); const m = a.getMonth() - b.getMonth(); if (m < 0 || (m === 0 && a.getDate() < b.getDate())) y--; return y; };
   const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
 
@@ -1594,7 +1595,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (tani.includes('Anksiyete / panik bozukluğu')) addA('anksiyete'); if (tani.includes('Yeme bozukluğu')) addA('yemeBoz'); if (tani.includes('Alkol kullanım bozukluğu')) addA('alkolBag');
     if (['Aktif düşünce, plan yok', 'Plan ya da hazırlık var', 'Son 3 ayda girişim'].includes(kp.intihar)) addA('intihar');
     if (kk.olay && kk.olay !== 'Yok') {
-      const g = kk.olayTarih ? daysBetween(kk.olayTarih, new Date().toISOString().slice(0, 10)) : null;
+      const g = kk.olayTarih ? daysBetween(kk.olayTarih, localToday()) : null;
       if (kk.olay === 'İnme / geçici iskemik atak') { if (g == null || g <= 90) addA('yakinInme'); }
       else if (g == null || g <= 42) addA(kk.olay === 'Unstabil anjina' ? 'unstabil' : 'yakinMI');
       else addA('stabilKVH');
@@ -1681,7 +1682,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
   // ürün için en erken veriliş tarihi (bugünden başlayarak tarar)
   function earliest(disps, urun, kutu, from) {
-    const start = from || new Date().toISOString().slice(0, 10);
+    const start = from || localToday();
     for (let i = 0; i <= 400; i++) { const t = addDays(start, i); if (sbpCheck(disps, urun, t, kutu).ok) return t; }
     return null;
   }
@@ -1703,7 +1704,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const oncekiMonoBasarisiz = yetersiz.size > 0;
 
     // HSYS: son 1 yıl içinde verilmiş tablet ilaç
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     const tabDrugInYear = (disps || []).filter(x => KB.PRODUCTS[x.urun] && KB.PRODUCTS[x.urun].tablet && daysBetween(x.tarih, today) < 365).map(x => KB.PRODUCTS[x.urun].drug);
 
     const regs = KB.REGIMENS.map(R => {
@@ -1835,7 +1836,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const q = p.plan && p.plan.birakmaTarihi; if (!q) return { eligible: false };
     const target = addDays(q, tpDays);
     const lo = tpDays - (winBefore != null ? winBefore : Math.max(7, Math.round(tpDays * 0.25))), hi = tpDays + (winAfter != null ? winAfter : Math.max(7, Math.round(tpDays * 0.35)));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localToday();
     const eligible = daysBetween(q, today) >= hi || visits.some(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; });
     const vs = visits.filter(v => { const g = daysBetween(q, v.tarih); return g >= lo && g <= hi; }).sort((a, b) => Math.abs(daysBetween(target, a.tarih)) - Math.abs(daysBetween(target, b.tarih)));
     const v = vs[0];
@@ -1949,7 +1950,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   function cardio(p) {
     const k = ((p.kons = p.kons || {}).kard = p.kons.kard || {});
     const i = p.ilk || {}, ctx = E.context(p, (window.APP || {}).settings), conds = ctx.conds, drugs = planDrugs(p);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = APP.today();
     const gun = k.olayTarih ? E.daysBetween(k.olayTarih, today) : null;
     const sis = num(k.tas != null && k.tas !== '' ? k.tas : i.tas), dia = num(k.tad != null && k.tad !== '' ? k.tad : i.tad), hr = num(k.nabiz != null && k.nabiz !== '' ? k.nabiz : i.nabiz);
     const sym = new Set(k.semptom || []);
@@ -2535,7 +2536,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const esc = t => A.esc(t), num = v => A.num(v);
   const COL = { icer: '#c8102e', birakti: '#1a9850', kayma: '#f2c200', azaltti: '#7b3294', bilinmiyor: '#9ca3af', hic: '#2166ac' }; // birbirinden net ayrılan tonlar (renk körlüğüne duyarlı)
   const LBL = { icer: 'İçiyor', birakti: 'İçmiyor', kayma: 'Kayma / hata', azaltti: 'Azalttı', bilinmiyor: 'Bilinmiyor', hic: 'Hiç içmemiş' };
-  const day = d => Date.parse(d + 'T00:00:00'), iso = t => new Date(t).toISOString().slice(0, 10), today = () => A.today();
+  const day = d => Date.parse(d + 'T00:00:00'), iso = t => { const d = new Date(t); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); }, today = () => A.today();
   const DAY = 864e5, SHORT = { h1: '1. hf', h2: '2. hf', h4: '1. ay', a3: '3. ay', a6: '6. ay', a12: '12. ay' };
 
   // İzlem kaydından durum
@@ -4596,36 +4597,80 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
 
   // ------------------------------------------------------------ hasta bilgilendirme (sade dil)
-  function patientInfo(p) {
-    const pl = p.plan || {}, ctx = E.context(p, A.settings);
+  // Hasta için yan etki bilgisi (sade dil): [belirti, ne yapmalı]
+  const PSIDE = {
+    var: { sik: [['Bulantı', 'İlacı tok karnına, bir bardak suyla alın. Genellikle ilk 1–2 haftada azalır; geçmezse doktorunuza söyleyin, doz ayarlanabilir.'], ['Uyku sorunu, canlı ya da garip rüyalar', 'Akşam dozunu akşam yemeğiyle, yatmadan en az 2–3 saat önce alın.'], ['Baş ağrısı, kabızlık, gaz', 'Bol su için, lifli beslenin, hareket edin.'], ['Yorgunluk, uyuklama', 'İlacın sizi nasıl etkilediğini görene kadar araç ve makine kullanırken dikkatli olun.']],
+      ciddi: ['Ruh halinde belirgin değişiklik, depresyon, saldırganlık, kendinize zarar verme düşüncesi', 'Nöbet (kasılma, bilinç kaybı)', 'Yüzde, dudakta, dilde şişme; yaygın döküntü, ciltte soyulma', 'Göğüs ağrısı, yeni ya da artan nefes darlığı'], not: 'Alkolün etkisini artırabilir; tedavi süresince alkolü bırakın ya da belirgin azaltın.' },
+    bup: { sik: [['Uykusuzluk', 'İkinci dozu en geç saat 18.00–19.00’da alın; iki doz arasında en az 8 saat olsun.'], ['Ağız kuruluğu', 'Sık sık su için, şekersiz sakız çiğneyin.'], ['Baş ağrısı, bulantı, baş dönmesi', 'Genellikle ilk haftalarda azalır.'], ['Tansiyon yükselmesi', 'Tansiyonunuzu kontrollerde ölçtürün; yüksek tansiyonunuz varsa evde de izleyin.']],
+      ciddi: ['Nöbet (kasılma, bilinç kaybı)', 'Ruh halinde belirgin değişiklik, kendinize zarar verme düşüncesi', 'Yüzde-dudakta şişme, yaygın döküntü, nefes darlığı', 'Çarpıntı, çok yüksek tansiyon'], not: 'Tableti bölmeyin, çiğnemeyin, ezmeyin. Günde iki tabletten fazla almayın; unutulan doz için iki doz birden almayın. Alkolü bırakın ya da en aza indirin; alkolü birden kesmek nöbet riskini artırır, bunu doktorunuzla konuşun.' },
+    sit: { sik: [['Bulantı, karın ağrısı', 'Tableti bir bardak suyla alın.'], ['Ağız kuruluğu', 'Sık sık su için.'], ['Baş ağrısı, uyku sorunu', 'Genellikle kürün ilk günlerinde azalır.'], ['İştah değişikliği', 'Düzenli ve dengeli beslenin.']],
+      ciddi: ['Göğüs ağrısı, çarpıntı', 'Yeni ya da artan nefes darlığı', 'Yüzde-dudakta şişme, yaygın döküntü'], not: 'Tabletleri çizelgedeki sayıda ve saat aralıklarıyla alın; bırakma gününe kadar içilen sigarayı azaltın, 5. günde tamamen bırakın.' },
+    nrtb: { sik: [['Bant yerinde kızarıklık, kaşıntı', 'Bandı her gün temiz, kuru ve tüysüz başka bir bölgeye yapıştırın; aynı yere en az 7 gün sonra.'], ['Canlı rüya, uyku sorunu', '16 saatlik bandı sabah takıp yatmadan önce çıkarın.'], ['Baş ağrısı, bulantı', 'Geçmezse doktorunuza söyleyin; doz fazla olabilir.']],
+      ciddi: ['Fazla nikotin belirtileri: şiddetli bulantı, kusma, baş dönmesi, soğuk terleme, çarpıntı — bandı çıkarın', 'Göğüs ağrısı, düzensiz kalp atımı', 'Bant yerinde yayılan döküntü, şişme'], not: 'Bant kullanırken sigara içmeyin. Kullanılmış bandı yapışkan yüzleri içe gelecek şekilde katlayıp çocukların ulaşamayacağı yere atın.' },
+    nrtk: { sik: [['Ağızda, boğazda yanma; hıçkırık', 'Sakızı "çiğne-bekle" yöntemiyle kullanın: acı-yakıcı tat gelince çiğnemeyi bırakıp yanağa yerleştirin, tat azalınca tekrar çiğneyin (yaklaşık 30 dakika).'], ['Mide rahatsızlığı, çene ağrısı', 'Hızlı ve sürekli çiğnemeyin.']],
+      ciddi: ['Fazla nikotin belirtileri: şiddetli bulantı, baş dönmesi, çarpıntı', 'Göğüs ağrısı'], not: 'Kullanmadan 15 dakika önce ve kullanırken kahve, asitli ve gazlı içeceklerden kaçının. Sigara isteği geldiğinde kullanın; günlük en fazla dozu aşmayın.' }
+  };
+  async function patientInfo(p) {
+    const pl = p.plan || {}, ctx = E.context(p, A.settings), rid = A.currentId ? A.currentId(p) : pl.rejimId, R = KB.REGIMENS.find(r => r.id === rid), pk = A.protoKutular ? A.protoKutular(p) : null;
+    const u = p.uyg || {}, ds = A.dispsOf(p.id), bas = u.baslangic || pl.tedaviBaslangic || (pk && pl.birakmaTarihi ? E.addDays(pl.birakmaTarihi, -((pk.P.birakma || 1) - 1)) : null) || (ds[0] && ds[0].tarih) || null;
+    const tm = A.patientTimeline ? A.patientTimeline(p) : null, img = tm && tm.pts.length ? await A.svgPng(A.timelineSVG(tm, { legend: true }), 2200) : null;
     const doc = begin('Sigara bırakma planınız', '', 'ALO 171 Sigara Bırakma Danışma Hattı');
     let y = heading(doc, TOP + 1, 'Sigara Bırakma Planınız', A.pname(p));
-    const w = W(doc);
-    doc.setFillColor(227, 244, 243); doc.roundedRect(M, y, w - 2 * M, 22, 3, 3, 'F');
-    doc.setFont('OS', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Bırakma gününüz', M + 6, y + 7);
-    doc.setFont('OS', 'bold'); doc.setFontSize(17); doc.setTextColor(...NAVY); doc.text(pl.birakmaTarihi ? new Date(pl.birakmaTarihi + 'T00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Birlikte belirlenecek', M + 6, y + 16);
-    if (pl.ilkKontrol) { doc.setFont('OS', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('İlk kontrol', w - M - 50, y + 7); doc.setFont('OS', 'bold'); doc.setFontSize(12); doc.setTextColor(...NAVY); doc.text(trDate(pl.ilkKontrol), w - M - 50, y + 15); }
-    y += 28;
-    if (pl.rejimId && pl.rejimId !== 'yok') {
-      const R = KB.REGIMENS.find(r => r.id === pl.rejimId);
-      y = sec(doc, y, 'İlacınızı nasıl kullanacaksınız?');
-      if (pl.doz) y = para(doc, y, pl.doz, { size: 9.2 }); else R.ilac.forEach(d => { y = para(doc, y, KB.DRUGS[d].urun, { bold: true }); y = bullets(doc, y, KB.DOSE[d](ctx)); });
-      const side = { var: 'Bulantı (ilacı tok karnına ve suyla alın), uykusuzluk, garip rüyalar', bup: 'Uykusuzluk, ağız kuruluğu, baş ağrısı', sit: 'Bulantı, ağız kuruluğu, uyku sorunu', nrtb: 'Bant yerinde kızarıklık (her gün farklı yere yapıştırın), canlı rüyalar', nrtk: 'Ağızda tahriş, hıçkırık, mide yanması (yavaş kullanın)' };
-      y = para(doc, y, 'Sık görülen ve genellikle geçen yan etkiler: ' + R.ilac.map(d => side[d]).join('; ') + '.', { size: 8.8 });
-      y = alertBox(doc, y, 'Ruh halinizde belirgin değişiklik, kendinize zarar verme düşüncesi, nöbet, yüzde-dudakta şişme, yaygın döküntü ya da göğüs ağrısı olursa ilacı bırakın ve hemen doktorunuza veya acil servise başvurun. İlacı kullanırken sigara içmeyin.', 'bad');
+    const w = W(doc), dl = t => t ? new Date(t + 'T00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    doc.setFillColor(227, 244, 243); doc.roundedRect(M, y, w - 2 * M, 24, 3, 3, 'F');
+    doc.setFont('OS', 'normal'); doc.setFontSize(9); doc.setTextColor(...MUTED); doc.text('Sigarayı bırakma gününüz', M + 6, y + 7);
+    doc.setFont('OS', 'bold'); doc.setFontSize(16); doc.setTextColor(...NAVY); doc.text(pl.birakmaTarihi ? dl(pl.birakmaTarihi) : 'Birlikte belirlenecek', M + 6, y + 16);
+    doc.setFont('OS', 'normal'); doc.setFontSize(8.5); doc.setTextColor(...MUTED); doc.text('Bu günden itibaren tek bir nefes bile sigara içmeyin.', M + 6, y + 21.5);
+    if (pl.ilkKontrol) { doc.setFontSize(9); doc.text('İlk kontrolünüz', w - M - 52, y + 7); doc.setFont('OS', 'bold'); doc.setFontSize(12); doc.setTextColor(...NAVY); doc.text(trDate(pl.ilkKontrol), w - M - 52, y + 15); }
+    y += 30;
+    // 1. Hekimin nihai tedavi kararı
+    y = sec(doc, y, '1. Doktorunuzun sizin için belirlediği tedavi');
+    if (!R || rid === 'yok') y = para(doc, y, rid === 'red' ? 'İlaç tedavisi kullanmamayı tercih ettiniz. Davranışsal destek ve kontrollerle bırakma sürecinizi birlikte izleyeceğiz; fikriniz değişirse ilaç tedavisini her zaman yeniden konuşabiliriz.' : 'Tedaviniz ilaçsız davranışsal destektir: görüşmeler, bırakma planı ve kontroller. Gerekirse ilaç tedavisi sonradan eklenebilir.', { size: 9.4 });
+    else {
+      const P = pk && pk.P, gunN = pk ? Math.max(...pk.asamalar.map(a => a.bit)) : 0;
+      y = kv(doc, y, [['İlacınız', R.ad, false, { fontStyle: 'bold' }], ['Ürün', P ? (KB.PRODUCTS[P.urun] || {}).ad || P.ad : R.ilac.map(d => KB.DRUGS[d].urun).join(' + ')], ['Tedavi süresi', P ? `${gunN} gün (yaklaşık ${Math.round(gunN / 7)} hafta)` : '8–12 hafta'], ['Başlangıç', bas ? trDate(bas) : 'doktorunuzla belirlenecek'], ...(P ? [['Sigarayı bırakma', (() => { const pd = bas ? E.addDays(bas, P.birakma - 1) : null; return pl.birakmaTarihi && pd && pd !== pl.birakmaTarihi ? `${trDate(pl.birakmaTarihi)} (doktorunuzun belirlediği gün)` : `tedavinin ${P.birakma}. günü${pd ? ' — ' + trDate(pd) : ''}`; })(), false, { fontStyle: 'bold', textColor: BAD }]] : []), ...(u.doz ? [['Doktorunuzun notu', u.doz, true]] : [])]);
+      // 2. kullanım
+      y = sec(doc, y, '2. İlacınızı nasıl kullanacaksınız?');
+      if (P) {
+        const as = pk.asamalar || [];
+        y = at(doc, { startY: y, head: [['Dönem', 'Tarihler', 'Nasıl kullanılır?']], body: as.map(a => [a.ad, bas ? `${trDate(E.addDays(bas, a.bas - 1))} – ${trDate(E.addDays(bas, a.bit - 1))}` : `${a.bas}.–${a.bit}. gün`, a.sabah ? `Sabah ${a.sabah}${a.aksam && a.aksam !== '—' ? ' · Akşam ' + a.aksam : ''}${a.not ? ' — ' + a.not : ''}` : a.siklik ? `${a.siklik} (günde en çok ${a.max})${a.not ? ' — ' + a.not : ''}` : `${a.doz || ''}${a.not ? ' — ' + a.not : ''}`]), styles: { font: 'OS', fontSize: 8.6 }, columnStyles: { 0: { cellWidth: 34, fontStyle: 'bold' }, 1: { cellWidth: 44 } } }) + 3;
+      } else R.ilac.forEach(d => { y = para(doc, y, KB.DRUGS[d].urun, { bold: true }); y = bullets(doc, y, KB.DOSE[d](ctx)); });
+      const notes = R.ilac.map(d => (PSIDE[d] || {}).not).filter(Boolean);
+      if (notes.length) y = bullets(doc, y, notes);
+      if (P && P.kurallar && P.kurallar.length) { y = para(doc, y, 'Unutmayın:', { bold: true, size: 9 }); y = bullets(doc, y, P.kurallar.slice(0, 6)); }
+      if (pk && pk.kutular) { const K = pk.kutular; y = para(doc, y, 'İlaç kutularınızı alacağınız tarihler:', { bold: true, size: 9 }); y = at(doc, { startY: y, head: [K.map(k => k.ad)], body: [K.map(k => bas ? trDate(E.addDays(bas, k.gun)) : `${k.gun}. gün`)], styles: { font: 'OS', fontSize: 8.4, halign: 'center' } }) + 2; y = para(doc, y, 'Kutular Sağlık Bakanlığı Sigara Bırakma Polikliniği kuralına göre kontrollerde verilir; kontrolünüzü kaçırmayın.', { size: 8.2, color: MUTED }); }
+      // 3. yan etkiler
+      y = sec(doc, y, '3. Olası yan etkiler ve yapmanız gerekenler');
+      const sik = R.ilac.flatMap(d => (PSIDE[d] || {}).sik || []);
+      if (sik.length) y = at(doc, { startY: y, head: [['Sık görülen, genellikle geçen etkiler', 'Ne yapmalısınız?']], body: sik, styles: { font: 'OS', fontSize: 8.5 }, columnStyles: { 0: { cellWidth: 58, fontStyle: 'bold' } } }) + 3;
+      const cid = [...new Set(R.ilac.flatMap(d => (PSIDE[d] || {}).ciddi || []))];
+      y = alertBox(doc, y, 'İLACI BIRAKIN ve hemen doktorunuza, ALO 112 ya da en yakın acil servise başvurun: ' + cid.join('; ') + '.', 'bad');
     }
+    // 4. takip çizelgesi
+    const sch = E.schedule(pl.birakmaTarihi);
+    if (sch.length) { y = sec(doc, y, '4. Kontrol takviminiz');
+      const vs = A.visitsOf(p.id);
+      y = at(doc, { startY: y, head: [['Kontrol', 'Planlanan tarih', 'Geldiğim tarih', 'CO (ppm)', 'Not']], body: sch.map(s => { const v = vs.find(x => x.nokta === s.k); return [s.ad, trDate(s.tarih), v ? trDate(v.tarih) : '', v && v.co != null && v.co !== '' ? String(v.co) : '', '']; }), styles: { font: 'OS', fontSize: 8.6 }, columnStyles: { 0: { cellWidth: 36, fontStyle: 'bold' }, 1: { cellWidth: 26 }, 2: { cellWidth: 26 }, 3: { cellWidth: 20 } } }) + 2;
+      y = para(doc, y, 'Kontrole gelemeyecekseniz lütfen polikliniği arayın; telefonla görüşme de yapılabilir.', { size: 8.2, color: MUTED }); }
+    if (pl.birakmaTarihi) { y = sec(doc, y, '5. Günlük takip çizelgem (ilk 4 hafta)');
+      y = para(doc, y, 'Her akşam ilacınızı aldıysanız "İlaç" satırına "E", almadıysanız "H" yazın; "Sigara" satırına o gün içtiğiniz sigara sayısını (hiç içmediyseniz 0) yazın ve çizelgeyi kontrole getirin. Sigara içtiyseniz kaç tane olduğunu yazın; bu bir başarısızlık değil, birlikte çözüm bulacağımız bir bilgidir.', { size: 8.6 });
+      const gun = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], body = [];
+      for (let wk = 0; wk < 4; wk++) { const d0 = E.addDays(pl.birakmaTarihi, wk * 7); body.push([{ content: `${wk + 1}. hafta (${trDate(d0).slice(0, 5)}–${trDate(E.addDays(d0, 6)).slice(0, 5)})`, styles: { fontStyle: 'bold' } }, ...Array.from({ length: 7 }, (_, j) => `${trDate(E.addDays(d0, j)).slice(0, 5)}\nİlaç: ___\nSigara: ___`)]); }
+      y = at(doc, { startY: y, head: [['Hafta', ...Array.from({ length: 7 }, (_, j) => gun[new Date(E.addDays(pl.birakmaTarihi, j) + 'T00:00').getDay() === 0 ? 6 : new Date(E.addDays(pl.birakmaTarihi, j) + 'T00:00').getDay() - 1])]], body, styles: { font: 'OS', fontSize: 7.2, cellPadding: 1.4, valign: 'top' }, columnStyles: { 0: { cellWidth: 26 } } }) + 2;
+      y = para(doc, y, 'Ayrıntılı, tarihli ilaç tablosu için "Hasta takip tablosu" belgesini kullanın.', { size: 8, color: MUTED }); }
+    if (img) { const iw = w - 2 * M, ih = iw * img.h / img.w; y = ensure(doc, y, ih + 16); y = sec(doc, y, 'Bugüne kadarki süreciniz'); doc.addImage(img.url, 'PNG', M, y, iw, ih); y += ih + 3; }
+    // 6. destek
     y = sec(doc, y, 'Sigara isteği geldiğinde (GKKDY)');
     y = bullets(doc, y, ['Geciktirin: İstek 5–10 dakikada geçer. "Bu uzun sürmeyecek" deyin.', 'Kaçın: İsteğe yol açan ortamdan kalkın, kısa bir yürüyüş yapın.', 'Kaçının: İlk haftalarda sigara içilen ortamlardan ve alkolden uzak durun.', 'Dikkatinizi dağıtın: Su için, duş alın, bulmaca çözün, birini arayın.', 'Yerine koyun: Şekersiz sakız, meyve, havuç; kahve yerine farklı bir içecek.', '"Tek bir nefes bile yok" kuralı: Bir sigara bile tekrar başlama riskini çok artırır.']);
     y = sec(doc, y, 'İlk haftalarda neler olabilir?');
-    y = para(doc, y, 'Sinirlilik, huzursuzluk, dikkat dağınıklığı, uyku sorunu ve iştah artışı en çok ilk 1–3 haftada olur ve giderek azalır. Kahve ve çayı yarıya indirmek uykuya yardım eder. Bol su için, hareket edin. Kilo artışı genellikle sınırlıdır; sigarayı bırakmanın yararı çok daha büyüktür.', { size: 9 });
+    y = para(doc, y, 'Sinirlilik, huzursuzluk, dikkat dağınıklığı, uyku sorunu ve iştah artışı en çok ilk 1–3 haftada olur ve giderek azalır. Kahve ve çayı yarıya indirmek uykuya yardım eder (sigarayı bırakınca kafeinin etkisi artar). Bol su için, hareket edin. Kilo artışı genellikle sınırlıdır; sigarayı bırakmanın yararı çok daha büyüktür. Kullandığınız bazı ilaçların (ör. klozapin, olanzapin, teofilin, varfarin) dozunun ayarlanması gerekebilir; doktorunuza söyleyin.', { size: 9 });
     if (pl.kriz) { y = sec(doc, y, 'Kendi planım'); y = para(doc, y, pl.kriz, { size: 9 }); }
     if ((p.ilk || {}).neden) { y = sec(doc, y, 'Bırakma nedenim'); y = para(doc, y, p.ilk.neden, { size: 10, bold: true, color: NAVY }); }
-    const sch = E.schedule(pl.birakmaTarihi);
-    if (sch.length) { y = sec(doc, y, 'Kontrol tarihleriniz'); y = at(doc, { startY: y, head: [sch.map(s => s.ad)], body: [sch.map(s => trDate(s.tarih))], styles: { font: 'OS', fontSize: 8.6, halign: 'center' } }) + 4; }
-    y = alertBox(doc, y, 'ALO 171 Sigara Bırakma Danışma Hattı 7 gün 24 saat ücretsiz destek verir; bırakma gününüzden sonra sizi de arayacaktır. Kontrole gelemezseniz lütfen polikliniği arayın.' + (A.settings.altBilgi ? ' ' + A.settings.altBilgi : ''), 'warn');
+    y = alertBox(doc, y, 'ALO 171 Sigara Bırakma Danışma Hattı 7 gün 24 saat ücretsiz destek verir; bırakma gününüzden sonra sizi de arayacaktır.' + (A.settings.altBilgi ? ' ' + A.settings.altBilgi : ''), 'warn');
     sign(doc, y, pl.hekim);
     save(doc, `SBP_hasta_bilgilendirme_${p.soyad || ''}`);
   }
+
 
   // ------------------------------------------------------------ HSYS giriş özeti
   function hsys(p) {

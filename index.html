@@ -801,7 +801,7 @@ html, body { overflow-x: clip; }
 <body>
 <header class="topbar">
   <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">SBP Karar Destek</b><span id="k2t"></span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
-  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span><span class="verchip" id="verchip" title="Uygulama sürümü">v1.13.7</span>
+  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span><span class="verchip" id="verchip" title="Uygulama sürümü">v1.13.8</span>
     <span id="net" class="net" title="Bağlantı durumu"><span></span><b class="on-t">Çevrimiçi</b><b class="off-t">Çevrimdışı · veriler cihazda</b></span>
     <button id="reloadBtn" class="theme-btn upd" type="button" title="Yeni sürümü denetle ve kayıtları sunucudan yeniden al"><i data-i="refresh"></i><b>Güncelle</b></button>
     <button id="themeBtn" class="theme-btn" type="button" title="Renk teması"><i data-i="auto"></i><b>Otomatik</b></button>
@@ -824,7 +824,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.7';</script>
+<script>window.APP_VERSION='1.13.8';</script>
 <script>
 /** @license
  *
@@ -2639,7 +2639,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     DEF.forEach(d => { const x = s.merkezler.find(m => m.id === d.id); if (!x) s.merkezler.push(JSON.parse(JSON.stringify(d))); else if (d.logoGomulu && !x.logoGomulu) x.logoGomulu = d.logoGomulu; }); return s.merkezler; };
   const gl = c => (c && c.logoGomulu && window[c.logoGomulu]) || null;
   A.centerLogo = c => c.logo || gl(c) || (c.varsayilanLogo ? (A.settings.logo || null) : null);
-  const VMAP = { dkaradogan: 'rteu' }; // varsayılan kullanıcı–merkez eşlemesi
+  const VMAP = { dkaradogan: 'rteu', cennet: 'tobb' }; // varsayılan kullanıcı–merkez eşlemesi
   A.userMap = () => Object.assign({}, VMAP, A.settings.kullaniciMerkez || {});
   const dev = () => { try { return localStorage.getItem('sbp-merkez') || ''; } catch (e) { return ''; } };
   A.setDeviceCenter = id => { try { localStorage.setItem('sbp-merkez', id); } catch (e) { } };

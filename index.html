@@ -690,6 +690,12 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .tlleg span { display: inline-flex; align-items: center; gap: 7px; } .tlleg i { width: 16px; height: 10px; border-radius: 3px; display: inline-block; }
 .tlleg i.hatch { background: repeating-linear-gradient(45deg, #f1f5f9 0 3px, #cbd5e1 3px 5px); } .tlleg .sym { font-weight: 800; color: #111827; width: 16px; text-align: center; }
 :root[data-theme="dark"] .tlwrap, :root.sys-dark[data-theme="auto"] .tlwrap { background: #f8fafc; }
+.tbl th.ck, .tbl td.ck { width: 34px; text-align: center; } .tbl td.ck input, .tbl th.ck input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--accent); }
+.tbl th.act, .tbl td.act { text-align: right; white-space: nowrap; width: 1%; }
+.ibtn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); cursor: pointer; margin-left: 4px; transition: all .15s; }
+.ibtn svg { width: 16px; height: 16px; } .ibtn:hover { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.ibtn.danger:hover { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+.tbl.plist td { white-space: nowrap; } .tbl.plist td.who { white-space: normal; min-width: 150px; background: inherit !important; }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -718,7 +724,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.8.1';</script>
+<script>window.APP_VERSION='1.8.2';</script>
 <script>
 /** @license
  *
@@ -2429,9 +2435,13 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   document.addEventListener('click', e => { const tr = e.target.closest('tr[data-href]'); if (tr && !e.target.closest('button,a,input')) location.hash = tr.getAttribute('data-href'); });
 
   // ------------------------------------------------------------ hastalar
+  // Hasta (ya da kontrol) kaydını tüm izlem ve ilaç kayıtlarıyla siler
+  APP.deletePatient = async p => { for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id); await DB.del('patients', p.id); await loadAll(); };
+  const delNote = () => 'HSYS\'de işleme alınmış hasta HSYS\'den silinemez (tutanak gerekir). ' + (APP.cloud ? 'Kayıt ortak kayıttan, tüm kullanıcılar için silinir.' : 'Bu işlem yalnız bu cihazdaki kaydı siler.') + ' Geri alınamaz; gerekirse önce yedek alın.';
+  APP.delNote = delNote;
   APP.route('hastalar', async (_, q) => {
     const st = q.durum || '';
-    main(`<div class="page-h"><div><h1>Hastalar</h1><p class="muted">${APP.patients.length} kayıt · yalnız bu cihazda</p></div><div class="btns"><a class="btn primary" href="#/yeni"><i data-i="plus"></i> Yeni hasta</a></div></div>
+    main(`<div class="page-h"><div><h1>Hastalar</h1><p class="muted">${APP.patients.length} kayıt · ${APP.cloud ? 'ortak kayıt' : 'yalnız bu cihazda'}</p></div><div class="btns">${APP.isAdmin() ? '<button class="btn danger ghost" id="bulkDel" hidden><i data-i="trash"></i> Seçilenleri sil (<span id="bulkN">0</span>)</button>' : ''}<a class="btn primary" href="#/yeni"><i data-i="plus"></i> Yeni hasta</a></div></div>
       <div class="card"><div class="filters"><div class="searchbox"><i data-i="find"></i><input id="q" placeholder="Ad, soyad, T.C., dosya no, çalışma kodu" value="${esc(q.q || '')}"></div>
       <select id="fd"><option value="">Tüm durumlar</option>${['Değerlendirmede', 'Tedavide', 'Bırakmış', 'Azalttı', 'İçiyor', 'Nüks', 'Tamamlandı', 'Ulaşılamadı', 'İzlemden çıktı'].map(x => `<option ${x === st ? 'selected' : ''}>${x}</option>`).join('')}</select>
       <select id="fr"><option value="">Tüm tedaviler</option>${KB.REGIMENS.map(r => `<option>${esc(r.ad)}</option>`).join('')}<option>Yalnız davranışsal destek</option></select></div><div id="list"></div></div>`);
@@ -2442,8 +2452,16 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         if (d && S.durum !== d) return false; if (r && S.rejim !== r) return false;
         if (!t) return true; return [p.ad, p.soyad, p.tc, p.dosyaNo, p.kod, p.tel].some(x => (x || '').toLocaleLowerCase('tr').includes(t));
       }).sort((a, b) => (b.basvuru || '').localeCompare(a.basvuru || ''));
-      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}"><td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td>${esc(p.kod || '')}</td><td>${trDate(p.basvuru)}</td><td>${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td>${S.ft ?? '—'}</td><td>${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td>${esc(S.rejim || '—')}</td><td>${trDate(p.plan && p.plan.birakmaTarihi)}</td><td>${durumPill(S.durum)}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
+      $('#list').innerHTML = L.length ? `<div class="tbl-scroll"><table class="tbl plist"><thead><tr>${APP.isAdmin() ? '<th class="ck"><input type="checkbox" id="ckAll" title="Tümünü seç"></th>' : ''}<th>Hasta</th><th>Kod</th><th>Başvuru</th><th>Yaş / cinsiyet</th><th>FTND</th><th>Evre</th><th>Tedavi</th><th>Bırakma</th><th>Durum</th><th class="act">İşlem</th></tr></thead><tbody>${L.map(p => { const S = summary(p); return `<tr data-href="#/hasta/${p.id}">${APP.isAdmin() ? `<td class="ck"><input type="checkbox" data-ck="${p.id}"></td>` : ''}<td class="who"><b>${esc(pname(p))}</b><div class="sm muted">${esc(p.dosyaNo || '')}</div></td><td>${esc(p.kod || '')}</td><td>${trDate(p.basvuru)}</td><td>${S.yas ?? '—'} · ${esc((p.cinsiyet || '—')[0])}</td><td>${S.ft ?? '—'}</td><td>${S.st ? `<span class="pill ${S.st.c}">${esc(S.st.ad)}</span>` : '—'}</td><td>${esc(S.rejim || '—')}</td><td>${trDate(p.plan && p.plan.birakmaTarihi)}</td><td>${durumPill(S.durum)}</td><td class="act"><a class="ibtn" href="#/hasta/${p.id}/kimlik" title="Kimlik bilgilerini düzenle"><i data-i="edit"></i></a>${APP.isAdmin() ? `<button class="ibtn danger" data-pdel="${p.id}" title="Hastayı sil"><i data-i="trash"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><i data-i="users"></i><p>Kayıt bulunamadı.</p></div>';
       icons($('#list'));
+      const sel = () => $$('[data-ck]:checked', $('#list')).map(x => x.dataset.ck), upd = () => { const b = $('#bulkDel'); if (!b) return; const n = sel().length; b.hidden = !n; $('#bulkN').textContent = n; };
+      $$('[data-ck]', $('#list')).forEach(c => c.onchange = upd); if ($('#ckAll')) $('#ckAll').onchange = e => { $$('[data-ck]', $('#list')).forEach(c => c.checked = e.target.checked); upd(); };
+      $$('[data-pdel]', $('#list')).forEach(b => b.onclick = async e => { e.stopPropagation(); const p = APP.patients.find(x => x.id === b.dataset.pdel); if (!p) return;
+        if (!await confirmBox(`${pname(p)} (${p.kod || ''}) ve tüm izlem / ilaç kayıtları silinsin mi?`, 'Sil', true, delNote())) return; await APP.deletePatient(p); toast('Hasta silindi'); draw(); $('.page-h .muted').textContent = `${APP.patients.length} kayıt · ${APP.cloud ? 'ortak kayıt' : 'yalnız bu cihazda'}`; });
+      if ($('#bulkDel')) $('#bulkDel').onclick = async () => { const ids = sel(); if (!ids.length) return; const P = APP.patients.filter(p => ids.includes(p.id));
+        if (!await confirmBox(`${P.length} hasta ve tüm izlem / ilaç kayıtları silinsin mi?`, `${P.length} hastayı sil`, true, P.slice(0, 6).map(p => pname(p) + ' (' + (p.kod || '') + ')').join(', ') + (P.length > 6 ? ' …' : '') + '. ' + delNote())) return;
+        for (const p of P) await APP.deletePatient(p); toast(`${P.length} hasta silindi`); draw(); upd(); $('.page-h .muted').textContent = `${APP.patients.length} kayıt · ${APP.cloud ? 'ortak kayıt' : 'yalnız bu cihazda'}`; };
+      upd();
     };
     $('#q').oninput = draw; $('#fd').onchange = draw; $('#fr').onchange = draw; draw();
   });
@@ -2752,9 +2770,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const save = debounce(async () => { await savePatient(p); $('#ss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
     bind($('#kf'), p, save); A.leave = () => save.flush();
     if ($('#del')) $('#del').onclick = async () => {
-      if (!await confirmBox(`${pname(p)} ve tüm izlem / ilaç kayıtları silinsin mi?`, 'Sil', true, 'HSYS\'de işleme alınmış hasta HSYS\'den silinemez (tutanak gerekir); ' + (A.cloud ? 'kayıt ortak kayıttan, tüm kullanıcılar için silinir.' : 'bu işlem yalnız bu cihazdaki kaydı siler.'))) return;
-      for (const v of visitsOf(p.id)) await DB.del('visits', v.id); for (const d of dispsOf(p.id)) await DB.del('disps', d.id);
-      await DB.del('patients', p.id); await A.loadAll(); A.leave = null; toast('Silindi'); location.hash = '#/hastalar';
+      if (!await confirmBox(`${pname(p)} ve tüm izlem / ilaç kayıtları silinsin mi?`, 'Sil', true, A.delNote())) return;
+      A.leave = null; await A.deletePatient(p); toast('Silindi'); location.hash = '#/hastalar';
     };
   }
 
@@ -3339,13 +3356,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const m = main(`<div class="page-h"><div><h1>Kontrol grubu</h1><p class="muted">Grup 2b (bırakma girişimi olmayan içici), grup 3 (eski içici) ve grup 4 (hiç içmemiş) · poliklinik hastalarıyla (grup 1–2a) karşılaştırma</p></div><div class="btns"><button class="btn primary" id="kadd"><i data-i="plus"></i> Kontrol ekle</button></div></div>
       <div class="stats"><div class="stat"><span class="stat-ic"><i data-i="user"></i></span><span><span class="stat-n">${K.length}</span><span class="stat-l">Kayıtlı kontrol</span></span></div><div class="stat"><span class="stat-ic"><i data-i="cigoff"></i></span><span><span class="stat-n">${n(c => isSm(c) && elig(c).ok)}</span><span class="stat-l">Uygun — içen (grup 2b)</span></span></div><div class="stat"><span class="stat-ic"><i data-i="lungs"></i></span><span><span class="stat-n">${n(c => isEx(c) && elig(c).ok)} / ${n(c => isNv(c) && elig(c).ok)}</span><span class="stat-l">Uygun — eski içici / hiç içmemiş</span></span></div><div class="stat ${n(c => !elig(c).ok) ? 'warn' : ''}"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${n(c => !elig(c).ok)}</span><span class="stat-l">Uygun değil / eksik</span></span></div></div>
       <div class="card"><div class="card-h"><h2>Kontrol kayıtları</h2><span class="btn-row"><label class="tg sm"><input type="checkbox" id="ko" ${OPT.ornek ? 'checked' : ''}><span></span>Örnek verileri dahil et</label></span></div>
-      ${K.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kod</th><th>Ad soyad</th><th>Alt grup</th><th>Yaş / cinsiyet</th><th>CO</th><th>Tarih</th><th>Uygunluk</th></tr></thead><tbody>${K.slice().sort((a, b) => (b.tarih || '').localeCompare(a.tarih || '')).map(c => { const e = elig(c); return `<tr data-href="#/kontrol/${c.id}" style="cursor:pointer"><td><b>${esc(c.kod)}</b>${c.ornek ? ' <span class="pill gray">örnek</span>' : ''}</td><td>${esc(A.pname(c))}</td><td>${isSm(c) ? '<span class="pill warn">İçen</span>' : isEx(c) ? '<span class="pill acc">Eski içici</span>' : isNv(c) ? '<span class="pill ok">Hiç içmemiş</span>' : '<span class="pill gray">—</span>'}</td><td>${E.age(c.dogum, c.tarih) ?? '—'} · ${esc(c.cinsiyet || '—')}</td><td>${esc(c.co ?? '—')}</td><td>${trDate(c.tarih)}</td><td>${e.ok ? '<span class="pill ok">Uygun</span>' : `<span class="pill bad" title="${esc(e.ex.join('; '))}">Uygun değil</span>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Henüz kontrol kaydı yok. <b>Kontrol ekle</b> ile başlayın.</p>'}</div>
+      ${K.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kod</th><th>Ad soyad</th><th>Alt grup</th><th>Yaş / cinsiyet</th><th>CO</th><th>Tarih</th><th>Uygunluk</th><th class="act">İşlem</th></tr></thead><tbody>${K.slice().sort((a, b) => (b.tarih || '').localeCompare(a.tarih || '')).map(c => { const e = elig(c); return `<tr data-href="#/kontrol/${c.id}" style="cursor:pointer"><td><b>${esc(c.kod)}</b>${c.ornek ? ' <span class="pill gray">örnek</span>' : ''}</td><td>${esc(A.pname(c))}</td><td>${isSm(c) ? '<span class="pill warn">İçen</span>' : isEx(c) ? '<span class="pill acc">Eski içici</span>' : isNv(c) ? '<span class="pill ok">Hiç içmemiş</span>' : '<span class="pill gray">—</span>'}</td><td>${E.age(c.dogum, c.tarih) ?? '—'} · ${esc(c.cinsiyet || '—')}</td><td>${esc(c.co ?? '—')}</td><td>${trDate(c.tarih)}</td><td>${e.ok ? '<span class="pill ok">Uygun</span>' : `<span class="pill bad" title="${esc(e.ex.join('; '))}">Uygun değil</span>`}</td><td class="act"><a class="ibtn" href="#/kontrol/${c.id}" title="Düzenle"><i data-i="edit"></i></a>${A.isAdmin() ? `<button class="ibtn danger" data-kdel="${c.id}" title="Sil"><i data-i="trash"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted">Henüz kontrol kaydı yok. <b>Kontrol ekle</b> ile başlayın.</p>'}</div>
       <div class="card"><div class="card-h"><h2>Çalışma gruplarının karşılaştırması</h2><span class="btn-row"><label class="tg sm"><input type="checkbox" id="kt" ${OPT.tum ? 'checked' : ''}><span></span>Uygun olmayan kontrolleri de kat</label></span></div>
       <div class="tbl-scroll"><table class="tbl cmp"><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r => r.h ? `<tr class="grp"><td colspan="${t.head.length}">${esc(r.h)}</td></tr>` : `<tr>${r.c.map((x, j) => `<td${j > 8 && r.p[j - 9] != null && r.p[j - 9] < 0.05 ? ' class="sig"' : ''}>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
       <p class="small-note">${esc(t.note)} Kalın p değerleri &lt;0,05. Tablo, kontrol ve birleşik veri sayfalarıyla birlikte Analiz › Excel dosyasına eklenir.</p></div>`);
     $('#kadd').onclick = async () => { const c = await A.newControl(); location.hash = '#/kontrol/' + c.id; };
     $('#ko').onchange = e => { OPT.ornek = e.target.checked; A.router(); }; $('#kt').onchange = e => { OPT.tum = e.target.checked; A.router(); };
-    $$('tr[data-href]', m).forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
+    $$('tr[data-href]', m).forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input')) return; location.hash = tr.dataset.href; });
+    $$('[data-kdel]', m).forEach(b => b.onclick = async e => { e.stopPropagation(); const c = C().find(x => x.id === b.dataset.kdel); if (!c || !await confirmBox(`${c.kod} (${A.pname(c)}) kontrol kaydı silinsin mi?`, 'Sil', true, A.cloud ? 'Ortak kayıttan, tüm kullanıcılar için silinir. Geri alınamaz.' : 'Geri alınamaz.')) return; await DB.del('patients', c.id); A.controls = C().filter(x => x !== c); toast('Kontrol kaydı silindi'); A.router(); });
   });
 
   // ------------------------------------------------------------ kontrol formu

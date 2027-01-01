@@ -817,7 +817,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.4';</script>
+<script>window.APP_VERSION='1.13.5';</script>
 <script>
 /** @license
  *
@@ -4226,7 +4226,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (!b) { const t = document.getElementById('reloadBtn'); if (!t) return; b = document.createElement('button'); b.id = 'syncChip'; b.type = 'button'; b.className = 'theme-btn sync'; t.parentNode.insertBefore(b, t); b.onclick = () => { if (C.canSync()) { flush(); A.toast(C.pending ? `${C.pending} değişiklik gönderiliyor` : 'Kayıtlar eşit'); } else A.toast(C.st === 'çevrimdışı' ? 'İnternet yok; değişiklikler bağlantı gelince gönderilecek' : 'Eşitleme için yeniden giriş gerekli', 'warn'); }; }
     b.hidden = !C.on || !A.user;
     C.pending = Object.keys(outbox).length;
-    const m = { 'eşit': ['ok', 'Eşitlendi'], 'gönderiliyor': ['acc', 'Gönderiliyor'], 'çevrimdışı': ['warn', 'Çevrimdışı'], 'hata': ['bad', 'Eşitleme hatası'], 'giriş': ['warn', 'Giriş gerekli'], 'bağlanıyor': ['acc', 'Bağlanıyor'] }[C.st] || ['gray', C.st];
+    const m = { 'eşit': ['ok', 'Eşitlendi'], 'gönderiliyor': ['acc', 'Gönderiliyor'], 'çevrimdışı': ['warn', 'Çevrimdışı'], 'hata': ['bad', 'Eşitleme hatası'], 'kural': ['warn', 'Sunucu izni bekleniyor'], 'giriş': ['warn', 'Giriş gerekli'], 'bağlanıyor': ['acc', 'Bağlanıyor'] }[C.st] || ['gray', C.st];
     b.dataset.k = m[0]; b.innerHTML = `${A.svgIcon('cloud')}<b>${m[1]}${C.pending ? ' · ' + C.pending : ''}</b>`; b.title = 'Ortak kayıt (uçtan uca şifreli) — ' + m[1];
   }
   const setSt = s => { C.st = s; chip(); };
@@ -4288,7 +4288,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         if (outbox[k] === it) delete outbox[k];
       }
       await saveOutbox();
-      if (denied) { setSt('hata'); if (!C._deniedTold) { C._deniedTold = true; A.toast(`Sunucu ${denied} değişikliği reddetti; kayıtlar bu cihazda saklanıyor. Firebase kurallarının güncel sürümü yayımlanınca otomatik gönderilecek.`, 'warn'); } }
+      if (denied) { setSt('kural'); if (!C._deniedTold) { C._deniedTold = true; A.toast(`Sunucu ${denied} değişikliği reddetti; kayıtlar bu cihazda saklanıyor. Firebase kurallarının güncel sürümü yayımlanınca otomatik gönderilecek.`, 'warn'); } }
       else setSt('eşit');
     } catch (e) { console.warn('eşitleme', e); setSt(isNet(e) ? 'çevrimdışı' : 'hata'); if (/permission-denied/.test(e.code || '')) A.toast('Sunucu bir değişikliği reddetti (yetki). Yöneticiye başvurun.', 'bad'); }
     flushing = false; chip();
@@ -4350,8 +4350,13 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     await saveOutbox(); await DB.meta('cloudMerkezV3', true);
     if (n) console.info('merkez onarımı:', n, 'kayıt');
   }
+  function pruneOutbox() { // merkez kullanıcısının kuyruğunda başka merkeze ait değişiklik kalmasın (sunucu zaten reddeder)
+    if (A.isAdmin() || myM() === '*') return false; let n = 0; const ok = allowedM();
+    for (const k of Object.keys(outbox)) { const it = outbox[k]; if (it.s === 'settings' || it.col || (it.m && it.m !== '*' && !ok.includes(it.m)) || it.m === '*') { delete outbox[k]; n++; } }
+    return n > 0;
+  }
   async function startPull() {
-    unsubAll();
+    unsubAll(); if (pruneOutbox()) await saveOutbox();
     const first = !(await DB.meta('cloudInit'));
     const PULL_REV = 4, refetch = (await DB.meta('pullRev')) !== PULL_REV; // sürüm onarımı: sunucudan tümünü yeniden al
     const cols = allowedM().map(COL);
@@ -4378,7 +4383,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         }
         await fixCodes(); setSt('eşit'); flush(); resolve();
       };
-      const fail = e => { console.warn('dinleme', e); pullOk = false; setSt(isNet(e) ? 'çevrimdışı' : 'hata'); if (/permission/.test(e.code || '')) A.toast('Bu merkezin kayıtlarına erişim yetkiniz yok ya da sunucu kuralları güncel değil.', 'bad'); resolve(); };
+      const fail = e => { console.warn('dinleme', e); pullOk = false; if (/permission/.test(e.code || '')) { setSt('kural'); if (!C._kuralTold) { C._kuralTold = true; A.toast('Bu merkezin ortak kaydı sunucuda henüz açılmamış (Firebase kuralları güncellenmeli). Kayıtlar bu cihazda güvende; kurallar yayımlanınca kendiliğinden eşitlenir.', 'warn'); } } else setSt(isNet(e) ? 'çevrimdışı' : 'hata'); resolve(); };
       const primary = COL(myM() === '*' ? 'tobb' : myM());
       for (const col of cols) {
         const lk = col === 'records' ? 'cloudLast' : 'cloudLast_' + col;

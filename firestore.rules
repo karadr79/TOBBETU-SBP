@@ -1,5 +1,5 @@
 rules_version = '2';
-// TOBB ETÜ SBP — ortak kayıt erişim kuralları.
+// SBP Karar Destek ve İzlem — ortak kayıt erişim kuralları (çok merkezli: TOBB ETÜ / RTEÜ).
 // Kayıt içerikleri istemcide AES-GCM ile şifrelenir; sunucu yalnızca şifreli metni görür.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -7,6 +7,8 @@ service cloud.firestore {
     function memberPath() { return /databases/$(database)/documents/members/$(request.auth.uid); }
     function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
     function isAdmin() { return isMember() && get(memberPath()).data.rol == 'yonetici'; }
+    // Kullanıcının merkezi (alan yoksa TOBB ETÜ). Yönetici tüm merkezleri görür.
+    function memberCenter() { return get(memberPath()).data.get('merkez', 'tobb'); }
     function isSetupAdmin() { return signedIn() && exists(/databases/$(database)/documents/meta/setup)
       && get(/databases/$(database)/documents/meta/setup).data.admin == request.auth.uid; }
 
@@ -35,12 +37,26 @@ service cloud.firestore {
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
-    // Şifreli kayıtlar. Hasta silme ve ortak ayarlar yalnızca yöneticide.
+    // Şifreli kayıtlar — TOBB ETÜ merkezi ve ortak ayarlar. RTEÜ kullanıcıları yalnız ortak ayar belgesini okuyabilir.
     match /records/{id} {
-      allow read: if isMember();
+      allow get: if isMember() && (isAdmin() || memberCenter() == 'tobb' || id == 'settings_shared');
+      allow list: if isMember() && (isAdmin() || memberCenter() == 'tobb');
       allow create, update: if isMember()
         && request.resource.data.s in ['patients', 'visits', 'disps', 'settings']
         && (request.resource.data.s != 'settings' || isAdmin())
+        && (request.resource.data.s == 'settings' || isAdmin() || memberCenter() == 'tobb')
+        && (request.resource.data.s == 'settings' || request.resource.data.get('m', 'tobb') == 'tobb')
+        && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
+        && request.resource.data.size() < 20;
+      allow delete: if false;
+    }
+
+    // Şifreli kayıtlar — RTEÜ merkezi. Yalnız RTEÜ kullanıcıları ve yönetici.
+    match /records_rteu/{id} {
+      allow read: if isMember() && (isAdmin() || memberCenter() == 'rteu');
+      allow create, update: if isMember() && (isAdmin() || memberCenter() == 'rteu')
+        && request.resource.data.s in ['patients', 'visits', 'disps']
+        && request.resource.data.get('m', '') == 'rteu'
         && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
         && request.resource.data.size() < 20;
       allow delete: if false;

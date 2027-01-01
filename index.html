@@ -775,7 +775,7 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.11.0';</script>
+<script>window.APP_VERSION='1.12.0';</script>
 <script>
 /** @license
  *
@@ -2266,7 +2266,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   async function tx(store, mode, fn) { const d = await open(); const t = d.transaction(store, mode); const out = fn(t.objectStore(store)); const v = out instanceof IDBRequest ? await req(out) : out; await new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); return v; }
   const SY = new Set(['patients', 'visits', 'disps']);
-  const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const uid = p => (p || '') + Date.now().toString(36) + [...crypto.getRandomValues(new Uint8Array(8))].map(x => (x % 36).toString(36)).join('');
   const DB = { uid, all: s => tx(s, 'readonly', st => st.getAll()), get: (s, id) => tx(s, 'readonly', st => st.get(id)), hook: null,
     async put(s, o, raw) { const h = !raw && SY.has(s) && DB.hook; if (h) DB.hook.beforePut(s, o); const r = await tx(s, 'readwrite', st => st.put(JSON.parse(JSON.stringify(o)))); if (h) DB.hook.after(s, o.id, 'put', o); return r; },
     async del(s, id, raw) { const h = !raw && SY.has(s) && DB.hook; const r = await tx(s, 'readwrite', st => st.delete(id)); if (h) DB.hook.after(s, id, 'del'); return r; },
@@ -2313,10 +2313,10 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const initials = p => ((p.ad || '?')[0] + ((p.soyad || '')[0] || '')).toLocaleUpperCase('tr');
   const visitsOf = id => APP.visits.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
   const dispsOf = id => APP.disps.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
-  async function savePatient(p) { p.updatedAt = new Date().toISOString(); if (!p.merkez && APP.myCenter) { p.merkez = APP.myCenter(); if (p.tur !== 'kontrol' && !p.donem && APP.cs) p.donem = APP.cs().donem; } await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
+  async function savePatient(p) { p.updatedAt = new Date().toISOString(); if (!p.merkez && APP.myCenter) { p.merkez = (APP.codeCenter && APP.codeCenter(p.kod)) || APP.myCenter(); if (p.tur !== 'kontrol' && !p.donem && APP.cs) p.donem = APP.cs().donem; } await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
   async function saveVisit(v) { await DB.put('visits', v); const i = APP.visits.findIndex(x => x.id === v.id); if (i < 0) APP.visits.push(v); else APP.visits[i] = v; }
   async function saveDisp(v) { await DB.put('disps', v); const i = APP.disps.findIndex(x => x.id === v.id); if (i < 0) APP.disps.push(v); else APP.disps[i] = v; }
-  async function nextCode() { const pre = (APP.cs ? APP.cs().kodOnEk : APP.settings.kodOnEk) || 'SBP'; const mx = APP.patients.reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre)) || 0, mx) + 1; await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre, n); return `${pre}-${String(n).padStart(4, '0')}`; }
+  async function nextCode(merkez) { const pre = APP.prefixOf ? APP.prefixOf(merkez || APP.myCenter()) : (APP.settings.kodOnEk || 'SBP'); const mx = [...APP.patients, ...(APP.controls || [])].reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre)) || 0, mx) + 1; await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre, n); return `${pre}-${String(n).padStart(4, '0')}`; }
 
   // hasta özet göstergeleri
   function summary(p) {
@@ -2574,10 +2574,16 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   'use strict';
   const A = window.APP;
   const DEF = [
-    { id: 'tobb', ad: 'TOBB ETÜ', kurum1: 'TOBB ETÜ Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Doç. Dr. Bilge YILMAZ KARA', polTel: '', kodOnEk: 'SBP', donem: 'Uygulama', logo: null, varsayilanLogo: true },
+    { id: 'tobb', ad: 'TOBB ETÜ', kurum1: 'TOBB ETÜ Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Doç. Dr. Bilge YILMAZ KARA', polTel: '', kodOnEk: 'TOBB', donem: 'Uygulama', logo: null, varsayilanLogo: true },
     { id: 'rteu', ad: 'RTEÜ', kurum1: 'Recep Tayyip Erdoğan Üniversitesi Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Prof. Dr. Dilek KARADOĞAN', polTel: '', kodOnEk: 'RTEU', donem: 'Dönem 2 – uygulama', logo: null, varsayilanLogo: false, logoGomulu: 'RTEU_LOGO_PNG' }
   ];
   A.MERKEZ_DEF = DEF;
+  // Merkeze kilitli hasta kodu önekleri: merkezler arası kod çakışması olmasın diye ayarlardan değiştirilemez.
+  const PRE = { tobb: 'TOBB', rteu: 'RTEU' }; A.KOD_ONEK = PRE;
+  A.prefixOf = id => PRE[id] || String(id || 'X').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  // Kod–merkez tutarlılığı (eski 'SBP-' kodları TOBB ETÜ kaydı sayılır)
+  A.codeCenter = kod => { const k = String(kod || ''); if (/^SBP-/.test(k)) return 'tobb'; const m = Object.keys(PRE).find(id => k.startsWith(PRE[id] + '-')); return m || null; };
+  A.codeOk = p => !p || !p.kod || A.codeCenter(p.kod) === A.recCenter(p);
   A.merkezler = () => { const s = A.settings; if (!Array.isArray(s.merkezler) || !s.merkezler.length) s.merkezler = JSON.parse(JSON.stringify(DEF));
     DEF.forEach(d => { const x = s.merkezler.find(m => m.id === d.id); if (!x) s.merkezler.push(JSON.parse(JSON.stringify(d))); else if (d.logoGomulu && !x.logoGomulu) x.logoGomulu = d.logoGomulu; }); return s.merkezler; };
   const gl = c => (c && c.logoGomulu && window[c.logoGomulu]) || null;
@@ -2588,30 +2594,44 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.setDeviceCenter = id => { try { localStorage.setItem('sbp-merkez', id); } catch (e) { } };
   // Giriş yapan kullanıcının merkezi → cihazın son merkezi → ilk profil
   A.myCenter = () => { const M = A.merkezler(), map = A.userMap(), u = A.user && A.user.u;
-    const id = (u && map[u]) || dev() || M[0].id; return M.some(m => m.id === id) ? id : M[0].id; };
+    const id = (A.user && A.user.merkez && A.user.rol !== 'yonetici' ? A.user.merkez : null) || (u && map[u]) || (A.user && A.user.merkez) || dev() || M[0].id; return M.some(m => m.id === id) ? id : M[0].id; };
   A.center = id => { const M = A.merkezler(); return M.find(m => m.id === (id || A.myCenter())) || M[0]; };
   // Okuma amaçlı birleşik ayar: merkez profili genel ayarların üzerine yazılır
   A.cs = id => { const c = A.center(id), o = Object.assign({}, A.settings);
-    ['kurum1', 'kurum2', 'kurum3', 'hekim', 'polTel', 'kodOnEk'].forEach(k => { if (c[k] != null && c[k] !== '') o[k] = c[k]; });
+    ['kurum1', 'kurum2', 'kurum3', 'hekim', 'polTel'].forEach(k => { if (c[k] != null && c[k] !== '') o[k] = c[k]; }); o.kodOnEk = A.prefixOf(c.id);
     o.logo = A.centerLogo(c); o.logoPdf = c.logo || gl(c) || (c.varsayilanLogo ? (A.settings.logo || window.DEFAULT_LOGO_PNG) : null);
     o.merkezId = c.id; o.merkezAd = c.ad; o.donem = c.donem || ''; return o; };
   A.recCenter = p => (p && p.merkez) || A.merkezler()[0].id;
   A.foreign = p => !!(p && A.user && A.recCenter(p) !== A.myCenter());
   // Selamlama için kullanıcının adı (boşsa yalnız selam)
   A.userName = () => (A.user && A.user.ad) || '';
+  // Yönetici olmayan ortak kayıt kullanıcısının cihazında başka merkezin kayıtları kalmasın (yalnız yerel silme; sunucuya gönderilmez)
+  A.purgeForeign = async () => {
+    if (!A.user || A.user.rol === 'yonetici' || !window.DB) return;
+    const mine = A.myCenter(), all = [...A.patients, ...(A.controls || [])].filter(p => (p.merkez || 'tobb') !== mine);
+    if (!all.length) return;
+    for (const p of all) {
+      for (const v of A.visits.filter(x => x.patientId === p.id)) await DB.del('visits', v.id, true);
+      for (const d of A.disps.filter(x => x.patientId === p.id)) await DB.del('disps', d.id, true);
+      await DB.del('patients', p.id, true);
+    }
+    const ids = new Set(all.map(p => p.id));
+    A.patients = A.patients.filter(p => !ids.has(p.id)); A.controls = (A.controls || []).filter(p => !ids.has(p.id));
+    A.visits = A.visits.filter(v => !ids.has(v.patientId)); A.disps = A.disps.filter(d => !ids.has(d.patientId));
+  };
 })();
 /* Ayarlar: merkez profilleri kartı */
 (function () {
   'use strict';
   const A = window.APP;
-  const F = [['ad', 'Kısa ad', 3], ['kodOnEk', 'Hasta kodu öneki', 3], ['donem', 'Yeni kayıtların dönem etiketi', 6], ['kurum1', 'Kurum (1. satır)', 6], ['kurum2', 'Anabilim dalı (2. satır)', 6], ['kurum3', 'Birim (3. satır)', 6], ['hekim', 'Sorumlu hekim (PDF imza satırı)', 6], ['polTel', 'Poliklinik telefonu', 6]];
+  const F = [['ad', 'Kısa ad', 3], ['donem', 'Yeni kayıtların dönem etiketi', 6], ['kurum1', 'Kurum (1. satır)', 6], ['kurum2', 'Anabilim dalı (2. satır)', 6], ['kurum3', 'Birim (3. satır)', 6], ['hekim', 'Sorumlu hekim (PDF imza satırı)', 6], ['polTel', 'Poliklinik telefonu', 6]];
   A.merkezCardHTML = () => {
     const M = A.merkezler(), map = A.userMap(), esc = A.esc;
     const users = [...new Set([...(A.users ? A.users().map(u => u.u) : []), ...Object.keys(map)])].filter(Boolean);
     return `<div class="card" id="mcard"><div class="card-h"><h2>Merkez profilleri</h2><span class="muted sm">Aktif: <b>${esc(A.center().ad)}</b></span></div>
       <p class="muted sm">Her merkezin kurum adı, logosu, sorumlu hekimi ve telefonu; o merkeze bağlı kullanıcının ekranında, PDF’lerde, hasta telefon sayfasında ve mesajlarda kullanılır. Kayıtlar açıldıkları merkezle etiketlenir; diğer merkezin hastaları yalnız çalışma koduyla görünür.</p>
       <div class="mgrid">${M.map(m => `<div class="mprof" data-m="${m.id}"><div class="mprof-h"><img src="${A.centerLogo(m) || 'app-icon.svg'}" alt=""><b>${esc(m.ad)}</b><label class="btn ghost sm"><input type="file" accept="image/*" data-ml="${m.id}" hidden>Logo</label>${m.logo ? `<button class="btn ghost sm" data-mlr="${m.id}">Kaldır</button>` : ''}</div>
-        <div class="grid">${F.map(([k, l, w]) => `<div class="fld w${w}"><label class="lbl">${l}</label><input data-mk="${k}" value="${esc(m[k] || '')}"></div>`).join('')}</div></div>`).join('')}</div>
+        <div class="grid"><div class="fld w3"><label class="lbl">Hasta kodu öneki</label><input value="${A.prefixOf(m.id)}-0001" disabled title="Merkeze kilitli; değiştirilemez"></div>${F.map(([k, l, w]) => `<div class="fld w${w}"><label class="lbl">${l}</label><input data-mk="${k}" value="${esc(m[k] || '')}"></div>`).join('')}</div></div>`).join('')}</div>
       <h3 class="sm" style="margin:14px 0 6px">Kullanıcı – merkez eşlemesi</h3>
       <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Merkez</th></tr></thead><tbody>${users.map(u => `<tr><td><b>${esc(u)}</b></td><td><select data-um="${esc(u)}">${M.map(m => `<option value="${m.id}" ${(map[u] || M[0].id) === m.id ? 'selected' : ''}>${esc(m.ad)}</option>`).join('')}</select></td></tr>`).join('')}
         <tr><td><input id="mu_new" placeholder="kullanıcı adı ekle"></td><td><select id="mu_newc">${M.map(m => `<option value="${m.id}">${esc(m.ad)}</option>`).join('')}</select> <button class="btn ghost sm" id="mu_add">Ekle</button></td></tr></tbody></table></div>
@@ -3935,6 +3955,11 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function dec(d) { return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(d.iv) }, DK, unb64(d.ct)))); }
   const strongPw = p => p.length >= 8 && /[A-Za-zÇĞİÖŞÜçğıöşü]/.test(p) && /\d/.test(p);
   const ROL = { yonetici: 'Yönetici', kullanici: 'Kullanıcı' };
+  // Merkez ayrımı: TOBB ETÜ kayıtları 'records', RTEÜ kayıtları 'records_rteu' koleksiyonunda; erişimi Firestore kuralları sınırlar.
+  const COL = m => m === 'rteu' ? 'records_rteu' : 'records';
+  const recM = (s, o) => { if (!o) return 'tobb'; if (s === 'patients') return o.merkez || 'tobb'; const p = A.patients.find(x => x.id === o.patientId) || (A.controls || []).find(x => x.id === o.patientId); return (p && p.merkez) || 'tobb'; };
+  const myM = () => (A.user && A.user.merkez) || 'tobb';
+  const allowedM = () => A.isAdmin() ? ['tobb', 'rteu'] : [myM()];
 
   // ------------------------------------------------------------ yapılandırma ve SDK
   C.loadConfig = async () => {
@@ -3982,7 +4007,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const isNew = op === 'put' && !findAny(s, id);
       const kod = s === 'patients' ? (cur || {}).kod : (A.patients.find(p => p.id === (cur || {}).patientId) || {}).kod;
       const prev = outbox[s + '_' + id];
-      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '' };
+      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '', m: cur ? recM(s, cur) : ((prev && prev.m) || (A.isAdmin() ? '*' : myM())) };
       saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 700);
     }
   };
@@ -3994,11 +4019,13 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     flushing = true; setSt('gönderiliyor');
     try {
       for (const k of Object.keys(outbox)) {
-        const it = outbox[k], ref = D('records', k);
+        const it = outbox[k], ref = D(it.col || (it.s === 'settings' ? 'records' : COL(it.m === '*' ? 'tobb' : (it.m || 'tobb'))), it.rid || k);
         let body;
         if (it.s === 'settings') { const o = {}; SHARED.forEach(x => o[x] = A.settings[x]); body = Object.assign({ s: 'settings', del: false, upd: A.settings._supd || Date.now(), by: A.user.u }, await enc(o)); }
+        else if (it.col) body = { s: it.s, del: true, iv: null, ct: null, upd: 1, by: A.user.u, m: 'tobb' };
         else { const local = it.op === 'del' ? null : await DB.get(it.s, it.id); body = local ? Object.assign({ s: it.s, del: false, upd: local._upd || Date.now(), by: local._by || A.user.u }, await enc(local)) : { s: it.s, del: true, iv: null, ct: null, upd: Date.now(), by: A.user.u }; }
-        body.srv = F.serverTimestamp();
+        body.srv = F.serverTimestamp(); if (it.s !== 'settings' && !it.col) body.m = it.m === '*' ? 'tobb' : (it.m || 'tobb');
+        if (it.m === '*' && !it.col) { await F.setDoc(D('records_rteu', k), Object.assign({}, body, { m: 'rteu' })); body.m = 'tobb'; }
         await F.setDoc(ref, body);
         try { await F.setDoc(F.doc(F.collection(db, 'audit')), { uid: auth.currentUser.uid, by: A.user.u, t: F.serverTimestamp(), op: it.a || (body.del ? 'sil' : 'güncelle'), s: it.s, rid: it.id, kod: it.kod || '' }); } catch (e) { }
         if (outbox[k] === it) delete outbox[k];
@@ -4009,52 +4036,79 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
 
   // ------------------------------------------------------------ sunucudan alma
-  let unsub = null, pullOk = false, refreshT = null;
-  async function applyRemote(key, d) {
+  let unsubs = [], pullOk = false, refreshT = null;
+  const unsubAll = () => { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; };
+  async function applyRemote(key, d, col) {
     if (d.s === 'settings') {
       if ((A.settings._supd || 0) >= d.upd) return false;
       const o = await dec(d); SHARED.forEach(x => { if (o[x] !== undefined) A.settings[x] = o[x]; }); A.settings._supd = d.upd; A.settings._ssig = sig(); await A.saveSettings(true); return true;
     }
     const s = d.s, id = key.slice(s.length + 1); if (!SYNC.includes(s)) return false;
     const local = findAny(s, id);
+    if (col && local && COL(recM(s, local)) !== col) return false; // başka merkezin koleksiyonundaki eski kopya: yok say
     if (local && (local._upd || 0) >= d.upd) return false;
     if (d.del) { if (!local) return false; await DB.del(s, id, true); const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); return true; }
-    const o = await dec(d); o._upd = d.upd; o._by = d.by; await DB.put(s, o, true);
+    const o = await dec(d);
+    if (col && COL(recM(s, o)) !== col) return false; // koleksiyonu ile merkezi uyuşmayan kayıt alınmaz
+    if (!allowedM().includes(recM(s, o))) return false;
+    o._upd = d.upd; o._by = d.by; await DB.put(s, o, true);
     if (local) { const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); } arrOf(s, o).push(o);
     return true;
   }
   async function fixCodes() {
     const seen = new Map(), dup = [];
     for (const p of [...A.patients].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id))) { if (!p.kod) continue; if (seen.has(p.kod)) dup.push(p); else seen.set(p.kod, p); }
-    for (const p of dup) { if (p._by && A.user && p._by !== A.user.u) continue; p.kod = await A.nextCode(); await A.savePatient(p); }
+    for (const p of dup) { if (p._by && A.user && p._by !== A.user.u) continue; p.kod = await A.nextCode(A.recCenter(p)); await A.savePatient(p); }
   }
   async function startPull() {
-    if (unsub) { unsub(); unsub = null; }
+    unsubAll();
     const first = !(await DB.meta('cloudInit'));
-    const last = first ? 0 : ((await DB.meta('cloudLast')) || 0);
-    const q = F.query(F.collection(db, 'records'), F.where('srv', '>', F.Timestamp.fromMillis(last)), F.orderBy('srv'));
-    let initial = true;
+    const cols = allowedM().map(COL);
+    const needSettingsDoc = !cols.includes('records');
+    const seen = {}; let pending = cols.length + (needSettingsDoc ? 1 : 0);
     return new Promise(resolve => {
-      unsub = F.onSnapshot(q, async snap => {
-        let changed = false, max = (await DB.meta('cloudLast')) || 0; const seen = {};
-        for (const ch of snap.docChanges()) {
-          if (ch.type === 'removed') continue; const d = ch.doc.data(); if (ch.doc.metadata.hasPendingWrites || !d.srv) continue;
-          seen[ch.doc.id] = d.upd;
-          try { if (await applyRemote(ch.doc.id, d)) changed = true; } catch (e) { console.warn('çözülemedi', ch.doc.id, e); }
-          max = Math.max(max, d.srv.toMillis());
+      const done = async () => {
+        if (--pending > 0) return;
+        pullOk = true;
+        if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle (yalnız erişim yetkisi olan merkezlerinkini)
+          const ok = allowedM();
+          for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o) || !ok.includes(recM(s, o))) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'ekle', kod: s === 'patients' ? o.kod : '', m: recM(s, o) }; } }
+          if (A.isAdmin() && seen.settings_shared == null) outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle' };
+          await saveOutbox(); await DB.meta('cloudInit', true);
         }
-        await DB.meta('cloudLast', max);
-        if (initial) {
-          initial = false; pullOk = true;
-          if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle
-            for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o)) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: seen[k] == null ? 'ekle' : 'güncelle', kod: s === 'patients' ? o.kod : '' }; } }
-            if (A.isAdmin() && seen.settings_shared == null) outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle' };
-            await saveOutbox(); await DB.meta('cloudInit', true);
+        if (A.isAdmin() && !(await DB.meta('cloudMerkezV2'))) { // v1.12 öncesi: RTEÜ kayıtları ortak koleksiyonda kalmış olabilir
+          for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) {
+            if (isDemo(s, o) || recM(s, o) !== 'rteu') continue; const k = s + '_' + o.id;
+            outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'güncelle', kod: s === 'patients' ? o.kod : '', m: 'rteu' };
+            outbox['mv_' + k] = { s, id: o.id, rid: k, col: 'records', op: 'del', t: Date.now(), a: 'taşı', kod: '' };
           }
-          await fixCodes(); setSt('eşit'); flush(); resolve();
+          await saveOutbox(); await DB.meta('cloudMerkezV2', true);
         }
-        if (changed) scheduleRefresh();
-      }, e => { console.warn('dinleme', e); pullOk = false; setSt(isNet(e) ? 'çevrimdışı' : 'hata'); resolve(); });
+        await fixCodes(); setSt('eşit'); flush(); resolve();
+      };
+      const fail = e => { console.warn('dinleme', e); pullOk = false; setSt(isNet(e) ? 'çevrimdışı' : 'hata'); if (/permission/.test(e.code || '')) A.toast('Bu merkezin kayıtlarına erişim yetkiniz yok ya da sunucu kuralları güncel değil.', 'bad'); resolve(); };
+      const primary = COL(myM());
+      for (const col of cols) {
+        const lk = col === 'records' ? 'cloudLast' : 'cloudLast_' + col;
+        (async () => {
+          const last = first ? 0 : ((await DB.meta(lk)) || 0);
+          const q = F.query(F.collection(db, col), F.where('srv', '>', F.Timestamp.fromMillis(last)), F.orderBy('srv'));
+          let initial = true;
+          unsubs.push(F.onSnapshot(q, async snap => {
+            let changed = false, max = (await DB.meta(lk)) || 0;
+            for (const ch of snap.docChanges()) {
+              if (ch.type === 'removed') continue; const d = ch.doc.data(); if (ch.doc.metadata.hasPendingWrites || !d.srv) continue;
+              seen[ch.doc.id] = d.upd;
+              try { if (await applyRemote(ch.doc.id, d, col)) changed = true; } catch (e) { console.warn('çözülemedi', ch.doc.id, e); }
+              max = Math.max(max, d.srv.toMillis());
+            }
+            await DB.meta(lk, max);
+            if (initial) { initial = false; await done(); }
+            if (changed) scheduleRefresh();
+          }, e => { if (col !== primary && /permission/.test(e.code || '')) { console.warn('Diğer merkez koleksiyonu okunamadı (kurallar yayımlanmamış olabilir):', col); if (initial) { initial = false; done(); } return; } fail(e); }));
+        })();
+      }
+      if (needSettingsDoc) { let initial = true; unsubs.push(F.onSnapshot(D('records', 'settings_shared'), async ds => { if (ds.exists()) { const d = ds.data(); seen.settings_shared = d.upd; try { if (await applyRemote('settings_shared', d)) scheduleRefresh(); } catch (e) { console.warn(e); } } if (initial) { initial = false; await done(); } }, fail)); }
     });
   }
   function scheduleRefresh() {
@@ -4075,7 +4129,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       await loadOutbox(); await startPull();
     } catch (e) { console.warn(e); setSt(isNet(e) ? 'çevrimdışı' : 'hata'); }
   };
-  C.stop = async () => { if (unsub) { unsub(); unsub = null; } pullOk = false; try { if (auth) await F.signOut(auth); } catch (e) { } chip(); };
+  C.stop = async () => { unsubAll(); pullOk = false; try { if (auth) await F.signOut(auth); } catch (e) { } chip(); };
 
   // ------------------------------------------------------------ giriş
   async function saveVerifier(u, pw, info) { const v = (await DB.meta('cloudVerif')) || {}; const salt = crypto.getRandomValues(new Uint8Array(16)); v[u] = Object.assign({ salt: b64(salt), it: 150000, hash: b64(await pbkdf(pw, salt, 150000)) }, info); await DB.meta('cloudVerif', v); }
@@ -4088,22 +4142,22 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         const cr = await F.signInWithEmailAndPassword(auth, ds.data().email, await authPw(u, pw));
         const ms = await F.getDoc(D('members', cr.user.uid)); if (!ms.exists() || !ms.data().active) { await F.signOut(auth); throw Object.assign(new Error(), { code: 'inactive' }); }
         const m = ms.data(); await setDK(await unwrapDK(m.wrap, pw));
-        const info = { u, ad: m.ad, rol: m.rol, uid: cr.user.uid }; await saveVerifier(u, pw, info);
+        const info = { u, ad: m.ad, rol: m.rol, uid: cr.user.uid, merkez: m.merkez || 'tobb' }; await saveVerifier(u, pw, info);
         return Object.assign(info, { mustChange: !!m.mustChange });
       } catch (e) { if (!isNet(e)) throw e; }
     }
     const v = ((await DB.meta('cloudVerif')) || {})[u]; if (!v) throw Object.assign(new Error(), { code: 'offline-nouser' });
     if (b64(await pbkdf(pw, unb64(v.salt), v.it)) !== v.hash) throw Object.assign(new Error(), { code: 'badpw' });
-    await setDK(); return { u, ad: v.ad, rol: v.rol, uid: v.uid, offline: true };
+    await setDK(); return { u, ad: v.ad, rol: v.rol, uid: v.uid, merkez: v.merkez || 'tobb', offline: true };
   }
   async function newAuthUser(u, pw) { // ikincil uygulama: yöneticinin oturumu kapanmadan hesap açar
     const email = `${(await dirId(u)).slice(0, 10)}.${Date.now().toString(36)}@${DOMAIN}`;
     const sec = F.initializeApp(C.cfg, 'sec' + Date.now()); const sa = F.initializeAuth(sec, { persistence: F.inMemoryPersistence });
     try { const cr = await F.createUserWithEmailAndPassword(sa, email, await authPw(u, pw)); await F.signOut(sa); return { uid: cr.user.uid, email }; } finally { F.deleteApp(sec).catch(() => { }); }
   }
-  async function putMember(u, ad, rol, pw, mustChange) {
+  async function putMember(u, ad, rol, pw, mustChange, merkez) {
     const { uid, email } = await newAuthUser(u, pw);
-    await F.setDoc(D('members', uid), { u, ad, rol, active: true, wrap: await wrapDK(DKraw, pw), mustChange: !!mustChange, t: F.serverTimestamp(), by: A.user.u });
+    await F.setDoc(D('members', uid), { u, ad, rol, merkez: merkez || 'tobb', active: true, wrap: await wrapDK(DKraw, pw), mustChange: !!mustChange, t: F.serverTimestamp(), by: A.user.u });
     await F.setDoc(D('directory', await dirId(u)), { email, uid });
     return uid;
   }
@@ -4203,7 +4257,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     try {
       await sdk(); const qs = await F.getDocs(F.collection(db, 'members')); const L = []; qs.forEach(d => L.push(Object.assign({ uid: d.id }, d.data())));
       L.sort((a, b) => a.u.localeCompare(b.u, 'tr'));
-      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Merkez</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.rol === 'yonetici' ? 'Tüm merkezler' : esc((A.center ? A.center(m.merkez || 'tobb').ad : (m.merkez || 'tobb')))}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
       el.querySelectorAll('[data-crs]').forEach(b => b.onclick = () => userModal(L.find(x => x.uid === b.dataset.crs)));
       el.querySelectorAll('[data-cdl]').forEach(b => b.onclick = async () => { const m = L.find(x => x.uid === b.dataset.cdl); if (!await A.confirmBox(`${m.u} kullanıcısı silinsin mi?`, 'Sil', true, 'Kullanıcı artık giriş yapamaz. Girdiği kayıtlar ortak kayıtta kalır.')) return; try { await F.deleteDoc(D('directory', await dirId(m.u))); await F.deleteDoc(D('members', m.uid)); A.toast('Kullanıcı silindi'); listUsers(); } catch (e) { A.toast(errTr(e), 'bad'); } });
     } catch (e) { el.textContent = errTr(e); }
@@ -4221,7 +4275,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       try {
         await sdk();
         if (!old && (await F.getDoc(D('directory', await dirId(u)))).exists()) throw new Error('Bu kullanıcı adı zaten var');
-        await putMember(u, old ? old.ad : A.$('#n2', m).value.trim(), old ? old.rol : A.$('#n3', m).value, p, true);
+        await putMember(u, old ? old.ad : A.$('#n2', m).value.trim(), old ? old.rol : A.$('#n3', m).value, p, true, old ? (old.merkez || 'tobb') : (A.$('#n5', m) ? A.$('#n5', m).value : 'tobb'));
         if (!old && A.$('#n5', m)) { A.settings.kullaniciMerkez = A.settings.kullaniciMerkez || {}; A.settings.kullaniciMerkez[u] = A.$('#n5', m).value; await A.saveSettings(); }
         if (old) await F.deleteDoc(D('members', old.uid));
         m.remove(); A.toast(old ? `${u} için geçici şifre tanımlandı` : `${u} eklendi`); listUsers();
@@ -4682,7 +4736,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, key, 256);
     return { salt: b64(salt), hash: b64(new Uint8Array(bits)), it }; };
   A.user = null;
-  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid } : null; if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
+  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid, merkez: u.merkez || undefined } : null; if (A.user && A.cloud && A.purgeForeign) A.purgeForeign(); if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
   A.isAdmin = () => !A.cloud || !!(A.user && A.user.rol === 'yonetici');
   A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); if (A.cloud) CLOUD.stop(); lock(last); };
   function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u}${A.cloud ? ' · ' + (A.user.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı') : ''} — oturumu kapat`; } }

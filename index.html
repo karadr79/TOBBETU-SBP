@@ -696,6 +696,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .ibtn svg { width: 16px; height: 16px; } .ibtn:hover { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 .ibtn.danger:hover { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
 .tbl.plist td { white-space: nowrap; } .tbl.plist td.who { white-space: normal; min-width: 150px; background: inherit !important; }
+.sure { text-align: center; } .sure-ic { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); margin-bottom: 6px; } .sure-ic svg { width: 26px; height: 26px; }
+.sure h3 { margin: 4px 0 6px; justify-content: center; text-align: center; } .sure p { margin: 0; color: var(--ink); }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -724,7 +726,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.8.2';</script>
+<script>window.APP_VERSION='1.8.3';</script>
 <script>
 /** @license
  *
@@ -2314,7 +2316,16 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     return new Promise(res => {
       const m = modal(`<h3>${esc(msg)}</h3>${detail ? `<p class="muted">${detail}</p>` : ''}<div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn ${danger ? 'danger' : 'primary'}" id="cOk">${esc(okLabel)}</button></div>`);
       m.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === m) res(false); });
-      $('#cOk', m).onclick = () => { m.remove(); res(true); };
+      $('#cOk', m).onclick = () => { m.remove(); if (danger && /sil/i.test(okLabel)) sure(msg).then(res); else res(true); };
+    });
+  }
+  // Silme işlemlerinde ikinci onay: "Emin misiniz?"
+  function sure(msg) {
+    return new Promise(res => {
+      const m = modal(`<div class="sure"><span class="sure-ic">${svgIcon('alert')}</span><h3>Emin misiniz?</h3><p>${esc(msg.replace(/ silinsin mi\?$/, ''))} <b>kalıcı olarak silinecek</b>. Bu işlem geri alınamaz.</p></div><div class="modal-actions"><button class="btn ghost" data-close>Hayır, vazgeç</button><button class="btn danger" id="sOk">Evet, sil</button></div>`);
+      m.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === m) res(false); });
+      $('#sOk', m).onclick = () => { m.remove(); res(true); };
+      setTimeout(() => { const b = m.querySelector('[data-close]'); b && b.focus(); }, 30);
     });
   }
   function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }

@@ -756,6 +756,34 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 .ybanner{display:flex;gap:10px;align-items:center;margin:0 0 14px}.ybanner>span{flex:1}
 
 .mchip.click{cursor:pointer;text-decoration:underline dotted}
+
+/* ---- v1.13.2 düzen düzeltmeleri ---- */
+html, body { overflow-x: clip; }
+.nowrap { white-space: nowrap; }
+.tbl td.pcell { min-width: 120px; }
+.tbl td.pcell b { white-space: nowrap; }
+.tbl.takip td:first-child { min-width: 96px; }
+/* Üst çubuk: marka metni daralabilir, sağ grup küçülmez; dar ekranda düğme yazıları gizlenir */
+.topbar { overflow: hidden; }
+.brand { flex: 1 1 auto; min-width: 0; }
+.top-r { flex: 0 0 auto; min-width: 0; }
+.mchip { flex: 0 0 auto; }
+.mchip .mk { opacity: .85; font-weight: 600; }
+@media (max-width: 1320px) { .theme-btn b, .net b, #syncChip b { display: none; } .theme-btn, #syncChip { padding: 6px 8px; } }
+@media (max-width: 1100px) { #install { font-size: 0; padding: 6px 9px; gap: 0; } #install .ic { font-size: 15px; } }
+@media (max-width: 1000px) {
+  .mchip .mk { display: none; }
+  .nav { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: 1 0 64px; min-width: 64px; }
+}
+@media (max-width: 640px) {
+  .top-r { gap: 6px; }
+  .brand-t { display: none; }
+  #themeBtn { display: none; }
+  .mchip { margin-left: 0; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
+  .tbl td.pcell { min-width: 96px; }
+}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -785,7 +813,7 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.1';</script>
+<script>window.APP_VERSION='1.13.2';</script>
 <script>
 /** @license
  *
@@ -2502,7 +2530,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   });
   function dueTable(list) {
     if (!list.length) return '<div class="empty"><p>Planlanmış kontrol yok.</p></div>';
-    return `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Hasta</th><th>Kontrol</th><th>Tarih</th><th>Durum</th></tr></thead><tbody>${list.map(d => `<tr data-href="#/hasta/${d.p.id}/takip"><td class="who"><b>${esc(pname(d.p))}</b><div class="sm muted">${esc(d.p.tel || '')}</div></td><td>${esc(d.s.ad)}</td><td>${trDate(d.s.tarih)}</td><td>${d.gun < 0 ? `<span class="pill bad">${-d.gun} gün gecikti</span>` : d.gun === 0 ? '<span class="pill warn">Bugün</span>' : `<span class="pill acc">${d.gun} gün sonra</span>`}</td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Hasta</th><th>Kontrol</th><th>Tarih</th><th>Durum</th></tr></thead><tbody>${list.map(d => `<tr data-href="#/hasta/${d.p.id}/takip"><td class="pcell"><b>${esc(pname(d.p))}</b><div class="sm muted nowrap">${esc(d.p.tel || '')}</div></td><td>${esc(d.s.ad)}</td><td class="nowrap">${trDate(d.s.tarih)}</td><td class="nowrap">${d.gun < 0 ? `<span class="pill bad">${-d.gun} gün gecikti</span>` : d.gun === 0 ? '<span class="pill warn">Bugün</span>' : `<span class="pill acc">${d.gun} gün sonra</span>`}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function plist(list) {
     if (!list.length) return '<div class="empty"><p>Henüz hasta yok.</p></div>';
@@ -3600,7 +3628,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.takipAll = () => A.patients.map(p => ({ p, R: A.takipReasons(p), last: [...(p.iletisim || [])].filter(c => c.tur !== 'alo171').sort((a, b) => (b.tarih || '').localeCompare(a.tarih || ''))[0] })).filter(x => x.R.length);
   const CAT = [['all', 'Tümü'], ['gecikme', 'Kaçırılan kontrol'], ['nuks', 'Nüks / kayma'], ['kontrol', 'Yaklaşan kontrol'], ['kutu', 'İlaç kutusu'], ['qd', 'Bırakma günü'], ['hafta', 'İlk hafta'], ['erken', 'İlacı erken bıraktı'], ['tebrik', 'Tebrik'], ['alo', 'ALO 171 sonucu']];
   A.takipTable = (list, opt = {}) => list.length ? `<div class="tbl-scroll"><table class="tbl takip"><thead><tr><th>Hasta</th><th>Neden</th>${opt.kisa ? '' : '<th>Telefon</th><th>Son iletişim</th>'}<th class="r">İşlem</th></tr></thead><tbody>${list.map(({ p, R, last }) => { const todayDone = last && last.tarih === today();
-    return `<tr class="${todayDone ? 'dim' : ''}"><td><a href="#/hasta/${p.id}/iletisim"><b>${esc(pname(p))}</b></a><div class="muted sm">${esc(p.kod || '')}</div></td><td>${R.map(r => `<span class="pill ${r.sev}">${esc(r.l)}</span>`).join(' ')}</td>${opt.kisa ? '' : `<td class="nowrap">${esc(p.tel || '—')}</td><td class="sm">${last ? `${trDate(last.tarih)} · ${esc(TUR[last.tur] || '')}${todayDone ? ' <span class="pill ok">bugün</span>' : ''}` : '<span class="muted">—</span>'}</td>`}
+    return `<tr class="${todayDone ? 'dim' : ''}"><td><a href="#/hasta/${p.id}/iletisim"><b>${esc(pname(p))}</b></a><div class="muted sm nowrap">${esc(p.kod || '')}</div></td><td>${R.map(r => `<span class="pill ${r.sev}">${esc(r.l)}</span>`).join(' ')}</td>${opt.kisa ? '' : `<td class="nowrap">${esc(p.tel || '—')}</td><td class="sm">${last ? `${trDate(last.tarih)} · ${esc(TUR[last.tur] || '')}${todayDone ? ' <span class="pill ok">bugün</span>' : ''}` : '<span class="muted">—</span>'}</td>`}
       <td class="r nowrap"><button class="ibtn" data-msg="${p.id}" data-tpl="${(R.find(r => r.tpl) || {}).tpl || ''}" title="Mesaj gönder"><i data-i="msg"></i></button><button class="ibtn" data-call="${p.id}" title="Arama kaydı"><i data-i="phone"></i></button>${R.some(r => r.k === 'alo') ? `<button class="ibtn" data-alo="${p.id}" title="ALO 171 sonucu"><i data-i="plus"></i></button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty"><p>Bugün için takip gerektiren hasta yok.</p></div>';
   A.bindTakip = (root, re) => {
     const P = id => A.patients.find(x => x.id === id);
@@ -3779,6 +3807,22 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (g) g.onchange = async () => { A.settings.yedekGun = Math.max(1, +g.value || 7); await A.saveSettings(); };
     if (k) k.onchange = async () => { A.settings.yedekDegisiklik = Math.max(1, +k.value || 25); await A.saveSettings(); };
   };
+
+  // Eşitleme tanılama kartı
+  A.diagCardHTML = () => (window.CLOUD && CLOUD.on) ? `<div class="card" id="dcard"><div class="card-h"><h2>Eşitleme tanılama</h2><button class="btn ghost sm" id="dgo">Denetle</button></div><div id="dout" class="sm muted">Bu cihazdaki ve sunucudaki hasta sayılarını karşılaştırmak için <b>Denetle</b>’ye basın.</div></div>` : '';
+  A.bindDiag = root => { const b = root && root.querySelector('#dgo'); if (!b) return; b.onclick = async () => {
+    const o = root.querySelector('#dout'); o.textContent = 'Denetleniyor…';
+    try { const r = await CLOUD.diag(); const M = A.merkezler();
+      const rows = M.map(c => { const y = r.yerel[c.id] || 0, s = r.sunucu[c.id]; const ok = typeof s !== 'number' || s <= y; return `<tr><td><b>${A.esc(c.ad)}</b></td><td>${y}</td><td>${s == null ? '—' : A.esc(String(s))}</td><td>${typeof s === 'number' ? (ok ? '<span class="pill ok">Tamam</span>' : `<span class="pill bad">${s - y} kayıt eksik</span>`) : s === 'erişim yok' ? '<span class="pill gray">Yetki dışı</span>' : ''}</td></tr>`; }).join('');
+      const eksik = M.some(c => typeof r.sunucu[c.id] === 'number' && r.sunucu[c.id] > (r.yerel[c.id] || 0));
+      const kural = A.allCenters() && r.sunucu.rteu === 'erişim yok';
+      o.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Merkez</th><th>Bu cihazda</th><th>Sunucuda</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="sm">Sürüm ${A.esc(r.ver)} · kullanıcı <b>${A.esc(r.user)}</b> (${r.rol === 'yonetici' ? 'yönetici' : 'kullanıcı'}, merkez: ${r.merkez === '*' ? 'tüm merkezler' : A.esc(A.center(r.merkez).ad)}) · gönderilmeyi bekleyen değişiklik: <b>${r.bekleyen}</b> · bağlantı: ${A.esc(r.st || '')}</p>
+        ${kural ? '<div class="alert warn sm"><i data-i="alert"></i><span>RTEÜ kayıtlarına sunucu erişim vermiyor: Firebase kurallarının güncel sürümü henüz yayımlanmamış görünüyor.</span></div>' : ''}
+        ${r.bekleyen ? '<p class="small-note">Bekleyen değişiklikler sunucu kabul ettiğinde kendiliğinden gönderilir.</p>' : ''}
+        <div class="btn-row"><button class="btn ${eksik ? 'primary' : 'ghost'} sm" id="dref"><i data-i="refresh"></i> Sunucudan yeniden al</button></div>`;
+      A.icons(o); o.querySelector('#dref').onclick = async () => { o.querySelector('#dref').disabled = true; await CLOUD.refetch(); setTimeout(() => { A.toast('Sunucudan yeniden alındı'); A.router(); }, 2500); };
+    } catch (e) { o.textContent = 'Denetlenemedi: ' + (e.message || e.code || e); } }; };
 
   // Pano uyarısı
   A.yedekBannerHTML = async () => {
@@ -4204,6 +4248,20 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const sig = () => JSON.stringify(SHARED.map(x => A.settings[x]));
   C.queueSettings = () => { if (!C.on || !A.isAdmin()) return; const g = sig(); if (g === A.settings._ssig) return; A.settings._ssig = g; A.settings._supd = Date.now(); A.saveSettings(true); outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle', kod: '' }; saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 700); };
   C.logBackup = async (m, e) => { if (!C.canSync()) return; await F.setDoc(D(COL(m), 'yedek_' + m), { s: 'yedek', del: false, m, t: e.t, by: e.by, n: e.n, tur: e.tur, upd: e.t, srv: F.serverTimestamp() }); };
+  // Tanılama: cihazdaki ve sunucudaki kayıt sayıları
+  C.diag = async () => {
+    const r = { ver: window.APP_VERSION, user: A.user ? A.user.u : '', rol: A.user ? A.user.rol : '', merkez: A.user ? (A.user.merkez || 'tobb') : '', online: navigator.onLine, pullOk, st: C.st, bekleyen: Object.keys(outbox).length, yerel: {}, sunucu: {} };
+    for (const p of A.patients) { if (p.ornek) continue; const m = A.recCenter(p); r.yerel[m] = (r.yerel[m] || 0) + 1; }
+    if (!C.on || !navigator.onLine) return r;
+    await sdk();
+    for (const m of ['tobb', 'rteu']) {
+      try { const qs = await F.getDocs(F.collection(db, COL(m))); let n = 0, yanlis = 0;
+        qs.forEach(d => { const x = d.data(); if (x.s === 'patients' && !x.del) { n++; } });
+        r.sunucu[m] = n; } catch (e) { r.sunucu[m] = /permission/.test(e.code || '') ? 'erişim yok' : 'hata'; }
+    }
+    return r;
+  };
+  C.refetch = async () => { await DB.meta('pullRev', 0); await C.resume(); };
   C.canSync = () => !!(C.on && A.user && DK && auth && auth.currentUser && navigator.onLine && pullOk);
   async function flush() {
     if (flushing || !C.canSync()) { chip(); return; }
@@ -4285,13 +4343,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function startPull() {
     unsubAll();
     const first = !(await DB.meta('cloudInit'));
+    const PULL_REV = 3, refetch = (await DB.meta('pullRev')) !== PULL_REV; // sürüm onarımı: sunucudan tümünü yeniden al
     const cols = allowedM().map(COL);
     const needSettingsDoc = !cols.includes('records');
     const seen = {}; let pending = cols.length + (needSettingsDoc ? 1 : 0);
     return new Promise(resolve => {
       const done = async () => {
         if (--pending > 0) return;
-        pullOk = true;
+        pullOk = true; if (refetch) await DB.meta('pullRev', PULL_REV);
         if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle (yalnız erişim yetkisi olan merkezlerinkini)
           const ok = allowedM();
           for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o) || !ok.includes(recM(s, o) || myM())) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'ekle', kod: s === 'patients' ? o.kod : '', m: recM(s, o) || myM() }; } }
@@ -4314,7 +4373,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       for (const col of cols) {
         const lk = col === 'records' ? 'cloudLast' : 'cloudLast_' + col;
         (async () => {
-          const last = first ? 0 : ((await DB.meta(lk)) || 0);
+          const last = (first || refetch) ? 0 : ((await DB.meta(lk)) || 0);
           const q = F.query(F.collection(db, col), F.where('srv', '>', F.Timestamp.fromMillis(last)), F.orderBy('srv'));
           let initial = true;
           unsubs.push(F.onSnapshot(q, async snap => {
@@ -4818,7 +4877,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sbp:' + s)); return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join(''); }
   A.route('ayarlar', async (_, q) => {
     const s = A.settings; const f = A.form(s);
-    if (A.cloud && !A.isAdmin()) { main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ortak kayıt</p></div></div>${CLOUD.accountHTML()}${await A.yedekCardHTML()}<div class="card"><p class="muted">Kurum ayarları, kullanıcılar, geri yükleme ve toplu işlemler yalnızca yönetici tarafından yönetilir.</p></div>`); CLOUD.bindAccount(); A.icons($('#ycard')); A.bindYedek($('#ycard')); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (A.cloud && !A.isAdmin()) { main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ortak kayıt</p></div></div>${CLOUD.accountHTML()}${await A.yedekCardHTML()}${A.diagCardHTML()}<div class="card"><p class="muted">Kurum ayarları, kullanıcılar, geri yükleme ve toplu işlemler yalnızca yönetici tarafından yönetilir.</p></div>`); CLOUD.bindAccount(); A.icons($('#ycard')); A.bindYedek($('#ycard')); A.bindDiag($('#dcard') && $('#dcard').parentNode); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); return; }
     main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ${A.cloud ? 'ortak kayıt (uçtan uca şifreli) + bu cihazda çevrimdışı kopya' : 'veriler yalnız bu cihazda (IndexedDB)'}</p></div></div>${A.cloud ? CLOUD.accountHTML() : ''}
       <div class="card" id="sf"><div class="card-h"><h2>Varsayılan kurum bilgileri</h2><span class="muted sm">Merkez profilinde boş bırakılan alanlar için</span></div><div class="grid">
         ${f.text('kurum1', 'Kurum (1. satır)', { w: 4 })}${f.text('kurum2', 'Anabilim dalı (2. satır)', { w: 4 })}${f.text('kurum3', 'Birim (3. satır)', { w: 4 })}
@@ -4829,7 +4888,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         ${f.text('coCut', 'CO doğrulama eşiği', { w: 3, type: 'number', unit: 'ppm', hint: 'SRNT 2020: 5–6 ppm; Türkiye\'de sık 6–10 ppm' })}
         ${f.seg('ftndOlcek', 'FTND düzey gösterimi', [['3', 'El Kitabı (3 düzey)'], ['5', 'SBP formu (5 düzey)']], { w: 5 })}
         ${f.seg('bantProtokol', 'Nikotin bandı protokolü', [['kurum', 'Kurum: 8 hf 25 mg + 4 hf 15 mg'], ['hsys', 'HSYS: 4 hf 25 mg + 8 hf 15 mg']], { w: 12, sm: 1 })}
-        ${f.text('polTel', 'Poliklinik iletişim telefonu', { w: 4, type: 'tel', hint: 'Hasta mesajlarında ve e-postada kullanılır' })}${f.text('paketFiyat', 'Bir paket sigara fiyatı', { w: 3, type: 'number', unit: 'TL', hint: 'Tasarruf hesabı için (20’li paket)' })}${f.text('kodOnEk', 'Çalışma kodu öneki', { w: 2 })}${f.text('hedef1y', '1. yıl başarı hedefi', { w: 2, type: 'number', unit: '%' })}
+        ${f.text('polTel', 'Poliklinik iletişim telefonu', { w: 4, type: 'tel', hint: 'Hasta mesajlarında kullanılır' })}${f.text('paketFiyat', 'Bir paket sigara fiyatı', { w: 3, type: 'number', unit: 'TL', hint: 'Tasarruf hesabı için (20’li paket)' })}${f.text('hedef1y', '1. yıl başarı hedefi', { w: 2, type: 'number', unit: '%' })}
         <div class="fld w12"><label class="lbl">Kurumda mevcut ilaçlar (öneri sıralamasını etkiler)</label><div class="chips">${Object.entries(KB.DRUGS).map(([k, d]) => `<button type="button" class="chip ${s.mevcut[k] !== false ? 'on' : ''}" data-mv="${k}">${esc(d.ad)}</button>`).join('')}</div></div>
         <div class="fld w12"><label class="tg"><input type="checkbox" id="sbpk" ${s.sbpKural ? 'checked' : ''}><span></span>HSYS ilaç verme kurallarını denetle</label></div></div></div>
       ${A.cloud ? CLOUD.usersHTML() : `      <div class="card"><div class="card-h"><h2>Kullanıcı hesapları ve giriş</h2>${A.users().length ? '<span class="pill ok">Giriş zorunlu</span>' : '<span class="pill gray">Giriş kapalı</span>'}</div>
@@ -4842,7 +4901,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         <label class="btn ghost"><input type="file" accept=".xlsx,.csv" id="imp" hidden><i data-i="sheet"></i> HSYS / Excel hasta listesi içe aktar</label>
         <button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
         <p class="small-note">Tarayıcı verilerinin silinmesi bu cihazdaki kayıtları da siler; yedekleme için Yedekleme kartını kullanın.</p></div><div id="yslot"></div>`);
-    { const ys = $('#yslot'); ys.outerHTML = await A.yedekCardHTML(); A.icons($('#ycard')); A.bindYedek($('#ycard')); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); }
+    { const ys = $('#yslot'); ys.outerHTML = (await A.yedekCardHTML()) + A.diagCardHTML(); A.icons($('#ycard')); A.bindYedek($('#ycard')); A.bindDiag($('#dcard') && $('#dcard').parentNode); if (q && q.yedek != null) $('#ycard').scrollIntoView({ behavior: 'smooth' }); }
     const save = A.debounce(async () => { s.coCut = num(s.coCut) || 6; s.ftndOlcek = +s.ftndOlcek || 5; await A.saveSettings(); header(); });
     A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.bindMerkez(async re => { save(); if (re) { await save.flush(); A.router(); } }); A.leave = () => save.flush();
     $$('[data-mv]').forEach(b => b.onclick = () => { const k = b.getAttribute('data-mv'); s.mevcut[k] = s.mevcut[k] === false; b.classList.toggle('on', s.mevcut[k] !== false); save(); });
@@ -5031,7 +5090,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.setTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('sbp-theme', t); } catch (e) { } const b = $('#themeBtn'); if (b) { b.innerHTML = `${A.svgIcon(THEMES[t][0])}<b>${THEMES[t][1]}</b>`; } };
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   if (mq) { const f = () => document.documentElement.classList.toggle('sys-dark', mq.matches); f(); (mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f)); }
-  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) { const multi = A.allCenters && A.allCenters(); mc.textContent = 'Merkez: ' + s.merkezAd + (multi ? ' ▾' : ''); mc.classList.toggle('click', !!multi); mc.title = multi ? 'Yeni kayıtların açılacağı merkezi değiştir (tüm merkezleri görürsünüz)' : 'Bu oturumun merkezi';
+  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) { const multi = A.allCenters && A.allCenters(); mc.innerHTML = '<span class="mk">Merkez: </span>' + esc(s.merkezAd) + (multi ? ' ▾' : ''); mc.classList.toggle('click', !!multi); mc.title = multi ? 'Yeni kayıtların açılacağı merkezi değiştir (tüm merkezleri görürsünüz)' : 'Bu oturumun merkezi';
       mc.onclick = multi ? () => { const m = A.modal(`<h3>Çalışılan merkez</h3><p class="muted sm">İki merkezin kayıtlarını da görürsünüz. Seçtiğiniz merkez yeni hasta kaydında, kod önekinde (TOBB-/RTEU-) ve PDF başlığında kullanılır.</p><select id="msw">${A.merkezler().map(x => `<option value="${x.id}" ${x.id === A.myCenter() ? 'selected' : ''}>${esc(x.ad)}</option>`).join('')}</select><div class="modal-actions"><button class="btn ghost" id="mswx">Vazgeç</button><button class="btn primary" id="mswo">Seç</button></div>`);
         $('#mswx', m).onclick = () => m.remove(); $('#mswo', m).onclick = () => { A.setDeviceCenter($('#msw', m).value); m.remove(); header(); A.router(); toast('Çalışılan merkez: ' + A.center().ad); }; } : null; } }
 

@@ -784,6 +784,10 @@ html, body { overflow-x: clip; }
   .mchip { margin-left: 0; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
   .tbl td.pcell { min-width: 96px; }
 }
+
+.ychk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--muted,#64748b);cursor:pointer}
+.ychk input{width:16px;height:16px;accent-color:#0f766e;margin:0}
+.yrow .btn-row{flex-wrap:wrap;gap:8px}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -813,7 +817,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.3';</script>
+<script>window.APP_VERSION='1.13.4';</script>
 <script>
 /** @license
  *
@@ -3773,18 +3777,20 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const pill = s => s.sev === 'ok' ? '<span class="pill ok">Güncel</span>' : s.sev === 'warn' ? '<span class="pill warn">Yedek gerekli</span>' : '<span class="pill bad">Yedek gecikti</span>';
   function line(s) {
     const e = s.e;
-    return `${e ? `Son yedek <b>${trd(e.t)}</b> (${s.gecen} gün önce${e.by ? ', ' + A.esc(e.by) : ''}${e.tur ? ', ' + e.tur : ''})` : '<b>Henüz yedek alınmadı</b>'} · ${s.deg ? `o tarihten beri <b>${s.deg}</b> yeni/değişen kayıt` : 'o tarihten beri değişiklik yok'}`;
+    if (!e) return `<b>Henüz yedek alınmadı.</b>${s.n ? ` Yedeklenmemiş kayıt sayısı: <b>${s.n}</b>.` : ' Yedeklenecek kayıt yok.'}`;
+    const once = s.gecen === 0 ? 'bugün' : `${s.gecen} gün önce`;
+    return `Son yedek: <b>${trd(e.t)}</b> (${once}${e.by ? ', ' + A.esc(e.by) : ''}${e.tur ? ', ' + e.tur : ''}). ${s.deg ? `Bu tarihten sonra yeni ya da değişen kayıt: <b>${s.deg}</b>.` : 'Bu tarihten sonra değişiklik yok.'}`;
   }
   A.yedekCardHTML = async () => {
     const R = await A.yedekDurum(), adm = A.isAdmin();
     const snaps = []; for (const s of R) for (const g of ((await DB.meta('snapIdx_' + s.m)) || []).slice().reverse()) snaps.push({ m: s.m, ad: s.ad, g });
-    return `<div class="card" id="ycard"><div class="card-h"><h2>Yedekleme (merkez bazlı)</h2><span class="muted sm">Hatırlatma: ${gun()} günde bir ya da ${esik()} değişiklikte</span></div>
-      <p class="muted sm">Her merkezin kayıtları ayrı dosyaya yedeklenir; bir merkezin yedeğinde diğer merkezin hiçbir kaydı bulunmaz. Dosyada kayıt sayıları, kod aralığı ve SHA-256 bütünlük özeti yer alır. Ortak kayıt sunucusu tek başına yedek sayılmaz: yanlışlıkla silinen bir kayıt tüm cihazlardan silinir.</p>
+    return `<div class="card" id="ycard"><div class="card-h"><h2>Yedekleme (merkez bazlı)</h2><span class="muted sm">Hatırlatma: ${gun()} günde bir veya ${esik()} değişiklikte</span></div>
+      <p class="muted sm">Her merkezin kayıtları ayrı bir dosyaya yedeklenir; bir merkezin yedeğinde diğer merkezin kaydı bulunmaz. Dosyada kayıt sayıları, kod aralığı ve SHA-256 bütünlük özeti yer alır. Ortak kayıt sunucusu tek başına yedek yerine geçmez: yanlışlıkla silinen bir kayıt tüm cihazlardan silinir.</p>
       <div class="yrows">${R.map(s => `<div class="yrow ${s.sev}"><div class="yrow-h"><b>${A.esc(s.ad)}</b> ${pill(s)} <span class="muted sm">${s.sayim.hasta} hasta · ${s.sayim.kontrol} kontrol · ${s.sayim.izlem} izlem · ${s.sayim.ilac} ilaç</span></div>
         <div class="sm">${line(s)}</div>${s.uyumsuz.length ? `<div class="alert warn sm"><i data-i="alert"></i><span>Kodu merkezle uyuşmayan kayıt: ${s.uyumsuz.map(A.esc).join(', ')}</span></div>` : ''}
-        <div class="btn-row"><button class="btn primary sm" data-yb="${s.m}" data-pw="1"><i data-i="download"></i> Şifreli yedek al</button>${adm ? `<button class="btn ghost sm" data-yb="${s.m}"><i data-i="download"></i> Şifresiz yedek</button>` : ''}<label class="tg sm"><input type="checkbox" data-yx="${s.m}" ${adm ? '' : 'disabled'}> <span>Okunabilir Excel çıktısı da al</span></label></div></div>`).join('')}</div>
+        <div class="btn-row"><button class="btn primary sm" data-yb="${s.m}" data-pw="1"><i data-i="download"></i> Şifreli yedek al</button>${adm ? `<button class="btn ghost sm" data-yb="${s.m}"><i data-i="download"></i> Şifresiz yedek</button>` : ''}${adm ? `<label class="ychk"><input type="checkbox" data-yx="${s.m}"> Excel çıktısı da al</label>` : ''}</div></div>`).join('')}</div>
       ${adm ? `<div class="btn-row" style="margin-top:10px"><label class="btn ghost"><input type="file" accept=".json,application/json" id="yrs" hidden><i data-i="upload"></i> Yedekten geri yükle</label></div>
-      <details style="margin-top:10px"><summary class="sm"><b>Cihazdaki otomatik günlük kopyalar</b> (${snaps.length}; merkez başına son ${SNAP_KEEP} gün)</summary>
+      <details style="margin-top:10px"><summary class="sm"><b>Cihazdaki otomatik günlük kopyalar</b> (${snaps.length} kopya; her merkez için son ${SNAP_KEEP} gün saklanır)</summary>
         ${snaps.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Merkez</th><th>Gün</th><th></th></tr></thead><tbody>${snaps.map(x => `<tr><td>${A.esc(x.ad)}</td><td>${A.trDate(x.g)}</td><td><button class="btn ghost sm" data-ysn="${x.m}|${x.g}">Geri yükle</button> <button class="btn ghost sm" data-ysd="${x.m}|${x.g}">İndir</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted sm">Henüz kopya yok.</p>'}
         <p class="small-note">Bu kopyalar yalnız bu cihazın tarayıcısında durur ve şifresizdir; tarayıcı verileri silinirse kaybolur. Asıl güvence, düzenli alınıp kurumun güvenli depolama alanında saklanan yedek dosyasıdır.</p></details>
       <div class="grid" style="margin-top:10px"><div class="fld w3"><label class="lbl">Hatırlatma aralığı (gün)</label><input type="number" min="1" id="ygun" value="${gun()}"></div><div class="fld w3"><label class="lbl">Değişiklik eşiği</label><input type="number" min="1" id="yesik" value="${esik()}"></div></div>` : '<p class="small-note">Geri yükleme yalnız yönetici tarafından yapılır.</p>'}
@@ -3829,7 +3835,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (!A.user) return ''; try { await snapshot(); } catch (e) { }
     const R = (await A.yedekDurum()).filter(s => s.sev !== 'ok'); if (!R.length) return '';
     const bad = R.some(s => s.sev === 'bad');
-    return `<div class="alert ${bad ? 'bad' : 'warn'} ybanner"><i data-i="alert"></i><span><b>Yedek ${bad ? 'gecikti' : 'zamanı'}:</b> ${R.map(s => `${A.esc(s.ad)} — ${s.e ? `son yedek ${s.gecen} gün önce, ${s.deg} yeni/değişen kayıt` : 'henüz yedek alınmadı'}`).join('; ')}.</span><a class="btn sm ${bad ? 'danger' : 'primary'}" href="#/ayarlar?yedek">Şimdi yedekle</a></div>`;
+    return `<div class="alert ${bad ? 'bad' : 'warn'} ybanner"><i data-i="alert"></i><span><b>Yedek ${bad ? 'gecikti' : 'zamanı'}:</b> ${R.map(s => `${A.esc(s.ad)} — ${s.e ? `son yedek ${s.gecen === 0 ? 'bugün' : s.gecen + ' gün önce'}, sonrasında ${s.deg} yeni ya da değişen kayıt` : 'henüz yedek alınmadı'}`).join('; ')}.</span><a class="btn sm ${bad ? 'danger' : 'primary'}" href="#/ayarlar?yedek">Şimdi yedekle</a></div>`;
   };
   // Oturum başına bir kez bildirim + günlük anlık kopya
   let told = false;
@@ -4428,7 +4434,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         const cr = await F.signInWithEmailAndPassword(auth, ds.data().email, await authPw(u, pw));
         const ms = await F.getDoc(D('members', cr.user.uid)); if (!ms.exists() || !ms.data().active) { await F.signOut(auth); throw Object.assign(new Error(), { code: 'inactive' }); }
         const m = ms.data(); await setDK(await unwrapDK(m.wrap, pw));
-        const info = { u, ad: m.ad, rol: m.rol, uid: cr.user.uid, merkez: m.merkez || 'tobb' }; await saveVerifier(u, pw, info);
+        const info = { u, ad: m.ad, rol: m.rol, uid: cr.user.uid, merkez: m.merkez || (A.userMap ? A.userMap()[u] : null) || 'tobb' }; await saveVerifier(u, pw, info);
         return Object.assign(info, { mustChange: !!m.mustChange });
       } catch (e) { if (!isNet(e)) throw e; }
     }
@@ -4543,8 +4549,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     try {
       await sdk(); const qs = await F.getDocs(F.collection(db, 'members')); const L = []; qs.forEach(d => L.push(Object.assign({ uid: d.id }, d.data())));
       L.sort((a, b) => a.u.localeCompare(b.u, 'tr'));
-      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Merkez</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.rol === 'yonetici' || m.merkez === '*' ? 'Tüm merkezler' : esc((A.center ? A.center(m.merkez || 'tobb').ad : (m.merkez || 'tobb')))}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
+      if (A.isAdmin()) { const map = A.userMap ? A.userMap() : {}; // merkez alanı olmayan eski üye kayıtlarını tamamla (sunucu kuralları bu alana bakar)
+        for (const m of L) if (m.rol !== 'yonetici' && !m.merkez && map[m.u]) { try { await F.updateDoc(D('members', m.uid), { merkez: map[m.u] }); m.merkez = map[m.u]; } catch (e) { console.warn('merkez tamamlanamadı', m.u, e); } } }
+      el.className = ''; el.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Ad soyad / unvan</th><th>Rol</th><th>Merkez</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(m => `<tr><td><b>${esc(m.u)}</b>${A.user && A.user.u === m.u ? ' <span class="pill acc">siz</span>' : ''}</td><td>${esc(m.ad || '')}</td><td>${m.rol === 'yonetici' ? '<span class="pill acc">Yönetici</span>' : '<span class="pill gray">Kullanıcı</span>'}</td><td>${m.rol === 'yonetici' ? 'Tüm merkezler' : (A.isAdmin() && m.u !== 'kurtarma') ? `<select class="sm" data-cmz="${m.uid}">${[...(A.merkezler ? A.merkezler() : []).map(x => [x.id, x.ad]), ['*', 'Tüm merkezler']].map(([v, l]) => `<option value="${v}" ${(m.merkez || 'tobb') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : m.merkez === '*' ? 'Tüm merkezler' : esc((A.center ? A.center(m.merkez || 'tobb').ad : (m.merkez || 'tobb')))}</td><td>${m.mustChange ? '<span class="pill warn">Geçici şifre</span>' : '<span class="pill ok">Etkin</span>'}</td><td style="text-align:right;white-space:nowrap">${A.user && A.user.u === m.u ? '' : `<button class="btn ghost sm" data-crs="${m.uid}">Geçici şifre ver</button> <button class="btn danger ghost sm" data-cdl="${m.uid}">Sil</button>`}</td></tr>`).join('')}</tbody></table></div>`;
       el.querySelectorAll('[data-crs]').forEach(b => b.onclick = () => userModal(L.find(x => x.uid === b.dataset.crs)));
+      el.querySelectorAll('[data-cmz]').forEach(s => s.onchange = async () => { const m = L.find(x => x.uid === s.dataset.cmz), v = s.value;
+        const ad = v === '*' ? 'tüm merkezler' : A.center(v).ad;
+        if (!await A.confirmBox(`${m.u} kullanıcısının merkezi “${ad}” olsun mu?`, 'Değiştir', false, v === '*' ? 'Kullanıcı iki merkezin hastalarını da görür.' : `Kullanıcı yalnız ${ad} hastalarını görür; diğer merkezin kayıtları bir sonraki girişinde cihazından silinir.`)) { s.value = m.merkez || 'tobb'; return; }
+        try { await F.updateDoc(D('members', m.uid), { merkez: v }); m.merkez = v; if (v !== '*') { A.settings.kullaniciMerkez = A.settings.kullaniciMerkez || {}; A.settings.kullaniciMerkez[m.u] = v; await A.saveSettings(); } A.toast('Merkez güncellendi'); } catch (e) { A.toast(errTr(e), 'bad'); s.value = m.merkez || 'tobb'; } });
       el.querySelectorAll('[data-cdl]').forEach(b => b.onclick = async () => { const m = L.find(x => x.uid === b.dataset.cdl); if (!await A.confirmBox(`${m.u} kullanıcısı silinsin mi?`, 'Sil', true, 'Kullanıcı artık giriş yapamaz. Girdiği kayıtlar ortak kayıtta kalır.')) return; try { await F.deleteDoc(D('directory', await dirId(m.u))); await F.deleteDoc(D('members', m.uid)); A.toast('Kullanıcı silindi'); listUsers(); } catch (e) { A.toast(errTr(e), 'bad'); } });
     } catch (e) { el.textContent = errTr(e); }
   }
@@ -5094,7 +5106,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.setTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('sbp-theme', t); } catch (e) { } const b = $('#themeBtn'); if (b) { b.innerHTML = `${A.svgIcon(THEMES[t][0])}<b>${THEMES[t][1]}</b>`; } };
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   if (mq) { const f = () => document.documentElement.classList.toggle('sys-dark', mq.matches); f(); (mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f)); }
-  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) { const multi = A.allCenters && A.allCenters(); mc.innerHTML = '<span class="mk">Merkez: </span>' + esc(s.merkezAd) + (multi ? ' ▾' : ''); mc.classList.toggle('click', !!multi); mc.title = multi ? 'Yeni kayıtların açılacağı merkezi değiştir (tüm merkezleri görürsünüz)' : 'Bu oturumun merkezi';
+  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; const mc = $('#mchip'); if (mc) { const multi = A.allCenters && A.allCenters(); mc.innerHTML = '<span class="mk">Merkez:&nbsp;</span>' + esc(s.merkezAd) + (multi ? ' ▾' : ''); mc.classList.toggle('click', !!multi); mc.title = multi ? 'Yeni kayıtların açılacağı merkezi değiştir (tüm merkezleri görürsünüz)' : 'Bu oturumun merkezi';
       mc.onclick = multi ? () => { const m = A.modal(`<h3>Çalışılan merkez</h3><p class="muted sm">İki merkezin kayıtlarını da görürsünüz. Seçtiğiniz merkez yeni hasta kaydında, kod önekinde (TOBB-/RTEU-) ve PDF başlığında kullanılır.</p><select id="msw">${A.merkezler().map(x => `<option value="${x.id}" ${x.id === A.myCenter() ? 'selected' : ''}>${esc(x.ad)}</option>`).join('')}</select><div class="modal-actions"><button class="btn ghost" id="mswx">Vazgeç</button><button class="btn primary" id="mswo">Seç</button></div>`);
         $('#mswx', m).onclick = () => m.remove(); $('#mswo', m).onclick = () => { A.setDeviceCenter($('#msw', m).value); m.remove(); header(); A.router(); toast('Çalışılan merkez: ' + A.center().ad); }; } : null; } }
 

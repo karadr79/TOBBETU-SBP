@@ -1,0 +1,75 @@
+rules_version = '2';
+// SBP Karar Destek ve İzlem — ortak kayıt erişim kuralları (çok merkezli: TOBB ETÜ / RTEÜ).
+// Kayıt içerikleri istemcide AES-GCM ile şifrelenir; sunucu yalnızca şifreli metni görür.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberPath() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function isMember() { return signedIn() && exists(memberPath()) && get(memberPath()).data.active == true; }
+    function isAdmin() { return isMember() && get(memberPath()).data.rol == 'yonetici'; }
+    // Kullanıcının merkezi (alan yoksa TOBB ETÜ). Yönetici tüm merkezleri görür.
+    function memberCenter() { return get(memberPath()).data.get('merkez', 'tobb'); }
+    // merkez '*': iki merkezi de görür ve yazar (kullanıcı yönetimi yetkisi yoktur)
+    function seesTobb() { return isAdmin() || memberCenter() in ['tobb', '*']; }
+    function seesRteu() { return isAdmin() || memberCenter() in ['rteu', '*']; }
+    function isSetupAdmin() { return signedIn() && exists(/databases/$(database)/documents/meta/setup)
+      && get(/databases/$(database)/documents/meta/setup).data.admin == request.auth.uid; }
+
+    // İlk kurulum: yalnızca bir kez, kuran kişi yönetici olur.
+    match /meta/setup {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.admin == request.auth.uid
+        && request.resource.data.keys().hasOnly(['admin', 't']);
+      allow update, delete: if false;
+    }
+
+    // Kullanıcı adı → giriş hesabı eşlemesi (kullanıcı adının özeti; kişisel veri yok).
+    match /directory/{id} {
+      allow read: if true;
+      allow write: if isAdmin() || isSetupAdmin();
+    }
+
+    // Üyeler ve roller. Kişi kendi kaydında yalnızca şifre sarmalayıcısını değiştirebilir.
+    match /members/{uid} {
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create: if isAdmin()
+        || (isSetupAdmin() && uid == request.auth.uid && request.resource.data.rol == 'yonetici');
+      allow update: if isAdmin()
+        || (isMember() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wrap', 'mustChange', 'upd']));
+      allow delete: if isAdmin() && uid != request.auth.uid;
+    }
+
+    // Şifreli kayıtlar — TOBB ETÜ merkezi ('yedek' belgesi: son yedeğin tarihi/kişisi, hasta verisi içermez) ve ortak ayarlar. RTEÜ kullanıcıları yalnız ortak ayar belgesini okuyabilir.
+    match /records/{id} {
+      allow get: if isMember() && (seesTobb() || id == 'settings_shared');
+      allow list: if isMember() && seesTobb();
+      allow create, update: if isMember()
+        && request.resource.data.s in ['patients', 'visits', 'disps', 'settings', 'yedek']
+        && (request.resource.data.s != 'settings' || isAdmin())
+        && (request.resource.data.s == 'settings' || seesTobb())
+        && (request.resource.data.s == 'settings' || request.resource.data.get('m', 'tobb') == 'tobb')
+        && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
+        && request.resource.data.size() < 20;
+      allow delete: if false;
+    }
+
+    // Şifreli kayıtlar — RTEÜ merkezi. Yalnız RTEÜ kullanıcıları ve yönetici.
+    match /records_rteu/{id} {
+      allow read: if isMember() && seesRteu();
+      allow create, update: if isMember() && seesRteu()
+        && request.resource.data.s in ['patients', 'visits', 'disps', 'yedek']
+        && request.resource.data.get('m', '') == 'rteu'
+        && (request.resource.data.s != 'patients' || request.resource.data.del != true || isAdmin())
+        && request.resource.data.size() < 20;
+      allow delete: if false;
+    }
+
+    // Değişiklik geçmişi: herkes kendi adına yazar, yalnızca yönetici okur, kimse değiştiremez.
+    match /audit/{id} {
+      allow create: if isMember() && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

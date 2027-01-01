@@ -785,7 +785,7 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.0';</script>
+<script>window.APP_VERSION='1.13.1';</script>
 <script>
 /** @license
  *
@@ -2323,7 +2323,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const initials = p => ((p.ad || '?')[0] + ((p.soyad || '')[0] || '')).toLocaleUpperCase('tr');
   const visitsOf = id => APP.visits.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
   const dispsOf = id => APP.disps.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
-  async function savePatient(p) { p.updatedAt = new Date().toISOString(); if (!p.merkez && APP.myCenter) { p.merkez = (APP.codeCenter && APP.codeCenter(p.kod)) || APP.myCenter(); if (p.tur !== 'kontrol' && !p.donem && APP.cs) p.donem = APP.cs().donem; } await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
+  async function savePatient(p) { p.updatedAt = new Date().toISOString(); { const cc = APP.codeCenter && APP.codeCenter(p.kod); if (cc && p.merkez !== cc) p.merkez = cc; } if (!p.merkez && APP.myCenter) { p.merkez = APP.myCenter(); if (p.tur !== 'kontrol' && !p.donem && APP.cs) p.donem = APP.cs().donem; } await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
   async function saveVisit(v) { await DB.put('visits', v); const i = APP.visits.findIndex(x => x.id === v.id); if (i < 0) APP.visits.push(v); else APP.visits[i] = v; }
   async function saveDisp(v) { await DB.put('disps', v); const i = APP.disps.findIndex(x => x.id === v.id); if (i < 0) APP.disps.push(v); else APP.disps[i] = v; }
   async function nextCode(merkez) { const pre = APP.prefixOf ? APP.prefixOf(merkez || APP.myCenter()) : (APP.settings.kodOnEk || 'SBP'); const mx = [...APP.patients, ...(APP.controls || [])].reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre)) || 0, mx) + 1; await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre, n); return `${pre}-${String(n).padStart(4, '0')}`; }
@@ -2614,7 +2614,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     ['kurum1', 'kurum2', 'kurum3', 'hekim', 'polTel'].forEach(k => { if (c[k] != null && c[k] !== '') o[k] = c[k]; }); o.kodOnEk = A.prefixOf(c.id);
     o.logo = A.centerLogo(c); o.logoPdf = c.logo || gl(c) || (c.varsayilanLogo ? (A.settings.logo || window.DEFAULT_LOGO_PNG) : null);
     o.merkezId = c.id; o.merkezAd = c.ad; o.donem = c.donem || ''; return o; };
-  A.recCenter = p => (p && p.merkez) || A.merkezler()[0].id;
+  // Kaydın merkezi: hasta kodu belirleyicidir (SBP-/TOBB- → TOBB ETÜ, RTEU- → RTEÜ); kod yoksa merkez alanı.
+  A.recCenter = p => (p && (A.codeCenter(p.kod) || p.merkez)) || A.merkezler()[0].id;
   A.foreign = p => !!(p && A.user && !(A.user.merkez === '*') && A.recCenter(p) !== A.myCenter());
   // Selamlama için kullanıcının adı (boşsa yalnız selam)
   A.userName = () => (A.user && A.user.ad) || '';
@@ -4145,7 +4146,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const ROL = { yonetici: 'Yönetici', kullanici: 'Kullanıcı' };
   // Merkez ayrımı: TOBB ETÜ kayıtları 'records', RTEÜ kayıtları 'records_rteu' koleksiyonunda; erişimi Firestore kuralları sınırlar.
   const COL = m => m === 'rteu' ? 'records_rteu' : 'records';
-  const recM = (s, o) => { if (!o) return 'tobb'; if (s === 'patients') return o.merkez || 'tobb'; const p = A.patients.find(x => x.id === o.patientId) || (A.controls || []).find(x => x.id === o.patientId); return (p && p.merkez) || 'tobb'; };
+  // Kaydın merkezi (hasta kodundan); izlem/ilaç kaydının hastası henüz yüklenmemişse null
+  const recM = (s, o) => { if (!o) return null; if (s === 'patients') return A.recCenter(o); const p = A.patients.find(x => x.id === o.patientId) || (A.controls || []).find(x => x.id === o.patientId); return p ? A.recCenter(p) : null; };
   const myM = () => (A.user && A.user.merkez) || 'tobb';
   const allowedM = () => (A.isAdmin() || myM() === '*') ? ['tobb', 'rteu'] : [myM()];
 
@@ -4195,7 +4197,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const isNew = op === 'put' && !findAny(s, id);
       const kod = s === 'patients' ? (cur || {}).kod : (A.patients.find(p => p.id === (cur || {}).patientId) || {}).kod;
       const prev = outbox[s + '_' + id];
-      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '', m: cur ? recM(s, cur) : ((prev && prev.m) || ((A.isAdmin() || myM() === '*') ? '*' : myM())) };
+      outbox[s + '_' + id] = { s, id, op, t: Date.now(), a: op === 'del' ? 'sil' : (isNew || (prev && prev.a === 'ekle')) ? 'ekle' : 'güncelle', kod: kod || (prev && prev.kod) || '', m: (cur && recM(s, cur)) || ((prev && prev.m) || ((A.isAdmin() || myM() === '*') ? '*' : myM())) };
       saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 700);
     }
   };
@@ -4205,21 +4207,25 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   C.canSync = () => !!(C.on && A.user && DK && auth && auth.currentUser && navigator.onLine && pullOk);
   async function flush() {
     if (flushing || !C.canSync()) { chip(); return; }
-    flushing = true; setSt('gönderiliyor');
+    flushing = true; setSt('gönderiliyor'); let denied = 0;
     try {
       for (const k of Object.keys(outbox)) {
         const it = outbox[k], ref = D(it.col || (it.s === 'settings' ? 'records' : COL(it.m === '*' ? 'tobb' : (it.m || 'tobb'))), it.rid || k);
         let body;
         if (it.s === 'settings') { const o = {}; SHARED.forEach(x => o[x] = A.settings[x]); body = Object.assign({ s: 'settings', del: false, upd: A.settings._supd || Date.now(), by: A.user.u }, await enc(o)); }
-        else if (it.col) body = { s: it.s, del: true, iv: null, ct: null, upd: 1, by: A.user.u, m: 'tobb' };
+        else if (it.col) body = { s: it.s, del: true, iv: null, ct: null, upd: 1, by: A.user.u, m: it.col === 'records_rteu' ? 'rteu' : 'tobb' };
         else { const local = it.op === 'del' ? null : await DB.get(it.s, it.id); body = local ? Object.assign({ s: it.s, del: false, upd: local._upd || Date.now(), by: local._by || A.user.u }, await enc(local)) : { s: it.s, del: true, iv: null, ct: null, upd: Date.now(), by: A.user.u }; }
         body.srv = F.serverTimestamp(); if (it.s !== 'settings' && !it.col) body.m = it.m === '*' ? 'tobb' : (it.m || 'tobb');
-        if (it.m === '*' && !it.col) { await F.setDoc(D('records_rteu', k), Object.assign({}, body, { m: 'rteu' })); body.m = 'tobb'; }
-        await F.setDoc(ref, body);
+        try {
+          if (it.m === '*' && !it.col) { try { await F.setDoc(D('records_rteu', k), Object.assign({}, body, { m: 'rteu' })); } catch (e2) { if (!/permission/.test(e2.code || '')) throw e2; } body.m = 'tobb'; }
+          await F.setDoc(ref, body);
+        } catch (e1) { if (/permission/.test(e1.code || '')) { denied++; console.warn('reddedildi', k, e1.code); continue; } throw e1; } // reddedilen kayıt kuyrukta kalır, diğerleri gönderilir
         try { await F.setDoc(F.doc(F.collection(db, 'audit')), { uid: auth.currentUser.uid, by: A.user.u, t: F.serverTimestamp(), op: it.a || (body.del ? 'sil' : 'güncelle'), s: it.s, rid: it.id, kod: it.kod || '' }); } catch (e) { }
         if (outbox[k] === it) delete outbox[k];
       }
-      await saveOutbox(); setSt('eşit');
+      await saveOutbox();
+      if (denied) { setSt('hata'); if (!C._deniedTold) { C._deniedTold = true; A.toast(`Sunucu ${denied} değişikliği reddetti; kayıtlar bu cihazda saklanıyor. Firebase kurallarının güncel sürümü yayımlanınca otomatik gönderilecek.`, 'warn'); } }
+      else setSt('eşit');
     } catch (e) { console.warn('eşitleme', e); setSt(isNet(e) ? 'çevrimdışı' : 'hata'); if (/permission-denied/.test(e.code || '')) A.toast('Sunucu bir değişikliği reddetti (yetki). Yöneticiye başvurun.', 'bad'); }
     flushing = false; chip();
   }
@@ -4235,12 +4241,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (d.s === 'yedek') { if (A.yedekRemote && d.m && d.t) await A.yedekRemote(d.m, { t: d.t, by: d.by || '', n: d.n || 0, tur: d.tur || '' }); return false; }
     const s = d.s, id = key.slice(s.length + 1); if (!SYNC.includes(s)) return false;
     const local = findAny(s, id);
-    if (col && local && COL(recM(s, local)) !== col) return false; // başka merkezin koleksiyonundaki eski kopya: yok say
+    const lm = local && recM(s, local); if (col && lm && COL(lm) !== col) return false; // başka merkezin koleksiyonundaki eski kopya: yok say
     if (local && (local._upd || 0) >= d.upd) return false;
     if (d.del) { if (!local) return false; await DB.del(s, id, true); const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); return true; }
     const o = await dec(d);
-    if (col && COL(recM(s, o)) !== col) return false; // koleksiyonu ile merkezi uyuşmayan kayıt alınmaz
-    if (!allowedM().includes(recM(s, o))) return false;
+    const om = recM(s, o) || (col === 'records_rteu' ? 'rteu' : 'tobb');
+    if (col && COL(om) !== col) return false; // koleksiyonu ile merkezi uyuşmayan kayıt alınmaz
+    if (!allowedM().includes(om)) return false;
+    if (s === 'patients' && o.merkez !== om) o.merkez = om;
     o._upd = d.upd; o._by = d.by; await DB.put(s, o, true);
     if (local) { const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); } arrOf(s, o).push(o);
     return true;
@@ -4249,6 +4257,30 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const seen = new Map(), dup = [];
     for (const p of [...A.patients].sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id))) { if (!p.kod) continue; if (seen.has(p.kod)) dup.push(p); else seen.set(p.kod, p); }
     for (const p of dup) { if (p._by && A.user && p._by !== A.user.u) continue; p.kod = await A.nextCode(A.recCenter(p)); await A.savePatient(p); }
+  }
+  // v1.13.1 onarımı: merkezi hasta kodundan yeniden belirle. v1.11'de cihaz merkezi RTEÜ iken kaydedilen TOBB ETÜ hastaları
+  // yanlışlıkla 'rteu' etiketi almış olabilir; bunlar doğru koleksiyona yazılır, yanlış koleksiyondaki kopyaları silinir.
+  async function repairCenters() {
+    const fixed = new Set(); let n = 0;
+    for (const p of [...A.patients, ...(A.controls || [])]) {
+      const rc = A.recCenter(p); if (p.ornek || !p.merkez || p.merkez === rc) continue;
+      p.merkez = rc; await DB.put('patients', p, true); fixed.add(p.id); n++;
+    }
+    // bekleyen gönderimlerdeki merkez bilgisini yerel kayda göre yenile; hatalı taşıma kayıtlarını at
+    for (const k of Object.keys(outbox)) {
+      const it = outbox[k]; if (it.s === 'settings') continue;
+      const loc = it.op === 'del' ? null : findAny(it.s, it.id), rm = loc ? recM(it.s, loc) : null;
+      if (it.col) { if (!rm || COL(rm) === it.col) delete outbox[k]; continue; }
+      if (rm) it.m = rm;
+    }
+    for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) {
+      const pid = s === 'patients' ? o.id : o.patientId; if (!fixed.has(pid)) continue;
+      const rm = recM(s, o); if (!rm) continue; const k = s + '_' + o.id, wrong = rm === 'rteu' ? 'records' : 'records_rteu';
+      outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'güncelle', kod: s === 'patients' ? o.kod : '', m: rm };
+      outbox['mv_' + wrong + '_' + k] = { s, id: o.id, rid: k, col: wrong, op: 'del', t: Date.now(), a: 'taşı', kod: '' };
+    }
+    await saveOutbox(); await DB.meta('cloudMerkezV3', true);
+    if (n) console.info('merkez onarımı:', n, 'kayıt');
   }
   async function startPull() {
     unsubAll();
@@ -4262,10 +4294,11 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         pullOk = true;
         if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle (yalnız erişim yetkisi olan merkezlerinkini)
           const ok = allowedM();
-          for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o) || !ok.includes(recM(s, o))) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'ekle', kod: s === 'patients' ? o.kod : '', m: recM(s, o) }; } }
+          for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o) || !ok.includes(recM(s, o) || myM())) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'ekle', kod: s === 'patients' ? o.kod : '', m: recM(s, o) || myM() }; } }
           if (A.isAdmin() && seen.settings_shared == null) outbox.settings_shared = { s: 'settings', id: 'shared', op: 'put', t: Date.now(), a: 'güncelle' };
           await saveOutbox(); await DB.meta('cloudInit', true);
         }
+        if (A.isAdmin() && !(await DB.meta('cloudMerkezV3'))) await repairCenters();
         if (A.isAdmin() && !(await DB.meta('cloudMerkezV2'))) { // v1.12 öncesi: RTEÜ kayıtları ortak koleksiyonda kalmış olabilir
           for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) {
             if (isDemo(s, o) || recM(s, o) !== 'rteu') continue; const k = s + '_' + o.id;

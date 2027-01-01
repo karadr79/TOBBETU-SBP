@@ -813,7 +813,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.2';</script>
+<script>window.APP_VERSION='1.13.3';</script>
 <script>
 /** @license
  *
@@ -4289,7 +4289,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
 
   // ------------------------------------------------------------ sunucudan alma
-  let unsubs = [], pullOk = false, refreshT = null;
+  let unsubs = [], pullOk = false, refreshT = null, rehomed = 0;
   const unsubAll = () => { unsubs.forEach(f => { try { f(); } catch (e) { } }); unsubs = []; };
   async function applyRemote(key, d, col) {
     if (d.s === 'settings') {
@@ -4299,13 +4299,17 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (d.s === 'yedek') { if (A.yedekRemote && d.m && d.t) await A.yedekRemote(d.m, { t: d.t, by: d.by || '', n: d.n || 0, tur: d.tur || '' }); return false; }
     const s = d.s, id = key.slice(s.length + 1); if (!SYNC.includes(s)) return false;
     const local = findAny(s, id);
-    const lm = local && recM(s, local); if (col && lm && COL(lm) !== col) return false; // başka merkezin koleksiyonundaki eski kopya: yok say
+    const lm = local && recM(s, local); if (col && lm && COL(lm) !== col && (d.del || (local._upd || 0) >= d.upd)) return false; // başka koleksiyondaki eski kopya/silme işareti: yok say
     if (local && (local._upd || 0) >= d.upd) return false;
     if (d.del) { if (!local) return false; await DB.del(s, id, true); const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); return true; }
     const o = await dec(d);
     const om = recM(s, o) || (col === 'records_rteu' ? 'rteu' : 'tobb');
-    if (col && COL(om) !== col) return false; // koleksiyonu ile merkezi uyuşmayan kayıt alınmaz
     if (!allowedM().includes(om)) return false;
+    if (col && COL(om) !== col) { // yanlış koleksiyona taşınmış kayıt (v1.12–1.13.0 hatası): al ve doğru koleksiyona geri yaz
+      const k = s + '_' + id; outbox[k] = { s, id, op: 'put', t: Date.now(), a: 'güncelle', kod: s === 'patients' ? o.kod : '', m: om };
+      if (A.isAdmin()) outbox['mv_' + col + '_' + k] = { s, id, rid: k, col, op: 'del', t: Date.now(), a: 'taşı', kod: '' };
+      rehomed++;
+    }
     if (s === 'patients' && o.merkez !== om) o.merkez = om;
     o._upd = d.upd; o._by = d.by; await DB.put(s, o, true);
     if (local) { const a0 = arrOf(s, local); a0.splice(a0.indexOf(local), 1); } arrOf(s, o).push(o);
@@ -4343,7 +4347,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function startPull() {
     unsubAll();
     const first = !(await DB.meta('cloudInit'));
-    const PULL_REV = 3, refetch = (await DB.meta('pullRev')) !== PULL_REV; // sürüm onarımı: sunucudan tümünü yeniden al
+    const PULL_REV = 4, refetch = (await DB.meta('pullRev')) !== PULL_REV; // sürüm onarımı: sunucudan tümünü yeniden al
     const cols = allowedM().map(COL);
     const needSettingsDoc = !cols.includes('records');
     const seen = {}; let pending = cols.length + (needSettingsDoc ? 1 : 0);
@@ -4384,7 +4388,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
               try { if (await applyRemote(ch.doc.id, d, col)) changed = true; } catch (e) { console.warn('çözülemedi', ch.doc.id, e); }
               max = Math.max(max, d.srv.toMillis());
             }
-            await DB.meta(lk, max);
+            await DB.meta(lk, max); if (rehomed) { rehomed = 0; await saveOutbox(); chip(); clearTimeout(flushT); flushT = setTimeout(flush, 900); }
             if (initial) { initial = false; await done(); }
             if (changed) scheduleRefresh();
           }, e => { if (col !== primary && /permission/.test(e.code || '')) { console.warn('Diğer merkez koleksiyonu okunamadı (kurallar yayımlanmamış olabilir):', col); if (initial) { initial = false; done(); } return; } fail(e); }));

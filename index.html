@@ -698,6 +698,16 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .tbl.plist td { white-space: nowrap; } .tbl.plist td.who { white-space: normal; min-width: 150px; background: inherit !important; }
 .sure { text-align: center; } .sure-ic { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); margin-bottom: 6px; } .sure-ic svg { width: 26px; height: 26px; }
 .sure h3 { margin: 4px 0 6px; justify-content: center; text-align: center; } .sure p { margin: 0; color: var(--ink); }
+/* öneri ve uygulanan tedavi */
+.ucols { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.ucol { flex: 1 1 180px; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--soft-2); }
+.ucol-h { font-size: .72rem; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); } .ucol b { font-size: 1.02rem; color: var(--head); }
+.ucol.u1 { border-color: color-mix(in srgb, #2563eb 35%, transparent); background: color-mix(in srgb, #2563eb 6%, var(--card)); }
+.ucol.u3.same { border-color: color-mix(in srgb, #1a9850 45%, transparent); background: color-mix(in srgb, #1a9850 7%, var(--card)); }
+.ucol.u3.diff { border-color: color-mix(in srgb, #d97706 50%, transparent); background: color-mix(in srgb, #f59e0b 9%, var(--card)); }
+.uarr { align-self: center; font-size: 1.6rem; color: var(--muted); font-weight: 300; }
+.nh { margin: 14px 0 8px; font-size: .95rem; color: var(--head); } .ngrp { display: grid; grid-template-columns: 150px 1fr; gap: 8px; align-items: start; margin-bottom: 8px; }
+.ngrp-h { font-size: .8rem; font-weight: 750; color: var(--muted); padding-top: 7px; } @media (max-width: 720px) { .ngrp { grid-template-columns: 1fr; } .uarr { display: none; } }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -726,7 +736,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.8.3';</script>
+<script>window.APP_VERSION='1.9.0';</script>
 <script>
 /** @license
  *
@@ -2278,7 +2288,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (p.plan && p.plan.birakmaTarihi) durum = 'Tedavide';
     if (last) durum = last.durum === 'Bıraktı' ? 'Bırakmış' : last.durum === 'Nüks' ? 'Nüks' : last.durum === 'Bırakmadı' ? 'İçiyor' : last.durum === 'Azalttı' ? 'Azalttı' : durum;
     if (p.izlemDurum && p.izlemDurum !== 'Aktif') durum = p.izlemDurum;
-    return { ft, yas, pky, st, last, durum, rejim: p.plan && p.plan.rejim };
+    return { ft, yas, pky, st, last, durum, rejim: (APP.currentId && APP.rname && APP.currentId(p) ? APP.rname(APP.currentId(p)) : '') || (p.plan && p.plan.rejim) };
   }
   const durumPill = d => `<span class="pill ${({ 'Bırakmış': 'ok', 'Tedavide': 'acc', 'Nüks': 'bad', 'İçiyor': 'bad', 'Azalttı': 'warn', 'Değerlendirmede': 'gray', 'Tamamlandı': 'ok', 'Ulaşılamadı': 'warn', 'İzlemden çıktı': 'gray' })[d] || 'gray'}">${esc(d)}</span>`;
 
@@ -2732,7 +2742,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const p = A.patient(parts[0]); if (!p) { main('<div class="card empty"><p>Hasta bulunamadı.</p><a class="btn" href="#/hastalar">Hastalar</a></div>'); return; }
     p.ilk = p.ilk || {}; p.plan = p.plan || {}; p.hsys = p.hsys || {};
     const tab = parts[1] || 'ozet', S = summary(p);
-    const TABS = [['ozet', 'Özet', 'home'], ['ilk', 'İlk değerlendirme', 'steth'], ['lab', 'Laboratuvar', 'flask'], ['karar', 'Karar desteği ve plan', 'spark'], ['psik', 'Psikiyatri kons.', 'brain'], ['kard', 'Kardiyoloji kons.', 'heartpulse'], ['takip', 'İzlem', 'calendar'], ['ilac', 'İlaç verilişi', 'pill'], ['hsys', 'HSYS aktarımı', 'link'], ['kimlik', 'Kimlik', 'user']];
+    const TABS = [['ozet', 'Özet', 'home'], ['ilk', 'İlk değerlendirme', 'steth'], ['lab', 'Laboratuvar', 'flask'], ['karar', 'Karar desteği ve plan', 'spark'], ['uyg', 'Öneri ve uygulanan', 'pill'], ['psik', 'Psikiyatri kons.', 'brain'], ['kard', 'Kardiyoloji kons.', 'heartpulse'], ['takip', 'İzlem', 'calendar'], ['ilac', 'İlaç verilişi', 'pill'], ['hsys', 'HSYS aktarımı', 'link'], ['kimlik', 'Kimlik', 'user']];
     const nV = visitsOf(p.id).length, nD = dispsOf(p.id).length;
     main(`<a class="back" href="#/hastalar"><i data-i="back"></i> Hastalar</a>
       <div class="card"><div class="proc-head"><div class="pt-head"><span class="avatar">${esc(initials(p))}</span><div><h1>${esc(pname(p))}</h1>
@@ -2746,7 +2756,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     $('#pdfDosya').onclick = () => A.PDF.patientFile(p);
     $('#pdfHasta').onclick = () => A.PDF.patientInfo(p);
     $('#izd').onchange = async e => { p.izlemDurum = e.target.value; await savePatient(p); toast('İzlem durumu: ' + p.izlemDurum); };
-    const T = { ozet: tabOzet, ilk: tabIlk, lab: tabLab, karar: tabKarar, psik: tabPsik, kard: tabKard, takip: tabTakip, ilac: tabIlac, hsys: tabHsys, kimlik: tabKimlik }[tab] || tabOzet;
+    const T = { ozet: tabOzet, ilk: tabIlk, lab: tabLab, karar: tabKarar, uyg: (p, el) => A.tabUyg(p, el), psik: tabPsik, kard: tabKard, takip: tabTakip, ilac: tabIlac, hsys: tabHsys, kimlik: tabKimlik }[tab] || tabOzet;
     await T(p, $('#tabc')); icons($('#tabc'));
   });
 
@@ -2996,7 +3006,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       icons($('#planf'));
       const upd = () => {
         const top = rec.top; const sel = pl.rejimId;
-        $('#uyum').innerHTML = !sel ? '—' : !top ? 'Motor önerisi yok' : sel === top.R.id ? '<span class="pill ok">Motor önerisi ile aynı</span>' : `<span class="pill warn">Farklı — motor: ${esc(top.R.ad)}</span> <span class="sm muted">Gerekçeyi yazınız.</span>`;
+        $('#uyum').innerHTML = !sel ? '—' : !top ? 'Motor önerisi yok' : sel === top.R.id ? '<span class="pill ok">Motor önerisi ile aynı</span>' : `<span class="pill warn">Farklı — motor: ${esc(top.R.ad)}</span> <a class="sm" href="#/hasta/${p.id}/uyg">Farkın nedenini kaydedin ›</a>`;
         const sch = E.schedule(pl.birakmaTarihi); $('#schedI').innerHTML = sch.length ? sch.map(s => `${esc(s.ad)}: ${trDate(s.tarih)}`).join(' · ') : 'Bırakma tarihi girildiğinde oluşur.';
       };
       const save = debounce(async () => { const R = KB.REGIMENS.find(r => r.id === pl.rejimId); pl.rejim = R ? R.ad : pl.rejimId === 'yok' ? 'Yalnız davranışsal destek' : ''; pl.motorOneri = rec.top ? rec.top.R.id : ''; await savePatient(p); $('#ss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
@@ -3108,7 +3118,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
 
   // ------------------------------------------------------------ protokole göre kutu takvimi
   function protoKutular(p) {
-    const R = KB.REGIMENS.find(r => r.id === (p.plan || {}).rejimId); if (!R) return null;
+    const R = KB.REGIMENS.find(r => r.id === (A.currentId ? A.currentId(p) : (p.plan || {}).rejimId)); if (!R) return null;
     const d = R.ilac.find(x => KB.PROTOCOLS[x]); if (!d) return null;
     const P = KB.PROTOCOLS[d];
     if (d === 'nrtb') { const adet = num((p.ilk || {}).adet); const v = adet != null && adet < 10 ? 'dusuk' : (A.settings.bantProtokol || 'kurum'); return { d, P, kutular: P[v].kutular, asamalar: P[v].asamalar, varyant: v }; }
@@ -3214,6 +3224,94 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     });
     $('#hsysPdf').onclick = () => A.PDF.hsys(p);
   }
+})();
+</script><script>/* Karar destek önerisi ↔ hekim planı ↔ gerçekte uygulanan tedavi; fark nedenleri ve tedavi değişiklikleri */
+(function () {
+  'use strict';
+  const A = window.APP, KB = window.KB, E = window.ENGINE;
+  const { $, $$, esc, today, trDate, toast, confirmBox, form, bind, debounce } = A;
+
+  const NEDEN = [
+    { g: 'Hekim', f: [['hekim', 'Hekimin klinik değerlendirmesi'], ['kontrendik', 'Karar desteğin değerlendirmediği kontrendikasyon / etkileşim'], ['konsultan', 'Konsültan önerisi (psikiyatri / kardiyoloji)'], ['klinik', 'Komorbidite ya da klinik durumda değişiklik'], ['kanit', 'Kılavuz / kanıt düzeyine göre farklı tercih']] },
+    { g: 'Hasta', f: [['hastaTercih', 'Hasta tercihi / isteği'], ['ilacIstememe', 'İlaç kullanmak istememe / ilaç korkusu'], ['oncekiBasarisiz', 'Daha önce aynı ilaçla başarısızlık'], ['oncekiYE', 'Daha önce aynı ilaçla yan etki'], ['cevre', 'Yakın çevrenin olumsuz deneyimi / duyum'], ['formTercih', 'Farmasötik form tercihi (tablet / bant / sakız)']] },
+    { g: 'Erişim ve sistem', f: [['stok', 'İlaca ulaşamama (stok / temin sorunu)'], ['hsys', 'HSYS / SBP kural kısıtı (yıllık hak, kutu aralığı)'], ['maliyet', 'Maliyet / geri ödeme'], ['eczane', 'Eczane / dağıtım sorunu'], ['ulasim', 'Kontrole gelememe / ulaşım']] },
+    { g: 'Tedavi sırasında', f: [['tedaviYE', 'Tedavi sırasında yan etki'], ['yanit', 'Yetersiz yanıt / yoksunluğun sürmesi'], ['uyum', 'Uyum sorunu (ilacı düzenli kullanmama)'], ['gebelik', 'Gebelik / emzirme'], ['nuks', 'Nüks sonrası tedavi değişikliği']] },
+    { g: 'Diğer', f: [['diger', 'Diğer (açıklayınız)']] }
+  ];
+  const NF = NEDEN.flatMap(g => g.f);
+  A.NEDEN = NEDEN; A.NEDEN_F = NF;
+  const OPTS = () => [...KB.REGIMENS.map(r => [r.id, r.ad]), ['yok', 'Yalnız davranışsal destek (farmakoterapi yok)'], ['red', 'Hasta tedaviyi reddetti'], ['bilinmiyor', 'Bilinmiyor / kayıt yok']];
+  const rname = id => id ? ((KB.REGIMENS.find(r => r.id === id) || {}).ad || (OPTS().find(o => o[0] === id) || [])[1] || id) : '';
+
+  // Uygulanan tedavi (başlangıç) ve güncel tedavi (son değişiklikten sonra)
+  A.appliedId = p => { const u = p.uyg || {}; return u.uygulanan || (p.plan || {}).rejimId || ''; };
+  A.currentId = p => { const u = p.uyg || {}, D = (u.degisiklik || []).filter(d => d.yeni).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || '')); return D.length ? D[D.length - 1].yeni : A.appliedId(p); };
+  A.appliedName = p => rname(A.appliedId(p));
+  A.rname = rname;
+  A.uygDurum = p => { const pl = p.plan || {}, m = pl.motorOneri, u = A.appliedId(p);
+    return { motor: m, plan: pl.rejimId || '', uyg: u, guncel: A.currentId(p), motorUyg: m && u ? m === u : null, planUyg: pl.rejimId && u ? pl.rejimId === u : null, degisiklik: ((p.uyg || {}).degisiklik || []).length }; };
+
+  const chips = (sel, attr) => NEDEN.map(g => `<div class="ngrp"><span class="ngrp-h">${esc(g.g)}</span><div class="chips">${g.f.map(([k, l]) => `<button type="button" class="chip ${sel.includes(k) ? 'on' : ''}" ${attr}="${k}">${esc(l)}</button>`).join('')}</div></div>`).join('');
+
+  A.tabUyg = function (p, el) {
+    const pl = p.plan = p.plan || {}, u = p.uyg = p.uyg || {}; u.nedenler = u.nedenler || []; u.degisiklik = u.degisiklik || [];
+    const rec = E.recommend(p, A.dispsOf(p.id), A.settings), top = rec.top, regs = rec.regs.filter(r => !r.excluded).slice(0, 3);
+    const mId = pl.motorOneri || (top ? top.R.id : '');
+    const draw = () => {
+      const D = A.uygDurum(p), diff = (D.motorUyg === false) || (D.planUyg === false);
+      const col = (h, name, sub, cls) => `<div class="ucol ${cls || ''}"><span class="ucol-h">${h}</span><b>${name ? esc(name) : '—'}</b>${sub ? `<span class="sm muted">${sub}</span>` : ''}</div>`;
+      const st = !D.uyg ? '<span class="pill gray">Uygulanan tedavi girilmedi</span>' : D.motorUyg === false ? '<span class="pill warn">Karar destek önerisinden farklı</span>' : D.motorUyg ? '<span class="pill ok">Karar destek önerisiyle uyumlu</span>' : '';
+      el.innerHTML = `<div class="card"><div class="card-h"><h2>Karar destek önerisi ve uygulanan tedavi</h2>${st}</div>
+        <div class="ucols">${col('1 · Karar destek önerisi', rname(mId), pl.motorOneri ? 'plan kaydedildiğindeki öneri' : top ? 'güncel öneri (plan henüz kaydedilmedi)' : 'öneri yok', 'u1')}<span class="uarr">›</span>
+          ${col('2 · Hekim planı', pl.rejim || rname(pl.rejimId), pl.rejimId ? (pl.rejimId === mId ? 'öneriyle aynı' : 'öneriden farklı') : 'Karar desteği sekmesinde seçilir', 'u2')}<span class="uarr">›</span>
+          ${col('3 · Gerçekte uygulanan', rname(D.uyg), u.uygulanan ? (u.baslangic ? 'başlangıç ' + trDate(u.baslangic) : '') : (D.uyg ? 'plan ile aynı kabul edildi' : ''), 'u3 ' + (D.motorUyg === false ? 'diff' : D.uyg ? 'same' : ''))}
+          ${D.degisiklik ? `<span class="uarr">›</span>${col('4 · Güncel tedavi', rname(D.guncel), D.degisiklik + ' değişiklik', 'u4')}` : ''}</div>
+        ${regs.length ? `<p class="small-note">Öneri sıralaması (uygunluk puanı): ${regs.map((r, j) => `${j + 1}. ${esc(r.R.ad)} (${r.score})`).join(' · ')}</p>` : ''}</div>
+      <div class="card" id="ugf"><div class="sec-h"><i data-i="pill"></i><h3>Gerçekte uygulanan tedavi</h3></div><div class="grid">
+        ${form(u).sel('uygulanan', 'Uygulanan tedavi', OPTS(), { w: 6, ph: 'Plan ile aynı' })}${form(u).text('baslangic', 'Başlangıç tarihi', { w: 3, type: 'date' })}${form(u).seg('tamamlama', 'Tedavi süreci', ['Devam ediyor', 'Tamamladı', 'Erken bıraktı'], { w: 12, sm: 1 })}
+        ${form(u).text('bitis', 'Bitiş / bırakma tarihi', { w: 3, type: 'date' })}${form(u).text('doz', 'Doz ve kullanım notu', { w: 9, ph: 'ör. vareniklin 2×1 mg; 8. haftada 2×0,5 mg’a azaltıldı' })}</div>
+        <div id="nedenW" ${diff ? '' : 'hidden'}><h4 class="nh">Öneri / plan ile farkın nedeni <span class="muted sm">(birden çok seçilebilir)</span></h4>${chips(u.nedenler, 'data-nd')}
+          <div class="grid" style="margin-top:8px">${form(u).ta('aciklama', 'Açıklama', { w: 12, ph: 'ör. hasta daha önce vareniklinle bulantı yaşamış; bant tercih etti' })}</div></div>
+        <p class="small-note">Uygulanan tedavi boş bırakılırsa hekim planı uygulanmış kabul edilir. Analizlerde tedavi grupları <b>uygulanan</b> tedaviye göre oluşturulur (tedavi niyeti yerine gerçek uygulama).</p></div>
+      <div class="card"><div class="card-h"><h2>Tedavi değişiklikleri</h2><button class="btn ghost sm" id="dgAdd"><i data-i="plus"></i> Değişiklik ekle</button></div>
+        ${u.degisiklik.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Tarih</th><th>Önceki</th><th>Yeni tedavi</th><th>Neden</th><th>Not</th><th></th></tr></thead><tbody>${u.degisiklik.slice().sort((a, b) => (a.tarih || '').localeCompare(b.tarih || '')).map((d, j, L) => `<tr><td>${trDate(d.tarih)}</td><td class="sm">${esc(rname(j ? L[j - 1].yeni : D.uyg))}</td><td><b>${esc(rname(d.yeni))}</b></td><td class="sm">${esc((d.nedenler || []).map(k => (NF.find(x => x[0] === k) || [])[1] || k).join('; '))}</td><td class="sm">${esc(d.not || '')}</td><td style="text-align:right;white-space:nowrap"><button class="ibtn" data-dge="${d.id}" title="Düzenle"><i data-i="edit"></i></button><button class="ibtn danger" data-dgd="${d.id}" title="Sil"><i data-i="trash"></i></button></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Tedavi sürecinde ilaç, doz ya da form değişikliği olursa buraya ekleyin (ör. yan etki nedeniyle vareniklinden bupropiona geçiş).</p>'}</div>
+      <div class="form-foot"><span class="savestate muted sm" id="uss">Değişiklikler otomatik kaydedilir</span></div>`;
+      A.icons(el);
+      bind($('#ugf'), u, k => { if (k === 'uygulanan') { save.flush && save.flush(); save(); setTimeout(draw, 0); return; } save(); });
+      $$('[data-nd]', el).forEach(b => b.onclick = () => { const k = b.dataset.nd, i = u.nedenler.indexOf(k); if (i >= 0) u.nedenler.splice(i, 1); else u.nedenler.push(k); b.classList.toggle('on'); save(); });
+      $('#dgAdd').onclick = () => dgModal(null);
+      $$('[data-dge]', el).forEach(b => b.onclick = () => dgModal(u.degisiklik.find(d => d.id === b.dataset.dge)));
+      $$('[data-dgd]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Tedavi değişikliği kaydı silinsin mi?', 'Sil', true)) return; u.degisiklik = u.degisiklik.filter(d => d.id !== b.dataset.dgd); await A.savePatient(p); draw(); });
+    };
+    const save = debounce(async () => { u.upd = new Date().toISOString(); await A.savePatient(p); const s = $('#uss'); if (s) s.textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
+    const dgModal = d0 => {
+      const d = d0 ? JSON.parse(JSON.stringify(d0)) : { id: DB.uid('t'), tarih: today(), nedenler: [] }, f = form(d);
+      const m = A.modal(`<h3>${d0 ? 'Tedavi değişikliğini düzenle' : 'Tedavi değişikliği'}</h3><div id="dgf"><div class="grid">${f.text('tarih', 'Tarih', { w: 4, type: 'date' })}${f.sel('yeni', 'Yeni tedavi', OPTS(), { w: 8 })}</div>
+        <h4 class="nh">Değişikliğin nedeni</h4>${chips(d.nedenler, 'data-dn')}<div class="grid" style="margin-top:8px">${f.text('not', 'Not', { w: 12 })}</div></div>
+        <div class="modal-actions"><button class="btn ghost" data-close>Vazgeç</button><button class="btn primary" id="dgo">Kaydet</button></div>`, { wide: true });
+      bind(A.$('#dgf', m), d, () => { });
+      $$('[data-dn]', m).forEach(b => b.onclick = () => { const k = b.dataset.dn, i = d.nedenler.indexOf(k); if (i >= 0) d.nedenler.splice(i, 1); else d.nedenler.push(k); b.classList.toggle('on'); });
+      A.$('#dgo', m).onclick = async () => { if (!d.tarih || !d.yeni) return toast('Tarih ve yeni tedavi zorunlu', 'warn'); u.degisiklik = u.degisiklik.filter(x => x.id !== d.id); u.degisiklik.push(d); await A.savePatient(p); m.remove(); toast('Tedavi değişikliği kaydedildi'); draw(); };
+    };
+    A.leave = () => save.flush();
+    draw();
+  };
+
+  // Analiz: veri seti sütunları
+  A.uygCols = p => { const D = A.uygDurum(p), u = p.uyg || {}, B = v => v == null ? null : v ? 1 : 0, all = [...(u.nedenler || []), ...(u.degisiklik || []).flatMap(d => d.nedenler || [])];
+    const o = { hekim_plani: rname(D.plan) || null, uygulanan_tedavi: rname(D.uyg) || null, guncel_tedavi: rname(D.guncel) || null, oneri_uygulanan_uyum: B(D.motorUyg), plan_uygulanan_uyum: B(D.planUyg),
+      tedavi_degisikligi_sayisi: (u.degisiklik || []).length, tedavi_sureci: u.tamamlama || null, tedavi_suresi_gun: u.baslangic && u.bitis ? E.daysBetween(u.baslangic, u.bitis) : null, fark_aciklama: u.aciklama || null };
+    NF.forEach(([k]) => o['neden_' + k] = B(all.includes(k)));
+    return o; };
+  A.uygLabels = () => { const L = { hekim_plani: ['Hekimin planladığı tedavi', 'metin'], uygulanan_tedavi: ['Gerçekte uygulanan tedavi (başlangıç)', 'metin'], guncel_tedavi: ['Güncel tedavi (değişikliklerden sonra)', 'metin'], oneri_uygulanan_uyum: ['Karar destek önerisi ile uygulanan tedavi aynı', '0/1'], plan_uygulanan_uyum: ['Hekim planı ile uygulanan tedavi aynı', '0/1'], tedavi_degisikligi_sayisi: ['Tedavi değişikliği sayısı', 'sayı'], tedavi_sureci: ['Tedavi süreci', 'Devam ediyor / Tamamladı / Erken bıraktı'], tedavi_suresi_gun: ['İlaç kullanım süresi', 'gün'], fark_aciklama: ['Öneri/plan ile fark açıklaması', 'metin'] };
+    NF.forEach(([k, l]) => L['neden_' + k] = ['Fark / değişiklik nedeni: ' + l, '0/1']); return L; };
+  // Analiz: neden sıklığı tablosu
+  A.uygTable = P => { const W = P.filter(p => (p.plan || {}).rejimId || (p.uyg || {}).uygulanan), D = W.map(A.uygDurum), n = W.length;
+    const k = f => D.filter(f).length, pct = (a, b) => b ? ` (%${(100 * a / b).toFixed(1).replace('.', ',')})` : '';
+    const diff = W.filter((p, j) => D[j].motorUyg === false || D[j].planUyg === false || (p.uyg || {}).degisiklik && p.uyg.degisiklik.length);
+    const rows = [['Tedavi kararı verilen hasta', String(n)], ['Karar destek önerisi = uygulanan', k(d => d.motorUyg) + pct(k(d => d.motorUyg), k(d => d.motorUyg != null))], ['Hekim planı = uygulanan', k(d => d.planUyg) + pct(k(d => d.planUyg), k(d => d.planUyg != null))], ['En az bir tedavi değişikliği', k(d => d.degisiklik) + pct(k(d => d.degisiklik), n)]];
+    const reasons = NF.map(([kk, l]) => { const c = diff.filter(p => { const u = p.uyg || {}; return [...(u.nedenler || []), ...(u.degisiklik || []).flatMap(d => d.nedenler || [])].includes(kk); }).length; return [l, c]; }).filter(r => r[1]).sort((a, b) => b[1] - a[1]).map(([l, c]) => [l, c + pct(c, diff.length)]);
+    return { rows, reasons, nDiff: diff.length }; };
 })();
 </script><script>/* Kontrol grubu: polikliniğe başvurmayan sigara içen (bırakmayan) ve hiç içmemiş sağlıklı bireyler.
    Hasta grubu (poliklinik hastaları; bırakan / bırakamayan) ile başlangıç özelliklerinin karşılaştırılması. */
@@ -3807,7 +3905,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const { $, $$, esc, num, today, trDate, fmt, icons, toast, modal, confirmBox, main, download, fileName, pname, summary, visitsOf, dispsOf } = A;
   const TP = [{ k: 'a1', ad: '1. ay', gun: 28, wb: 7, wa: 14 }, { k: 'a3', ad: '3. ay', gun: 91, wb: 21, wa: 30 }, { k: 'a6', ad: '6. ay', gun: 182, wb: 32, wa: 48 }, { k: 'a12', ad: '12. ay', gun: 365, wb: 35, wa: 60 }];
   const COLORS = ['#0e7c86', '#7c3aed', '#b45309', '#15803d', '#2563eb', '#be185d', '#64748b', '#0b2a4a'];
-  const grpName = p => (p.plan && p.plan.rejim) || 'Plan yok';
+  const grpName = p => (A.appliedName && A.appliedName(p)) || (p.plan && p.plan.rejim) || 'Plan yok';
 
   // ------------------------------------------------------------ analiz çekirdeği
   function analytics(P) {
@@ -3862,6 +3960,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (window.CONSULT) { const ps = window.CONSULT.psych(p), kd = window.CONSULT.cardio(p); r.phq2 = ps.phq; r.gad2 = ps.gad; r.auditc = ps.au; r.psik_kons_duzey = ps.lv; r.psik_kons_istendi = B(((p.kons || {}).psik || {}).istendi === 'İstendi'); r.kard_kons_duzey = kd.lv; r.kard_kons_istendi = B(((p.kons || {}).kard || {}).istendi === 'İstendi'); r.kvh_olay_gun = kd.gun; }
     r.laps_herhangi = B(vs.some(v => v.durum === 'Laps (kayma / hata)' || v.icti === '1–5 sigara'));
     { const tm = A.patientTimeline(p); r.guncel_durum = A.smokeLabel[tm.now] || ''; r.icmeme_gun = tm.since ? E.daysBetween(tm.since, today()) : null; r.yeniden_baslama_sayisi = tm.nRel; r.ilk_yeniden_baslama_gun = tm.firstRel && tm.q ? E.daysBetween(tm.q, tm.firstRel) : null; }
+    Object.assign(r, A.uygCols(p));
     r.calisma_grubu = A.hStat ? ({ b: '1', r: '2r', n: '2a' })[A.hStat(an, p)] || '' : '';
     const rt = E.relapseTime(p, vs); r.nuks_sure_gun = rt ? rt.t : null; r.nuks_olay = rt ? rt.e : null;
     KB.SIDE.forEach(s => r['ye_' + s] = B(vs.some(v => (v.yanEtki || []).includes(s))));
@@ -3883,7 +3982,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     birakma_gun: ['Başvurudan bırakma gününe kadar geçen gün', 'gün'], nuks_sure_gun: ['Bırakma gününden nükse ya da son izleme kadar süre', 'gün'], nuks_olay: ['Nüks (>5 sigara ya da nüks/bırakmadı kaydı)', '0 = sansürlü, 1 = olay']
   };
   TP.forEach(t => { LABELS[t.k + '_uygun'] = [`${t.ad} değerlendirmesi için süre doldu ya da pencere içinde izlem var`, '0/1']; LABELS[t.k + '_izlendi'] = [`${t.ad} penceresinde izlem yapıldı (${t.gun - t.wb}–${t.gun + t.wa}. gün)`, '0/1']; LABELS[t.k + '_ppa7_beyan'] = [`${t.ad} 7 günlük nokta prevalans abstinans, beyan (İTT)`, '0/1']; LABELS[t.k + '_ppa7_co'] = [`${t.ad} 7 günlük PPA, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_surekli'] = [`${t.ad} sürekli abstinans, Russell standardı (≤5 sigara), beyan (İTT)`, '0/1']; LABELS[t.k + '_surekli_co'] = [`${t.ad} sürekli abstinans, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_co'] = [`${t.ad} soluk CO`, 'ppm']; });
-  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); KB.LABF.forEach(x => LABELS['lab_' + x.k] = ['Başlangıç: ' + x.ad, x.sel ? x.sel.join(' / ') : x.u]); Object.assign(LABELS, { lab_tarih: ['Başlangıç laboratuvar tarihi', 'tarih'], lab_egfr_hesap: ['eGFR (elle girilen ya da CKD-EPI 2021)', 'mL/dk/1,73 m²'], lab_kdigo_g: ['KDIGO GFR evresi', 'G1–G5'], lab_kdigo_a: ['KDIGO albüminüri evresi (ACR)', 'A1–A3'], lab_nlr: ['Nötrofil/lenfosit oranı', 'oran'], lab_plr: ['Trombosit/lenfosit oranı', 'oran'], lab_sii: ['Sistemik immün-inflamasyon indeksi', 'trombosit×nötrofil/lenfosit, ×10⁹/L'], lab_mlr: ['Monosit/lenfosit oranı', 'oran'], lab_ldl_hesap: ['LDL (Friedewald; ölçülmemişse)', 'mg/dL'], lab_nonhdl: ['non-HDL kolesterol', 'mg/dL'], lab_tg_hdl: ['TG/HDL oranı', 'oran'], lab_ca_duz: ['Albüminle düzeltilmiş kalsiyum', 'mg/dL'], kronik_en_uzun_yil: ['En uzun süreli kronik hastalığın süresi', 'yıl'], lab12_nlr: ['12. ay NLR', 'oran'], lab12_egfr: ['12. ay eGFR', 'mL/dk/1,73 m²'] }); ['hb', 'wbc', 'neu', 'lym', 'plt', 'hdl', 'ldl', 'tg', 'glu', 'hba1c', 'kreatinin', 'crp', 'cohb'].forEach(k => { const x = KB.LABF.find(f => f.k === k); LABELS['lab12_' + k] = ['12. ay: ' + x.ad, x.u]; }); [...Object.keys(KB.COND).filter(k => !KB.CHRONIC_NOT.includes(k)).map(k => [k, KB.COND[k].ad]), ...KB.COMORB_EXTRA.map(c => ['e_' + c.k, c.ad])].forEach(([k, ad]) => LABELS['yil_' + k] = [ad + ' — süre', 'yıl']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.k === 'diger' ? 'Diğer ek hastalık (listede olmayan)' : c.ad, '0/1']); LABELS.h_diger_metin = ['Diğer ek hastalıkların adı', 'serbest metin']; KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
+  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); Object.assign(LABELS, A.uygLabels()); KB.LABF.forEach(x => LABELS['lab_' + x.k] = ['Başlangıç: ' + x.ad, x.sel ? x.sel.join(' / ') : x.u]); Object.assign(LABELS, { lab_tarih: ['Başlangıç laboratuvar tarihi', 'tarih'], lab_egfr_hesap: ['eGFR (elle girilen ya da CKD-EPI 2021)', 'mL/dk/1,73 m²'], lab_kdigo_g: ['KDIGO GFR evresi', 'G1–G5'], lab_kdigo_a: ['KDIGO albüminüri evresi (ACR)', 'A1–A3'], lab_nlr: ['Nötrofil/lenfosit oranı', 'oran'], lab_plr: ['Trombosit/lenfosit oranı', 'oran'], lab_sii: ['Sistemik immün-inflamasyon indeksi', 'trombosit×nötrofil/lenfosit, ×10⁹/L'], lab_mlr: ['Monosit/lenfosit oranı', 'oran'], lab_ldl_hesap: ['LDL (Friedewald; ölçülmemişse)', 'mg/dL'], lab_nonhdl: ['non-HDL kolesterol', 'mg/dL'], lab_tg_hdl: ['TG/HDL oranı', 'oran'], lab_ca_duz: ['Albüminle düzeltilmiş kalsiyum', 'mg/dL'], kronik_en_uzun_yil: ['En uzun süreli kronik hastalığın süresi', 'yıl'], lab12_nlr: ['12. ay NLR', 'oran'], lab12_egfr: ['12. ay eGFR', 'mL/dk/1,73 m²'] }); ['hb', 'wbc', 'neu', 'lym', 'plt', 'hdl', 'ldl', 'tg', 'glu', 'hba1c', 'kreatinin', 'crp', 'cohb'].forEach(k => { const x = KB.LABF.find(f => f.k === k); LABELS['lab12_' + k] = ['12. ay: ' + x.ad, x.u]; }); [...Object.keys(KB.COND).filter(k => !KB.CHRONIC_NOT.includes(k)).map(k => [k, KB.COND[k].ad]), ...KB.COMORB_EXTRA.map(c => ['e_' + c.k, c.ad])].forEach(([k, ad]) => LABELS['yil_' + k] = [ad + ' — süre', 'yıl']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.k === 'diger' ? 'Diğer ek hastalık (listede olmayan)' : c.ad, '0/1']); LABELS.h_diger_metin = ['Diğer ek hastalıkların adı', 'serbest metin']; KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
   Object.entries(KB.PRODUCTS).forEach(([k, P]) => LABELS['kutu_' + k] = ['Verilen kutu: ' + P.ad, 'sayı']);
 
   // ------------------------------------------------------------ filtre
@@ -3958,7 +4057,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
   function methodsText(P, an) {
     const s = A.settings, n = P.length;
-    return `Yöntem (taslak)\n\n${s.kurum1} ${s.kurum2} ${s.kurum3}'nde ${trDate(P.map(p => p.basvuru).filter(Boolean).sort()[0])}–${trDate(P.map(p => p.basvuru).filter(Boolean).sort().slice(-1)[0])} tarihleri arasında başvuran ${n} hastanın verileri prospektif olarak yapılandırılmış elektronik formla kaydedildi. Değerlendirmede tütün kullanım öyküsü, paket-yıl, önceki bırakma girişimleri, bırakma isteği ve değişim evresi (Prochaska–DiClemente), Fagerström Nikotin Bağımlılık Testi (FTND; Heatherton ve ark. 1991, Türkçe güvenilirlik Uysal ve ark. 2004), Heaviness of Smoking Index, eşlik eden kronik hastalıklar ve süreleri, kullanılan ilaçlar, soluk karbonmonoksit (CO) ölçümü ve başlangıç laboratuvar tetkikleri (tam kan sayımı, açlık kan şekeri ve gerektiğinde HbA1c, lipid profili, üre, kreatinin, eGFR [CKD-EPI 2021], ürik asit, elektrolitler, ALT, AST, ALP, GGT, total protein, albümin, LDH ve proteinüri) yer aldı. Tam kan sayımından nötrofil/lenfosit oranı (NLR), trombosit/lenfosit oranı (PLR) ve sistemik immün-inflamasyon indeksi (SII = trombosit × nötrofil / lenfosit) hesaplandı; LDL ölçülmediğinde Friedewald formülü (TG <400 mg/dL) kullanıldı. Laboratuvar tetkikleri kontrol ziyaretlerinde (1., 3., 6. ve 12. ay) tekrarlanabildi. Her izlemde sigara durumu yapılandırılmış bir sorguyla (şu anki içme durumu, bırakma tarihinden beri içme, son 7 günde içmeme, günlük sigara sayısı, yeniden başlama ve yeniden bırakma tarihleri, soluk CO) kaydedildi ve her katılımcı için içme, bırakma ve yeniden başlama dönemlerini gösteren bir zaman çizelgesi oluşturuldu; kontrol gruplarında da aynı sorgu her görüşmede uygulandı.${(A.controls || []).some(c => F.ornek || !c.ornek) ? ' Çalışma grupları: (1) SBP sonrası sigarayı bırakan hastalar, (2) içmeye devam edenler — SBP\'de bırakamayan hastalar (2a) ve bırakma girişimi olmayan içici kontroller (2b), (3) en az 1 yıldır içmeyen eski içiciler ve (4) hiç içmemiş (ömür boyu <100 sigara) bireyler. Kontrol grupları kronik hastalığı, düzenli ilaç kullanımı ve son 4 haftada akut enfeksiyonu olmayan erişkinlerden oluşturuldu; içmeyen gruplarda soluk CO ≤6 ppm ile doğrulandı. Grup 1\'in başlangıç ve 12. ay değerleri eşleştirilmiş Wilcoxon testiyle karşılaştırıldı.' : ''} Farmakoterapi seçimi, T.C. Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve ürün kısa ürün bilgilerine dayalı kural tabanlı bir karar destek aracı ile önerildi; nihai karar hekim tarafından verildi ve öneri ile uyum kaydedildi.\n\nİzlemler bırakma gününden sonra 1., 2. ve 4. hafta ile 3., 6. ve 12. ayda yüz yüze ya da telefonla yapıldı. Birincil sonlanım Russell standardına (West ve ark. 2005) uygun olarak bırakma gününden itibaren toplam ≤5 sigara ile tanımlanan sürekli abstinanstı; ikincil sonlanım 7 günlük nokta prevalans abstinansıydı (PPA). Biyokimyasal doğrulamada soluk CO ≤${s.coCut} ppm eşiği kullanıldı (Benowitz ve ark. 2020). Analizler tedavi niyetine göre (İTT) yapıldı; izlem penceresinde ulaşılamayan hasta sigara içiyor kabul edildi. Zaman pencereleri: 1. ay 21–42, 3. ay 70–121, 6. ay 150–230, 12. ay 330–425. gün. Oranlar Wilson yöntemiyle %95 güven aralığıyla verildi. Gruplar arası karşılaştırmada kategorik değişkenler için Fisher kesin testi ya da Pearson ki-kare, sürekli değişkenler için Kruskal–Wallis testi kullanıldı. Nükse kadar geçen süre Kaplan–Meier yöntemiyle hesaplandı (nüks: >5 sigara ya da nüks kaydı; son izlemde sansürlendi) ve gruplar log-rank testiyle karşılaştırıldı. p<0,05 anlamlı kabul edildi. Çalışma Helsinki Bildirgesi'ne uygun yürütüldü; ${P.filter(p => p.arastirmaOnam === 'Alındı').length}/${n} hastadan araştırma onamı alındı. Etik kurul onayı: [karar no]. Veriler KVKK'ya uygun olarak takma ad (çalışma kodu) ile analiz edildi.`;
+    return `Yöntem (taslak)\n\n${s.kurum1} ${s.kurum2} ${s.kurum3}'nde ${trDate(P.map(p => p.basvuru).filter(Boolean).sort()[0])}–${trDate(P.map(p => p.basvuru).filter(Boolean).sort().slice(-1)[0])} tarihleri arasında başvuran ${n} hastanın verileri prospektif olarak yapılandırılmış elektronik formla kaydedildi. Değerlendirmede tütün kullanım öyküsü, paket-yıl, önceki bırakma girişimleri, bırakma isteği ve değişim evresi (Prochaska–DiClemente), Fagerström Nikotin Bağımlılık Testi (FTND; Heatherton ve ark. 1991, Türkçe güvenilirlik Uysal ve ark. 2004), Heaviness of Smoking Index, eşlik eden kronik hastalıklar ve süreleri, kullanılan ilaçlar, soluk karbonmonoksit (CO) ölçümü ve başlangıç laboratuvar tetkikleri (tam kan sayımı, açlık kan şekeri ve gerektiğinde HbA1c, lipid profili, üre, kreatinin, eGFR [CKD-EPI 2021], ürik asit, elektrolitler, ALT, AST, ALP, GGT, total protein, albümin, LDH ve proteinüri) yer aldı. Tam kan sayımından nötrofil/lenfosit oranı (NLR), trombosit/lenfosit oranı (PLR) ve sistemik immün-inflamasyon indeksi (SII = trombosit × nötrofil / lenfosit) hesaplandı; LDL ölçülmediğinde Friedewald formülü (TG <400 mg/dL) kullanıldı. Laboratuvar tetkikleri kontrol ziyaretlerinde (1., 3., 6. ve 12. ay) tekrarlanabildi. Her izlemde sigara durumu yapılandırılmış bir sorguyla (şu anki içme durumu, bırakma tarihinden beri içme, son 7 günde içmeme, günlük sigara sayısı, yeniden başlama ve yeniden bırakma tarihleri, soluk CO) kaydedildi ve her katılımcı için içme, bırakma ve yeniden başlama dönemlerini gösteren bir zaman çizelgesi oluşturuldu; kontrol gruplarında da aynı sorgu her görüşmede uygulandı.${(A.controls || []).some(c => F.ornek || !c.ornek) ? ' Çalışma grupları: (1) SBP sonrası sigarayı bırakan hastalar, (2) içmeye devam edenler — SBP\'de bırakamayan hastalar (2a) ve bırakma girişimi olmayan içici kontroller (2b), (3) en az 1 yıldır içmeyen eski içiciler ve (4) hiç içmemiş (ömür boyu <100 sigara) bireyler. Kontrol grupları kronik hastalığı, düzenli ilaç kullanımı ve son 4 haftada akut enfeksiyonu olmayan erişkinlerden oluşturuldu; içmeyen gruplarda soluk CO ≤6 ppm ile doğrulandı. Grup 1\'in başlangıç ve 12. ay değerleri eşleştirilmiş Wilcoxon testiyle karşılaştırıldı.' : ''} Karar destek önerisi, hekim planı ve gerçekte uygulanan tedavi ayrı ayrı kaydedildi; aralarındaki farkın ve tedavi sürecindeki değişikliklerin nedenleri yapılandırılmış olarak (hekim, hasta, erişim/sistem ve tedavi sırasında ortaya çıkan nedenler) belgelendi ve tedavi grupları uygulanan tedaviye göre oluşturuldu. Farmakoterapi seçimi, T.C. Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve ürün kısa ürün bilgilerine dayalı kural tabanlı bir karar destek aracı ile önerildi; nihai karar hekim tarafından verildi ve öneri ile uyum kaydedildi.\n\nİzlemler bırakma gününden sonra 1., 2. ve 4. hafta ile 3., 6. ve 12. ayda yüz yüze ya da telefonla yapıldı. Birincil sonlanım Russell standardına (West ve ark. 2005) uygun olarak bırakma gününden itibaren toplam ≤5 sigara ile tanımlanan sürekli abstinanstı; ikincil sonlanım 7 günlük nokta prevalans abstinansıydı (PPA). Biyokimyasal doğrulamada soluk CO ≤${s.coCut} ppm eşiği kullanıldı (Benowitz ve ark. 2020). Analizler tedavi niyetine göre (İTT) yapıldı; izlem penceresinde ulaşılamayan hasta sigara içiyor kabul edildi. Zaman pencereleri: 1. ay 21–42, 3. ay 70–121, 6. ay 150–230, 12. ay 330–425. gün. Oranlar Wilson yöntemiyle %95 güven aralığıyla verildi. Gruplar arası karşılaştırmada kategorik değişkenler için Fisher kesin testi ya da Pearson ki-kare, sürekli değişkenler için Kruskal–Wallis testi kullanıldı. Nükse kadar geçen süre Kaplan–Meier yöntemiyle hesaplandı (nüks: >5 sigara ya da nüks kaydı; son izlemde sansürlendi) ve gruplar log-rank testiyle karşılaştırıldı. p<0,05 anlamlı kabul edildi. Çalışma Helsinki Bildirgesi'ne uygun yürütüldü; ${P.filter(p => p.arastirmaOnam === 'Alındı').length}/${n} hastadan araştırma onamı alındı. Etik kurul onayı: [karar no]. Veriler KVKK'ya uygun olarak takma ad (çalışma kodu) ile analiz edildi.`;
   }
 
   // ------------------------------------------------------------ analiz sayfası
@@ -3988,6 +4087,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         <div class="card w8"><div class="card-h"><h2>Sonlanımlar (Russell standardı, %95 GA)</h2></div>${tbl(ot)}<p class="small-note">İTT: değerlendirme süresi dolan ve izleme ulaşılamayan hasta sigara içiyor kabul edilir. CO eşiği ≤${A.settings.coCut} ppm. SBP 1. yıl başarı göstergesi (eylem planı hedefi %${A.settings.hedef1y}): %${S.pctCI(an.y1.k, an.y1.n)} (%95 GA).</p>
           <div class="kv"><div><span>Hekim seçimi = motor önerisi</span><b>${conc.length ? '%' + Math.round(100 * concK / conc.length) : '—'}</b><span>${concK}/${conc.length} plan</span></div><div><span>Ortalama izlem sayısı</span><b>${fmt(S.mean(an.withQ.map(p => visitsOf(p.id).length)))}</b></div><div><span>Yan etki bildiren</span><b>${S.pct(P.filter(p => visitsOf(p.id).some(v => (v.yanEtki || []).length)).length, P.filter(p => visitsOf(p.id).length).length)}</b></div></div></div>
         </div>
+        ${(() => { const ut = A.uygTable(P); return ut.rows[0][1] !== '0' ? `<div class="card"><div class="card-h"><h2>Karar destek önerisi ve uygulanan tedavi</h2><span class="muted sm">Tedavi grupları uygulanan tedaviye göre</span></div><div class="grid" style="align-items:start"><div class="w5"><table class="mx"><tbody>${ut.rows.map(r => `<tr><td>${esc(r[0])}</td><td class="c"><b>${esc(r[1])}</b></td></tr>`).join('')}</tbody></table></div><div class="w7">${ut.reasons.length ? `<table class="mx"><thead><tr><th>Fark / değişiklik nedeni (${ut.nDiff} hasta)</th><th>n (%)</th></tr></thead><tbody>${ut.reasons.map(r => `<tr><td>${esc(r[0])}</td><td class="c">${esc(r[1])}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Fark nedeni kaydı yok.</p>'}</div></div></div>` : ''; })()}
         <div class="card"><div class="card-h"><h2>Tablo 1. Başlangıç özellikleri</h2></div>${tbl(t1)}<p class="small-note">${esc(t1.note)}</p></div>
         <div class="grid" style="align-items:start">
           <div class="card w6"><div class="card-h"><h2>Tedaviye göre abstinans</h2><select id="tpSel">${TP.map((t, i) => `<option value="${i}" ${i === j ? 'selected' : ''}>${t.ad}</option>`).join('')}</select></div>
@@ -4036,6 +4136,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     sheets.push({ name: 'İlaç verilişleri', header: 0, filter: true, rows: [['Çalışma kodu', 'Tarih', 'Ürün', 'Kutu', 'HSYS durumu', 'Kural dışı', 'Not'], ...P.flatMap(p => dispsOf(p.id).map(d => [p.kod, d.tarih, (KB.PRODUCTS[d.urun] || {}).ad || d.urun, +d.kutu, d.hsys, d.kuralDisi ? 'Evet' : '', d.not]))] });
     // 9. Yan etkiler
     const lk = KB.LABF.map(x => x.k); sheets.push({ name: 'Laboratuvar (uzun)', header: 0, filter: true, rows: [['Çalışma kodu', 'Zaman noktası', 'Tarih', 'Bırakma gününden gün', ...KB.LABF.map(x => x.ad + (x.u ? ' (' + x.u + ')' : '')), 'eGFR (hesaplanan)', 'NLR', 'PLR', 'SII', 'LDL (Friedewald)', 'non-HDL'], ...P.flatMap(p => (p.lab || []).filter(L => lk.some(k => L[k] != null && L[k] !== '')).map(L => { const d = KB.labDerived(L, E.age(p.dogum, L.tarih), p.cinsiyet); return [p.kod, L.nokta, L.tarih, p.plan && p.plan.birakmaTarihi && L.tarih ? E.daysBetween(p.plan.birakmaTarihi, L.tarih) : '', ...KB.LABF.map(x => x.sel ? (L[x.k] || '') : (num(L[x.k]) ?? '')), d.egfr ?? '', d.nlr ?? '', d.plr ?? '', d.sii ?? '', d.ldlHesap ?? '', d.nonhdl ?? '']; }))] });
+    { const ut = A.uygTable(P); sheets.push({ name: 'Öneri-uygulama', title: true, wrap: true, widths: [60, 22], rows: [['Karar destek önerisi, hekim planı ve uygulanan tedavi'], ['Uygulanan tedavi girilmemişse hekim planı uygulanmış kabul edilir.'], [], ['Gösterge', 'n (%)'], ...ut.rows, [], [`Fark / değişiklik nedenleri (farklı ya da değişen ${ut.nDiff} hastada; birden çok neden olabilir)`, 'n (%)'], ...ut.reasons] }); }
     const se = sideTable(P); sheets.push({ name: 'Yan etkiler', title: true, rows: [...title('Yan etkiler (en az bir izlemde bildirilen hasta)'), se.head, ...se.rows] });
     // 10. Yöntem
     A.controlSheets(P, { ornek: F.ornek }).forEach(x => sheets.push(x));
@@ -4205,6 +4306,8 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         const ch = rnd() < .8 && top ? top : pick(alt);
         const q = E.addDays(bas, ch.R.id === 'sit' ? 5 : 8);
         p.plan = { mudahale: ['Kısa öneri (5A)', 'Motivasyonel görüşme', 'Bireysel davranışsal destek'], rejimId: ch.R.id, rejim: ch.R.ad, motorOneri: top ? top.R.id : '', birakmaTarihi: q, ilkKontrol: E.addDays(q, 7), onam: 'Alındı', hekim: A.settings.hekim, onayTarihi: bas };
+        if (p.plan.rejimId && rnd() < 0.3) { const alt = pick(KB.REGIMENS.filter(r => r.id !== p.plan.rejimId)); p.uyg = { uygulanan: rnd() < .15 ? 'red' : alt.id, baslangic: bas, nedenler: [pick(['hastaTercih', 'hastaTercih', 'stok', 'oncekiYE', 'hekim', 'maliyet', 'ilacIstememe', 'hsys'])], tamamlama: pick(['Tamamladı', 'Erken bıraktı', 'Devam ediyor']) }; if (rnd() < .4) p.uyg.nedenler.push(pick(['formTercih', 'cevre', 'konsultan'])); }
+        else if (p.plan.rejimId && rnd() < 0.2) p.uyg = { uygulanan: p.plan.rejimId, baslangic: bas, nedenler: [], tamamlama: 'Tamamladı', degisiklik: [{ id: DB.uid('t'), tarih: E.addDays(bas, 20), yeni: pick(KB.REGIMENS.filter(r => r.id !== p.plan.rejimId)).id, nedenler: [pick(['tedaviYE', 'tedaviYE', 'yanit', 'uyum'])] }] };
         // ilaç verilişi
         p.plan.tedaviBaslangic = bas;
         const pk = A.protoKutular(p);
@@ -4439,7 +4542,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const pl = p.plan || {}; if (!pl.rejimId && !pl.birakmaTarihi) return y;
     y = sec(doc, y, 'Hekim kararı ve tedavi planı');
     const top = pl.motorOneri && KB.REGIMENS.find(r => r.id === pl.motorOneri);
-    y = kv(doc, y, [['Farmakoterapi', pl.rejim, false, { fontStyle: 'bold' }], ['Motor önerisi', top ? top.ad + (pl.rejimId === pl.motorOneri ? ' (uyumlu)' : ' (farklı)') : ''], ['Davranışsal müdahale', (pl.mudahale || []).join(', '), true], ['Laboratuvar kontrolü', [(pl.labPlan || []).join(', '), pl.labPlanNot].filter(Boolean).join(' — '), true], ['İlaç, doz ve süre', pl.doz, true], ['Gerekçe', pl.gerekce, true], ['Hedef bırakma tarihi', trDate(pl.birakmaTarihi)], ['İlk kontrol', trDate(pl.ilkKontrol)], ['Kriz / nüks planı', pl.kriz, true], ['Bilgilendirme', (pl.bilgi || []).join(', '), true], ['Onam', pl.onam], ['Onay tarihi', trDate(pl.onayTarihi)]]);
+    y = kv(doc, y, [['Farmakoterapi', pl.rejim, false, { fontStyle: 'bold' }], ['Karar destek önerisi', top ? top.ad + (pl.rejimId === pl.motorOneri ? ' (plan ile aynı)' : ' (plandan farklı)') : ''], ['Gerçekte uygulanan', (() => { const D = A.uygDurum(p), u = p.uyg || {}; return [A.rname(D.uyg) + (u.uygulanan ? '' : ' (plan)'), D.degisiklik ? `güncel: ${A.rname(D.guncel)} (${D.degisiklik} değişiklik)` : '', (u.nedenler || []).length ? 'fark nedeni: ' + u.nedenler.map(k => (A.NEDEN_F.find(x => x[0] === k) || [])[1] || k).join(', ') : '', u.aciklama || ''].filter(Boolean).join(' — '); })(), true], ['Davranışsal müdahale', (pl.mudahale || []).join(', '), true], ['Laboratuvar kontrolü', [(pl.labPlan || []).join(', '), pl.labPlanNot].filter(Boolean).join(' — '), true], ['İlaç, doz ve süre', pl.doz, true], ['Gerekçe', pl.gerekce, true], ['Hedef bırakma tarihi', trDate(pl.birakmaTarihi)], ['İlk kontrol', trDate(pl.ilkKontrol)], ['Kriz / nüks planı', pl.kriz, true], ['Bilgilendirme', (pl.bilgi || []).join(', '), true], ['Onam', pl.onam], ['Onay tarihi', trDate(pl.onayTarihi)]]);
     return y;
   }
   function followBlock(doc, y, p) {

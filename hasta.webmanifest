@@ -1,0 +1,2 @@
+{"name":"Sigara Bırakma Planım","short_name":"Planım","lang":"tr","start_url":"./hasta.html","scope":"./","display":"standalone","background_color":"#f4f9fa","theme_color":"#0b2a4a",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

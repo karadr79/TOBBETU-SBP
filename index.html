@@ -678,8 +678,18 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 .tbl.cmp td.sig { font-weight: 800; color: var(--head); } .tbl.cmp tr.grp td { background: var(--soft) !important; color: var(--head); font-weight: 750; }
 /* sigara durumu zaman çizelgesi */
 .tlwrap { overflow-x: auto; } .smoketl { width: 100%; min-width: 760px; height: auto; display: block; }
-:root[data-theme="dark"] .smoketl text, :root.sys-dark[data-theme="auto"] .smoketl text { fill: #e2e8f0; }
 .qhead { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--head); flex-wrap: wrap; } .qhead svg { width: 18px; height: 18px; color: var(--accent); }
+.tlkpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tlk { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 14px; background: var(--soft-2); border: 1px solid var(--line-2); }
+.tlk-l { font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.tlk-v { font-size: 1.15rem; font-weight: 800; color: var(--head); display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+.tlk-v .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 0%, transparent); }
+.tlk-s { font-size: .78rem; color: var(--muted); }
+.tlwrap { border: 1px solid var(--line-2); border-radius: 14px; padding: 6px 4px; background: #fff; }
+.tlleg { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; font-size: .82rem; color: var(--ink); }
+.tlleg span { display: inline-flex; align-items: center; gap: 7px; } .tlleg i { width: 16px; height: 10px; border-radius: 3px; display: inline-block; }
+.tlleg i.hatch { background: repeating-linear-gradient(45deg, #f1f5f9 0 3px, #cbd5e1 3px 5px); } .tlleg .sym { font-weight: 800; color: #111827; width: 16px; text-align: center; }
+:root[data-theme="dark"] .tlwrap, :root.sys-dark[data-theme="auto"] .tlwrap { background: #f8fafc; }
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
@@ -708,7 +718,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px color-mix(in s
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.8.0';</script>
+<script>window.APP_VERSION='1.8.1';</script>
 <script>
 /** @license
  *
@@ -2531,8 +2541,10 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     // güncel durum
     let now = 'icer', since = null;
     if (q && td >= q) { now = lastState || 'bilinmiyor'; if (now === 'birakti') since = quitStart || q; }
+    let tx = null; { const pk = A.protoKutular && A.protoKutular(p), ds = (A.dispsOf(p.id) || []).filter(d => d.tarih).sort((a, b) => a.tarih.localeCompare(b.tarih)), bas = (p.plan || {}).tedaviBaslangic || (ds[0] || {}).tarih;
+      if (pk && bas) { let b = iso(day(bas) + (pk.P.gun || 84) * DAY); const st = vs.find(v => v.tedavi === 'Tedaviyi sonlandır' && v.tarih > bas); if (st && st.tarih < b) b = st.tarih; tx = { a: bas, b, l: pk.P.ad, kisa: (pk.P.urun || pk.P.ad || '').split(' ')[0] }; } }
     const life = lifeFromPatient(p); if (life && q) { const qy = +q.slice(0, 4) + (+q.slice(5, 7) - 1) / 12, ny = new Date().getFullYear() + new Date().getMonth() / 12; life.bars[0].b = qy; if (ny > qy) life.bars.push({ a: qy, b: ny, s: now === 'birakti' ? 'birakti' : now === 'kayma' || now === 'azaltti' ? now : 'icer' }); }
-    return { start: t0, seg, pts, mk, plan, now, since: now === 'birakti' ? since : null, nRel, firstRel, q, life, lastVisit: vs.length ? vs[vs.length - 1].tarih : null };
+    return { start: t0, seg, pts, mk, plan, tx, now, since: now === 'birakti' ? since : null, nRel, firstRel, q, life, lastVisit: vs.length ? vs[vs.length - 1].tarih : null };
   }
   function lifeFromPatient(p) {
     const i = p.ilk || {}, by = p.dogum ? +p.dogum.slice(0, 4) : null, ba = num(i.baslamaYasi), yil = num(i.yil), y0 = by && ba != null ? by + ba : (yil != null ? new Date().getFullYear() - yil : null);
@@ -2557,59 +2569,86 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (base === 'icer') { const ba = num(c.baslamaYasi), y = num(c.yil), y0 = by && ba != null ? by + ba : y != null ? yr - y : null; if (y0) life.push({ a: y0, b: yr, s: 'icer' }); note = `${y ?? '?'} yıldır içiyor${c.oncekiNuks === 'Evet' ? ` · önceki nüks: ${c.nuksSayisi || 'var'}` : ''}`; }
     else if (base === 'birakti') { const bs = num(c.birakmaSure), ey = num(c.eskiYil); if (bs != null && ey != null) { life.push({ a: yr - bs - ey, b: yr - bs, s: 'icer' }, { a: yr - bs, b: yr, s: 'birakti' }); } note = `${ey ?? '?'} yıl içti, ${bs ?? '?'} yıldır içmiyor${c.oncekiNuks === 'Evet' ? ` · önceki nüks: ${c.nuksSayisi || 'var'}` : ''}`; }
     else if (base === 'hic' && by) { life.push({ a: by + 15, b: yr, s: 'hic' }); note = 'Hiç içmemiş (ömür boyu <100 sigara)'; }
+    if (life.length && (now === 'icer' || now === 'kayma') && base !== 'icer' && firstRel) { const ry = +firstRel.slice(0, 4) + (+firstRel.slice(5, 7) - 1) / 12, lb = life[life.length - 1]; if (ry > lb.a) { lb.b = ry; life.push({ a: ry, b: yr + new Date().getMonth() / 12, s: now }); } }
     return { start: t0, seg, pts, mk, plan: [], now, since, nRel, firstRel, life: life.length ? { bars: life, note } : null, lastVisit: recs.length ? recs[recs.length - 1].tarih : c.tarih };
   }
   A.controlTimeline = controlModel;
 
-  // ------------------------------------------------------------ çizim
+  // ------------------------------------------------------------ çizim (şerit düzeni: olaylar · durum · izlem · tedavi · CO · eksen)
+  const tw = (t, fs) => String(t).length * fs * 0.56;
+  function place(items, gap) { const rows = []; items.sort((a, b) => a.x - b.x).forEach(it => { let r = 0; while (rows[r] != null && it.x - it.w / 2 < rows[r] + gap) r++; rows[r] = it.x + it.w / 2; it.row = r; }); return rows.length; }
+  const dur = (a, b) => Math.max(0, Math.round((day(b) - day(a)) / DAY));
   function svg(m, o) {
-    o = o || {}; const W = 1000, L = 14, R = 14, dk = o.dark;
-    const ink = '#0f172a', mute = '#64748b', grid = '#e2e8f0';
-    const ts = [m.start, ...m.seg.map(s => s.b), ...m.pts.map(p => p.t), ...m.mk.map(x => x.t), ...m.plan.map(x => x.t), today()].filter(Boolean).map(day);
-    let t0 = Math.min(...ts), t1 = Math.max(...ts); if (t1 - t0 < 30 * DAY) t1 = t0 + 30 * DAY; const pad = (t1 - t0) * 0.02; t0 -= pad; t1 += pad;
-    const X = t => L + (day(t) - t0) / (t1 - t0) * (W - L - R);
-    let y = 8, out = '';
-    // yaşam boyu satırı
-    if (m.life) {
-      const yr0 = Math.min(...m.life.bars.map(b => b.a)), yr1 = new Date().getFullYear() + 0.5, XY = v => L + (v - yr0) / (yr1 - yr0) * (W - L - R);
-      out += `<text x="${L}" y="${y + 10}" font-size="11" font-weight="700" fill="${mute}">YAŞAM BOYU TÜTÜN ÖYKÜSÜ</text><text x="${W - R}" y="${y + 10}" font-size="11" fill="${mute}" text-anchor="end">${esc(m.life.note)}</text>`;
-      y += 16; out += `<rect x="${L}" y="${y}" width="${W - L - R}" height="10" rx="5" fill="${grid}"/>`;
-      m.life.bars.forEach(b => { out += `<rect x="${XY(b.a)}" y="${y}" width="${Math.max(3, XY(b.b) - XY(b.a))}" height="10" rx="5" fill="${COL[b.s]}" opacity=".85"/>`; });
-      const yrs = [yr0, Math.round((yr0 + yr1) / 2), new Date().getFullYear()]; yrs.forEach(v => { out += `<text x="${XY(v)}" y="${y + 24}" font-size="10" fill="${mute}" text-anchor="middle">${v}</text>`; });
-      y += 38;
+    o = o || {}; const W = 1000, G = 112, R = 18, PW = W - G - R, ink = '#0f172a', mute = '#64748b', line = '#e2e8f0', band = '#f8fafc';
+    const td = today(), tsAll = [m.start, td, ...m.seg.map(s => s.b), ...m.pts.map(p => p.t), ...m.mk.map(x => x.t), ...m.plan.map(x => x.t), ...(m.tx ? [m.tx.a, m.tx.b] : [])].filter(Boolean).map(day);
+    let t0 = Math.min(...tsAll), t1 = Math.max(...tsAll); if (t1 - t0 < 45 * DAY) t1 = t0 + 45 * DAY; const pd = (t1 - t0) * 0.025; t0 -= pd; t1 += pd;
+    const X = t => G + (day(t) - t0) / (t1 - t0) * PW, xT = X(td);
+    let out = '', y = 6;
+    const lane = (h, label, sub) => { out += `<rect x="0" y="${y}" width="${W}" height="${h}" fill="${band}"/><text x="${G - 12}" y="${y + h / 2 + (sub ? -2 : 4)}" font-size="11.5" font-weight="700" fill="${ink}" text-anchor="end">${label}</text>${sub ? `<text x="${G - 12}" y="${y + h / 2 + 11}" font-size="9.5" fill="${mute}" text-anchor="end">${sub}</text>` : ''}`; const y0 = y; y += h + 6; return y0; };
+    // --- yaşam boyu
+    if (m.life && m.life.bars.length) {
+      const a = Math.floor(Math.min(...m.life.bars.map(b => b.a))), b = new Date().getFullYear() + 1, XY = v => G + (v - a) / (b - a) * PW, y0 = lane(30, 'Tütün öyküsü', 'yaşam boyu');
+      out += `<rect x="${G}" y="${y0 + 11}" width="${PW}" height="8" rx="4" fill="${line}"/>`;
+      m.life.bars.forEach(br => { out += `<rect x="${XY(br.a)}" y="${y0 + 11}" width="${Math.max(4, XY(br.b) - XY(br.a))}" height="8" rx="4" fill="${COL[br.s]}"><title>${Math.round(br.a)}–${Math.round(br.b)}: ${LBL[br.s]}</title></rect>`; });
+      out += `<text x="${G}" y="${y0 + 29}" font-size="9.5" fill="${mute}">${a}</text><text x="${W - R}" y="${y0 + 29}" font-size="9.5" fill="${mute}" text-anchor="end">${b - 1}</text>`;
+      y += 4;
     }
-    out += `<text x="${L}" y="${y + 10}" font-size="11" font-weight="700" fill="${mute}">${o.kontrol ? 'DURUM KAYITLARI' : 'POLİKLİNİK İZLEMİ'}</text>`; y += 18;
-    // ay ızgarası
+    // --- olay şeridi (etiketler çakışmasın diye satırlara dağıtılır)
+    const ev = m.mk.filter(k => k.k !== 'pill').map(k => ({ k, x: X(k.t), txt: `${k.l} · ${A.trDate(k.t).slice(0, 5)}` }));
+    ev.push({ k: { k: 'today' }, x: xT, txt: 'Bugün · ' + A.trDate(td).slice(0, 5) });
+    ev.forEach(e => e.w = tw(e.txt, 10.5) + 18);
+    const er = place(ev, 8), evTop = y, evH = Math.max(1, er) * 17 + 4;
+    y += evH;
+    const laneTop = y;
+    // --- durum şeridi
+    const yS = lane(34, 'Durum');
+    out += `<rect x="${G}" y="${yS + 5}" width="${PW}" height="24" rx="7" fill="${line}"/>`;
+    if (xT < W - R) out += `<rect x="${xT}" y="${yS + 5}" width="${W - R - xT}" height="24" fill="url(#hatch)" opacity=".9"/>`;
+    const SG = []; m.seg.forEach(s => { const l = SG[SG.length - 1]; if (l && l.s === s.s && !!l.faded === !!s.faded && l.b === s.a) l.b = s.b; else SG.push(Object.assign({}, s)); });
+    SG.forEach((s, j) => { const a = X(s.a), b = X(s.b), w = Math.max(2, b - a - 1.5), c = COL[s.s], dark = s.s !== 'kayma';
+      out += `<rect x="${a}" y="${yS + 5}" width="${w}" height="24" rx="${w > 10 ? 6 : 2}" fill="${c}" opacity="${s.faded ? .4 : 1}"${s.faded ? ` stroke="${c}" stroke-width="1.2" stroke-dasharray="4 3"` : ''}><title>${LBL[s.s]}: ${A.trDate(s.a)} – ${A.trDate(s.b)} (${dur(s.a, s.b)} gün)${s.faded ? ' · son kayıttan bugüne varsayılan' : ''}</title></rect>`;
+      const lab = `${LBL[s.s]} · ${dur(s.a, s.b)} g`, lab2 = `${dur(s.a, s.b)} g`;
+      const t = tw(lab, 10.5) + 12 < w ? lab : tw(lab2, 10.5) + 8 < w ? lab2 : '';
+      if (t) out += `<text x="${a + w / 2}" y="${yS + 21}" font-size="10.5" font-weight="700" fill="${s.faded ? c : dark ? '#fff' : '#3f2d00'}" text-anchor="middle">${t}</text>`; });
+    // --- izlem şeridi
+    const vis = [...m.pts.map(p => ({ p, x: X(p.t), txt: (p.l || A.trDate(p.t).slice(0, 5)) })), ...m.plan.map(p => ({ plan: p, x: X(p.t), txt: p.l }))];
+    vis.forEach(v => v.w = tw(v.txt, 10) + 8);
+    const vr = place(vis, 4), yV = lane(26 + vr * 14, o.kontrol ? 'Görüşmeler' : 'İzlemler');
+    vis.forEach(v => { const cy = yV + 12;
+      if (v.plan) out += `<circle cx="${v.x}" cy="${cy}" r="6.5" fill="#fff" stroke="${mute}" stroke-width="1.4" stroke-dasharray="2.5 2"><title>Planlanan: ${esc(v.txt)} · ${A.trDate(v.plan.t)}</title></circle>`;
+      else { const c = COL[v.p.s] || mute, g = v.p.s === 'birakti' || v.p.s === 'hic' ? `<path d="M${v.x - 3.2} ${cy}l2.2 2.3 4.2-4.6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : v.p.s === 'icer' ? `<path d="M${v.x - 2.8} ${cy - 2.8}l5.6 5.6M${v.x + 2.8} ${cy - 2.8}l-5.6 5.6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>` : `<circle cx="${v.x}" cy="${cy}" r="1.9" fill="${v.p.s === 'kayma' ? '#3f2d00' : '#fff'}"/>`;
+        out += `<g><title>${A.trDate(v.p.t)} · ${LBL[v.p.s] || ''}${v.p.co != null ? ' · CO ' + v.p.co + ' ppm' : ''}</title><circle cx="${v.x}" cy="${cy}" r="8" fill="${c}" stroke="#fff" stroke-width="2"/>${g}</g>`; }
+      out += `<text x="${v.x}" y="${yV + 32 + v.row * 14}" font-size="10" fill="${v.plan ? mute : ink}" text-anchor="middle"${v.plan ? ' font-style="italic"' : ''}>${esc(v.txt)}</text>`; });
+    // --- tedavi şeridi
+    const pills = m.mk.filter(k => k.k === 'pill');
+    if (m.tx || pills.length) { const yT = lane(34, 'Tedavi');
+      if (m.tx) { const a = X(m.tx.a), b = X(m.tx.b); out += `<rect x="${a}" y="${yT + 14}" width="${Math.max(3, b - a)}" height="15" rx="7.5" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"><title>${esc(m.tx.l)}: ${A.trDate(m.tx.a)} – ${A.trDate(m.tx.b)}</title></rect>`; const t = `${m.tx.kisa || ''} ${dur(m.tx.a, m.tx.b)} gün`.trim(); if (tw(t, 9.5) + 10 < b - a) out += `<text x="${(a + b) / 2}" y="${yT + 25}" font-size="9.5" font-weight="700" fill="#3730a3" text-anchor="middle">${esc(t)}</text>`; }
+      pills.forEach(k => { const x = X(k.t); out += `<path d="M${x - 4.5} ${yT + 3}h9l-4.5 7z" fill="#1f2937"><title>İlaç verilişi: ${esc(k.l)} · ${A.trDate(k.t)}</title></path>`; }); }
+    // --- CO şeridi
+    const cos = m.pts.filter(p => p.co != null);
+    if (cos.length) { const H = 58, yC = lane(H, 'Soluk CO', `eşik ≤${A.settings.coCut} ppm`), mx = Math.max(12, ...cos.map(p => p.co)), cut = A.settings.coCut, YC = v => yC + H - 8 - v / mx * (H - 20);
+      out += `<line x1="${G}" x2="${W - R}" y1="${YC(cut)}" y2="${YC(cut)}" stroke="#1a9850" stroke-width="1" stroke-dasharray="5 4"/>`;
+      if (cos.length > 1) out += `<polyline points="${cos.map(p => `${X(p.t)},${YC(p.co)}`).join(' ')}" fill="none" stroke="#94a3b8" stroke-width="1.4"/>`;
+      const cl = cos.map(p => ({ p, x: X(p.t), w: tw(p.co, 9.5) + 6 })); place(cl, 2);
+      cl.forEach(({ p, row }) => { const hi = p.co > cut; out += `<circle cx="${X(p.t)}" cy="${YC(p.co)}" r="4" fill="${hi ? COL.icer : COL.birakti}" stroke="#fff" stroke-width="1.5"/><text x="${X(p.t)}" y="${row % 2 ? YC(p.co) + 15 : YC(p.co) - 7}" font-size="9.5" font-weight="700" fill="${hi ? COL.icer : '#14743c'}" text-anchor="middle">${p.co}</text>`; }); }
+    const laneBot = y;
+    // --- ay ekseni
     const d0 = new Date(t0), months = []; for (let d = new Date(d0.getFullYear(), d0.getMonth() + 1, 1); d.getTime() < t1; d.setMonth(d.getMonth() + 1)) months.push(new Date(d));
-    const step = Math.max(1, Math.ceil(months.length / 12));
-    const yb = y + 34, bh = 18;
-    months.forEach((d, j) => { const x = L + (d.getTime() - t0) / (t1 - t0) * (W - L - R); out += `<line x1="${x}" x2="${x}" y1="${y + 14}" y2="${yb + bh + 8}" stroke="${grid}" stroke-width="1"/>`; if (j % step === 0) out += `<text x="${x + 2}" y="${yb + bh + 20}" font-size="10" fill="${mute}">${d.toLocaleDateString('tr-TR', { month: 'short', year: '2-digit' })}</text>`; });
-    // plan (hedef izlem noktaları)
-    m.plan.forEach(p => { const x = X(p.t); out += `<circle cx="${x}" cy="${y + 20}" r="5" fill="#fff" stroke="${mute}" stroke-width="1.5" stroke-dasharray="2 2"/><text x="${x}" y="${y + 10}" font-size="9" fill="${mute}" text-anchor="middle">${esc(p.l)}</text>`; });
-    // bant
-    out += `<rect x="${L}" y="${yb}" width="${W - L - R}" height="${bh}" rx="6" fill="${grid}" opacity=".6"/>`;
-    m.seg.forEach(s => { const a = X(s.a), b = X(s.b); out += `<rect x="${a}" y="${yb}" width="${Math.max(1.5, b - a)}" height="${bh}" fill="${COL[s.s]}" opacity="${s.faded ? .35 : .9}"${s.faded ? ` stroke="${COL[s.s]}" stroke-dasharray="4 3"` : ''}/>`; });
-    // işaretler
-    m.mk.forEach(k => { const x = X(k.t);
-      if (k.k === 'flag') out += `<line x1="${x}" x2="${x}" y1="${yb - 16}" y2="${yb + bh}" stroke="#1a9850" stroke-width="2"/><path d="M${x} ${yb - 16}h12l-3 4 3 4h-12z" fill="#1a9850"/><text x="${x + 14}" y="${yb - 9}" font-size="10" fill="#14743c" font-weight="700">${esc(k.l)}</text>`;
-      else if (k.k === 'rel') out += `<line x1="${x}" x2="${x}" y1="${yb - 6}" y2="${yb + bh + 4}" stroke="#111827" stroke-width="2"/><path d="M${x - 5} ${yb - 12}l10 10M${x + 5} ${yb - 12}l-10 10" stroke="#111827" stroke-width="2.2"/><title>${esc(k.l)} ${A.trDate(k.t)}</title>`;
-      else if (k.k === 'start') { const fl = m.mk.find(z => z.k === 'flag'), near = fl && Math.abs(X(fl.t) - x) < 110; out += `<path d="M${x} ${yb - 2}l-5 -9h10z" fill="${ink}"/><text x="${near ? x - 4 : x + 7}" y="${near ? yb - 24 : yb - 4}" font-size="10" fill="${ink}">${esc(k.l)} ${A.trDate(k.t).slice(0, 5)}</text>`; }
-      else if (k.k === 'pill') out += `<rect x="${x - 4}" y="${yb + bh + 26}" width="8" height="12" rx="4" fill="#4b5563"><title>${esc(k.l)} · ${A.trDate(k.t)}</title></rect>`; });
-    // izlem noktaları
-    let lastLX = -99, row = 0;
-    m.pts.forEach(p => { const x = X(p.t); row = x - lastLX < 40 ? (row + 1) % 2 : 0; lastLX = x; const dy = row * 24; out += `<circle cx="${x}" cy="${yb + bh / 2}" r="7.5" fill="#fff" stroke="${COL[p.s]}" stroke-width="3"><title>${A.trDate(p.t)} · ${LBL[p.s]}${p.co != null ? ' · CO ' + p.co + ' ppm' : ''}</title></circle>`;
-      out += `<text x="${x}" y="${yb + bh + 52 + dy}" font-size="9.5" fill="${ink}" text-anchor="middle">${esc(p.l || A.trDate(p.t).slice(0, 5))}</text>${p.co != null ? `<text x="${x}" y="${yb + bh + 63 + dy}" font-size="9" fill="${p.co > A.settings.coCut ? '#b91c1c' : mute}" text-anchor="middle">CO ${p.co}</text>` : ''}`; });
-    // bugün
-    const xt = X(today()); out += `<line x1="${xt}" x2="${xt}" y1="${y + 14}" y2="${yb + bh + 8}" stroke="${ink}" stroke-width="1.2" stroke-dasharray="3 3"/><text x="${xt}" y="${y + 24}" font-size="10" fill="${ink}" text-anchor="middle" font-weight="700" paint-order="stroke" stroke="#fff" stroke-width="3">Bugün</text>`;
-    y = yb + bh + 72 + (m.pts.some((p, j) => j && X(p.t) - X(m.pts[j - 1].t) < 40) ? 24 : 0);
-    // lejant
-    const lg = [['icer', 'İçiyor'], ['birakti', o.kontrol ? 'İçmiyor / bırakmış' : 'İçmiyor'], ['kayma', 'Kayma / hata'], ['azaltti', 'Azalttı'], ...(o.kontrol ? [['hic', 'Hiç içmemiş']] : [])];
-    let lx = L; lg.forEach(([k, t]) => { out += `<rect x="${lx}" y="${y}" width="14" height="10" rx="3" fill="${COL[k]}"/><text x="${lx + 19}" y="${y + 9}" font-size="10.5" fill="${ink}">${t}</text>`; lx += 30 + t.length * 6.2; });
-    out += `<rect x="${lx}" y="${y}" width="14" height="10" rx="3" fill="${COL.birakti}" opacity=".35" stroke="${COL.birakti}" stroke-dasharray="3 2"/><text x="${lx + 19}" y="${y + 9}" font-size="10.5" fill="${ink}">Son kayıttan bugüne (varsayılan)</text>`; lx += 210;
-    out += `<path d="M${lx + 2} ${y}l8 8M${lx + 10} ${y}l-8 8" stroke="#111827" stroke-width="2"/><text x="${lx + 16}" y="${y + 9}" font-size="10.5" fill="${ink}">Yeniden başlama</text>`; lx += 112;
-    if (!o.kontrol) { out += `<rect x="${lx}" y="${y - 1}" width="7" height="11" rx="3.5" fill="#4b5563"/><text x="${lx + 12}" y="${y + 9}" font-size="10.5" fill="${ink}">İlaç verilişi</text>`; lx += 86; out += `<circle cx="${lx + 5}" cy="${y + 5}" r="4.5" fill="#fff" stroke="${mute}" stroke-dasharray="2 2"/><text x="${lx + 14}" y="${y + 9}" font-size="10.5" fill="${ink}">Planlanan izlem</text>`; }
-    y += 18;
-    return `<svg class="smoketl" viewBox="0 0 ${W} ${y}" xmlns="http://www.w3.org/2000/svg" font-family="Open Sans, Segoe UI, Arial, sans-serif" role="img" aria-label="Sigara içme durumu zaman çizelgesi">${out}</svg>`;
+    const step = Math.max(1, Math.ceil(months.length / 10)); let grid = '';
+    months.forEach((d, j) => { const x = G + (d.getTime() - t0) / (t1 - t0) * PW; grid += `<line x1="${x}" x2="${x}" y1="${laneTop}" y2="${laneBot - 6}" stroke="${line}" stroke-width="1"/>`; if (j % step === 0) out += `<line x1="${x}" x2="${x}" y1="${laneBot - 6}" y2="${laneBot}" stroke="${mute}"/><text x="${x}" y="${laneBot + 11}" font-size="10" fill="${mute}" text-anchor="middle">${d.toLocaleDateString('tr-TR', { month: 'short' })}${d.getMonth() === 0 || j === 0 ? ' ' + d.getFullYear() : ''}</text>`; });
+    y = laneBot + 18;
+    // --- olay çizgileri ve etiketleri (en üstte çizilir)
+    let evs = '';
+    ev.forEach(e => { const c = e.k.k === 'flag' ? '#14743c' : e.k.k === 'rel' ? '#111827' : e.k.k === 'today' ? '#2563eb' : ink, ly = evTop + 12 + e.row * 17;
+      evs += `<line x1="${e.x}" x2="${e.x}" y1="${ly + 3}" y2="${laneBot - 6}" stroke="${c}" stroke-width="${e.k.k === 'today' ? 1.4 : 1.2}" stroke-dasharray="${e.k.k === 'today' ? '4 3' : e.k.k === 'start' ? '2 3' : '0'}" opacity=".75"/>`;
+      const icon = e.k.k === 'flag' ? `<path d="M${e.x} ${ly - 8}v11M${e.x} ${ly - 8}h8l-2 3 2 3h-8" fill="${c}" stroke="${c}" stroke-width="1.2"/>` : e.k.k === 'rel' ? `<path d="M${e.x - 4} ${ly - 7}l8 8M${e.x + 4} ${ly - 7}l-8 8" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>` : `<circle cx="${e.x}" cy="${ly - 3}" r="3.5" fill="${c}"/>`;
+      const right = e.x + e.w < W - 4, tx = right ? e.x + 11 : e.x - 11;
+      evs += `${icon}<text x="${tx}" y="${ly + 1}" font-size="10.5" font-weight="700" fill="${c}" text-anchor="${right ? 'start' : 'end'}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(e.txt)}</text>`; });
+    // --- lejant (yalnız PDF için; ekranda HTML lejant var)
+    if (o.legend) { let lx = G; const items = [['icer', 'İçiyor'], ['birakti', 'İçmiyor'], ['kayma', 'Kayma / hata'], ['azaltti', 'Azalttı'], ...(o.kontrol ? [['hic', 'Hiç içmemiş']] : [])];
+      items.forEach(([k, t]) => { out += `<rect x="${lx}" y="${y}" width="14" height="10" rx="3" fill="${COL[k]}"/><text x="${lx + 19}" y="${y + 9}" font-size="10" fill="${ink}">${t}</text>`; lx += 30 + tw(t, 10); });
+      out += `<text x="${lx + 6}" y="${y + 9}" font-size="10" fill="${mute}">Taralı alan: son kayıttan sonrası / gelecek · ◌ planlanan izlem · ✕ yeniden başlama · ▼ ilaç verilişi</text>`; y += 18; }
+    return `<svg class="smoketl" viewBox="0 0 ${W} ${y}" xmlns="http://www.w3.org/2000/svg" font-family="Open Sans, Segoe UI, Arial, sans-serif" role="img" aria-label="Sigara içme durumu zaman çizelgesi"><defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f1f5f9"/><line x1="0" y1="0" x2="0" y2="6" stroke="#cbd5e1" stroke-width="2"/></pattern></defs>${grid}${out}${evs}</svg>`;
   }
   A.timelineSVG = svg;
   A.smokeLabel = LBL; A.smokeColor = COL;
@@ -2618,7 +2657,19 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.nowBadge = (m) => { const n = m.now, d = m.since ? Math.max(0, Math.round((day(today()) - day(m.since)) / DAY)) : null;
     const cls = n === 'birakti' || n === 'hic' ? 'ok' : n === 'icer' ? 'bad' : n === 'bilinmiyor' ? 'gray' : 'warn';
     return `<span class="pill ${cls}">Şu an: ${LBL[n] || n}${(n === 'birakti') && d != null ? ` · ${d} gündür` : ''}</span>${m.nRel ? ` <span class="pill bad">Yeniden başlama: ${m.nRel}</span>` : ''}`; };
-  A.timelineCard = (m, o) => `<div class="card tlcard"><div class="card-h"><h2>Sigara içme durumu zaman çizelgesi</h2><span class="calcline">${A.nowBadge(m)}${m.lastVisit ? ` <span class="pill gray">Son kayıt: ${A.trDate(m.lastVisit)}</span>` : ''}</span></div><div class="tlwrap">${svg(m, o)}</div><p class="small-note">${o && o.kontrol ? 'Her durum kaydı, bir sonraki kayda kadar geçerli sayılır. Yeni kayıt eklendikçe çizelge güncellenir.' : 'Renkli dönemler izlemlerdeki durum sorgusundan oluşur: her izlem, bir önceki izlemden bu yana geçen dönemi tanımlar. Son izlemden bugüne kadar olan dönem soluk gösterilir; yeni izlem girildikçe çizelge güncellenir.'}</p></div>`;
+  A.timelineCard = (m, o) => {
+    o = o || {}; const d = m.since ? dur(m.since, today()) : null, next = (m.plan || []).filter(p => p.t >= today()).sort((a, b) => a.t.localeCompare(b.t))[0];
+    const kpi = (lab, val, sub, col) => `<div class="tlk"><span class="tlk-l">${lab}</span><span class="tlk-v"${col ? ` style="color:${col}"` : ''}>${val}</span>${sub ? `<span class="tlk-s">${sub}</span>` : ''}</div>`;
+    const legend = [['icer', 'İçiyor'], ['birakti', 'İçmiyor'], ['kayma', 'Kayma / hata'], ['azaltti', 'Azalttı'], ...(o.kontrol ? [['hic', 'Hiç içmemiş']] : [])].map(([k, t]) => `<span><i style="background:${COL[k]}"></i>${t}</span>`).join('') + '<span><i class="hatch"></i>Son kayıttan sonrası</span><span><b class="sym">◌</b>Planlanan izlem</span><span><b class="sym">✕</b>Yeniden başlama</span>' + (o.kontrol ? '' : '<span><b class="sym">▼</b>İlaç verilişi</span><span><i style="background:#e0e7ff;border:1px solid #6366f1"></i>Tedavi süresi</span>');
+    return `<div class="card tlcard"><div class="card-h"><h2>Sigara içme durumu zaman çizelgesi</h2></div>
+      <div class="tlkpis">${kpi('Güncel durum', `<i class="dot" style="background:${COL[m.now] || '#94a3b8'}"></i>${LBL[m.now] || '—'}`, m.lastVisit ? 'son kayıt ' + A.trDate(m.lastVisit) : '')}
+        ${kpi('Kesintisiz içmeme', d != null ? d + ' gün' : '—', m.since ? A.trDate(m.since) + ' tarihinden beri' : '', d != null ? '#14743c' : '')}
+        ${o.kontrol ? kpi('Tütün öyküsü', esc((m.life && m.life.note || '—').split(' · ')[0]), '') : kpi('Bırakma günü', m.q ? A.trDate(m.q) : '—', m.q ? dur(m.q, today()) + ' gün önce' : 'belirlenmedi')}
+        ${kpi('Yeniden başlama', m.nRel || '0', m.firstRel ? 'ilki ' + A.trDate(m.firstRel) : '', m.nRel ? COL.icer : '')}
+        ${o.kontrol ? '' : kpi('Sonraki izlem', next ? esc(next.l) : '—', next ? A.trDate(next.t) : '')}</div>
+      <div class="tlwrap">${svg(m, o)}</div><div class="tlleg">${legend}</div>
+      <p class="small-note">${o.kontrol ? 'Her durum kaydı bir sonraki kayda kadar geçerli sayılır; yeni kayıt eklendikçe çizelge güncellenir.' : 'Her izlemdeki durum sorgusu, bir önceki izlemden bu yana geçen dönemi tanımlar. Son izlemden sonrası taralı gösterilir; yeni izlem girildikçe çizelge güncellenir. Dönemlerin ve noktaların üzerine gelince ayrıntı görünür.'}</p></div>`;
+  };
 
   // SVG → PNG (PDF için)
   A.svgPng = (svgStr, w) => new Promise(res => { try { const vb = /viewBox="0 0 (\d+) (\d+(?:\.\d+)?)"/.exec(svgStr), W0 = +vb[1], H0 = +vb[2], sc = (w || 2000) / W0; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W0 * sc; c.height = H0 * sc; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); res({ url: c.toDataURL('image/png'), w: W0, h: H0 }); }; img.onerror = () => res(null); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr); } catch (e) { res(null); } });
@@ -4371,7 +4422,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
 
   // ------------------------------------------------------------ hasta dosyası
   async function patientFile(p) {
-    const tm = A.patientTimeline(p), img = await A.svgPng(A.timelineSVG(tm), 2200);
+    const tm = A.patientTimeline(p), img = await A.svgPng(A.timelineSVG(tm, { legend: true }), 2200);
     const doc = begin('Sigara bırakma polikliniği hasta dosyası', `Değerlendirme: ${trDate((p.ilk || {}).tarih || p.basvuru)}`, pid(p));
     let y = heading(doc, TOP + 1, 'Hasta İlk Değerlendirme ve İzlem Dosyası');
     y = patientBlock(doc, y, p);

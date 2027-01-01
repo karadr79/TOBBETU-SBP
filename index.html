@@ -788,15 +788,22 @@ html, body { overflow-x: clip; }
 .ychk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--muted,#64748b);cursor:pointer}
 .ychk input{width:16px;height:16px;accent-color:#0f766e;margin:0}
 .yrow .btn-row{flex-wrap:wrap;gap:8px}
+
+.verchip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:99px;font-size:.72rem;font-weight:700;letter-spacing:.02em;color:#cdeeed;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);white-space:nowrap;flex:0 0 auto}
+.theme-btn.upd{background:rgba(43,179,177,.28);border-color:rgba(127,224,218,.55)}
+.theme-btn.upd b{display:inline!important}
+@media (max-width:640px){.verchip{font-size:.66rem;padding:1px 6px}.theme-btn.upd b{display:none!important}}
+
+@media (max-width:1500px){.appname{display:none}}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">SBP Karar Destek</b><span id="k2t"></span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
-  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span>
+  <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span><span class="mchip" id="mchip" title="Bu oturumun merkezi"></span><span class="verchip" id="verchip" title="Uygulama sürümü">v1.13.6</span>
     <span id="net" class="net" title="Bağlantı durumu"><span></span><b class="on-t">Çevrimiçi</b><b class="off-t">Çevrimdışı · veriler cihazda</b></span>
-    <button id="reloadBtn" class="theme-btn" type="button" title="Sayfayı yenile ve güncellemeyi denetle"><i data-i="refresh"></i><b>Yenile</b></button>
+    <button id="reloadBtn" class="theme-btn upd" type="button" title="Yeni sürümü denetle ve kayıtları sunucudan yeniden al"><i data-i="refresh"></i><b>Güncelle</b></button>
     <button id="themeBtn" class="theme-btn" type="button" title="Renk teması"><i data-i="auto"></i><b>Otomatik</b></button>
     <button id="userBtn" class="theme-btn" type="button" title="Oturumu kapat" hidden><i data-i="logout"></i><b id="userT"></b></button>
     <button id="install" class="btn light sm" hidden><i data-i="download"></i> Uygulamayı yükle</button></div>
@@ -817,7 +824,7 @@ html, body { overflow-x: clip; }
 </div>
 <div id="toasts" aria-live="polite"></div>
 <noscript>Bu uygulama JavaScript gerektirir.</noscript>
-<script>window.APP_VERSION='1.13.5';</script>
+<script>window.APP_VERSION='1.13.6';</script>
 <script>
 /** @license
  *
@@ -2661,6 +2668,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       for (const d of A.disps.filter(x => x.patientId === p.id)) await DB.del('disps', d.id, true);
       await DB.del('patients', p.id, true);
     }
+    await DB.meta('pullRev', 0); // silinen kayıtlar, yetkili bir kullanıcı girdiğinde sunucudan yeniden alınsın
     const ids = new Set(all.map(p => p.id));
     A.patients = A.patients.filter(p => !ids.has(p.id)); A.controls = (A.controls || []).filter(p => !ids.has(p.id));
     A.visits = A.visits.filter(v => !ids.has(v.patientId)); A.disps = A.disps.filter(d => !ids.has(d.patientId));
@@ -4358,14 +4366,15 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   async function startPull() {
     unsubAll(); if (pruneOutbox()) await saveOutbox();
     const first = !(await DB.meta('cloudInit'));
-    const PULL_REV = 4, refetch = (await DB.meta('pullRev')) !== PULL_REV; // sürüm onarımı: sunucudan tümünü yeniden al
+    const PULL_REV = 5, who = (A.user && A.user.u) || '', lastWho = await DB.meta('pullUser');
+    const refetch = (await DB.meta('pullRev')) !== PULL_REV || lastWho !== who; // sürüm onarımı ya da cihazda kullanıcı değişti: sunucudan tümünü yeniden al // sürüm onarımı: sunucudan tümünü yeniden al
     const cols = allowedM().map(COL);
     const needSettingsDoc = !cols.includes('records');
     const seen = {}; let pending = cols.length + (needSettingsDoc ? 1 : 0);
     return new Promise(resolve => {
       const done = async () => {
         if (--pending > 0) return;
-        pullOk = true; if (refetch) await DB.meta('pullRev', PULL_REV);
+        pullOk = true; if (refetch) { await DB.meta('pullRev', PULL_REV); await DB.meta('pullUser', who); }
         if (first) { // bu cihazdaki eski kayıtları ortak kayda ekle (yalnız erişim yetkisi olan merkezlerinkini)
           const ok = allowedM();
           for (const s of SYNC) for (const o of (s === 'patients' ? [...A.patients, ...(A.controls || [])] : arrOf(s))) { if (isDemo(s, o) || !ok.includes(recM(s, o) || myM())) continue; const k = s + '_' + o.id; const loc = o._upd || Date.parse(o.updatedAt || o.createdAt || '') || 1; if (seen[k] == null || loc > seen[k]) { if (!o._upd) { o._upd = loc; await DB.put(s, o, true); } outbox[k] = { s, id: o.id, op: 'put', t: Date.now(), a: 'ekle', kod: s === 'patients' ? o.kod : '', m: recM(s, o) || myM() }; } }
@@ -5122,7 +5131,15 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     if (A.cloud) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } if (ss && ss.uid && Date.now() - ss.ts < 30 * 60 * 1000) { A.login(ss); A.router(); CLOUD.resume(); } else lock(); }
     else if (needLogin()) { let ss = null; try { ss = JSON.parse(sessionStorage.getItem('sbp-user') || 'null'); } catch (e) { } const u = ss && Date.now() - ss.ts < 30 * 60 * 1000 && A.settings.users.find(x => x.u === ss.u); if (u) A.login(u); else lock(); } else if (A.settings.pinHash) lock(); else resetIdle();
     $('#userBtn').onclick = async () => { if (await confirmBox('Oturum kapatılsın mı?', 'Oturumu kapat')) A.logout(); };
-    $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); try { A.leave && A.leave(); } catch (e) { } try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) await Promise.race([r.update(), new Promise(x => setTimeout(x, 2500))]); } catch (e) { } setTimeout(() => location.reload(), 250); };
+    // Güncelle: yeni sürümü denetle/etkinleştir ve ortak kayıtları sunucudan baştan al
+    $('#reloadBtn').onclick = async () => { const b = $('#reloadBtn'); b.classList.add('spin'); b.querySelector('b') && (b.querySelector('b').textContent = 'Güncelleniyor…');
+      try { A.leave && await A.leave(); } catch (e) { }
+      try { if (A.cloud && window.DB) await DB.meta('pullRev', 0); } catch (e) { }
+      let yeni = false;
+      try { const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (r) { await Promise.race([r.update(), new Promise(x => setTimeout(x, 3000))]); const w = r.waiting || r.installing; if (w) { yeni = true; w.postMessage('skip'); } } } catch (e) { }
+      try { sessionStorage.setItem('sbp-guncellendi', window.APP_VERSION || ''); } catch (e) { }
+      setTimeout(() => location.reload(), yeni ? 1200 : 300); };
+    try { const g = sessionStorage.getItem('sbp-guncellendi'); if (g != null) { sessionStorage.removeItem('sbp-guncellendi'); setTimeout(() => toast(g && g !== window.APP_VERSION ? `Uygulama v${window.APP_VERSION} sürümüne güncellendi; kayıtlar sunucudan yeniden alındı` : `Güncel sürüm (v${window.APP_VERSION}); kayıtlar sunucudan yeniden alındı`, 'ok'), 2500); } } catch (e) { }
     let dp; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; $('#install').hidden = false; });
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone; if (!standalone) $('#install').hidden = false;
     $('#install').onclick = async () => {

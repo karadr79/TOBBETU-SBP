@@ -1,7 +1,7 @@
 {
-  "name": "TOBB ETÜ Sigara Bırakma Polikliniği",
-  "short_name": "TOBB ETÜ SBP",
-  "description": "Sigara bırakma polikliniği kayıt, karar destek, izlem ve araştırma uygulaması — TOBB ETÜ Tıp Fakültesi Göğüs Hastalıkları Anabilim Dalı",
+  "name": "SBP Karar Destek ve İzlem",
+  "short_name": "SBP",
+  "description": "Sigara bırakma polikliniği kayıt, karar destek, izlem ve araştırma uygulaması",
   "lang": "tr", "start_url": "./index.html#/pano", "scope": "./", "display": "standalone", "orientation": "any",
   "background_color": "#f4f8fa", "theme_color": "#0b2a4a", "categories": ["medical", "productivity"],
   "icons": [

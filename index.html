@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sigara Bırakma Polikliniği · TOBB ETÜ Tıp Fakültesi</title>
-<meta name="description" content="TOBB ETÜ Tıp Fakültesi Göğüs Hastalıkları Anabilim Dalı — Sigara bırakma polikliniği kayıt, karar destek, izlem ve araştırma uygulaması. Çevrimdışı çalışır.">
+<title>SBP Karar Destek ve İzlem</title>
+<meta name="description" content="Sigara bırakma polikliniği kayıt, karar destek, izlem ve araştırma uygulaması. Çevrimdışı çalışır.">
 <meta name="theme-color" content="#0b2a4a">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TOBB ETÜ SBP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="SBP">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* RTEÜ Endoskopi Kayıt Sistemi — kurumsal tema
@@ -737,12 +737,17 @@ table.takip td.r .ibtn{display:inline-grid;vertical-align:middle;margin-left:4px
 .qrbox small{display:block;color:var(--muted);font-size:.72rem}
 .qrside{display:flex;flex-direction:column;gap:10px}
 .qsteps{margin:4px 0;padding-left:20px;font-size:.9rem}.qsteps li{margin:3px 0}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:900px){.mgrid{grid-template-columns:1fr}}
+.mprof{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.mprof-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.mprof-h img{width:34px;height:34px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.mprof-h b{flex:1;font-size:1.05rem}
 </style>
 <script>(function(){var t='auto';try{t=localStorage.getItem('sbp-theme')||'auto';}catch(e){}var r=document.documentElement;r.setAttribute('data-theme',t);var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(mq&&mq.matches)r.classList.add('sys-dark');})();</script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">TOBB ETÜ Tıp Fakültesi</b><span id="k2t">Göğüs Hastalıkları Anabilim Dalı</span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
+  <a class="brand" href="#/pano" aria-label="Ana sayfa"><img id="brandLogo" src="app-icon.svg" alt="Logo"><span class="brand-t"><b id="k1t">SBP Karar Destek</b><span id="k2t"></span><em id="k3t">Sigara Bırakma Polikliniği</em></span></a>
   <div class="top-r"><span class="appname">SBP Kayıt ve Karar Destek</span>
     <span id="net" class="net" title="Bağlantı durumu"><span></span><b class="on-t">Çevrimiçi</b><b class="off-t">Çevrimdışı · veriler cihazda</b></span>
     <button id="reloadBtn" class="theme-btn" type="button" title="Sayfayı yenile ve güncellemeyi denetle"><i data-i="refresh"></i><b>Yenile</b></button>
@@ -2300,14 +2305,14 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   }
   const saveSettings = async noSync => { await DB.meta('settings', APP.settings); if (!noSync && APP.cloud && window.CLOUD && APP.isAdmin && APP.isAdmin()) window.CLOUD.queueSettings(); };
   const patient = id => APP.patients.find(p => p.id === id);
-  const pname = p => p ? `${p.ad || ''} ${(p.soyad || '').toLocaleUpperCase('tr')}`.trim() || '(adsız)' : '—';
+  const pname = p => p ? ((APP.foreign && APP.foreign(p)) ? (p.kod || '(diğer merkez)') : (`${p.ad || ''} ${(p.soyad || '').toLocaleUpperCase('tr')}`.trim() || '(adsız)')) : '—';
   const initials = p => ((p.ad || '?')[0] + ((p.soyad || '')[0] || '')).toLocaleUpperCase('tr');
   const visitsOf = id => APP.visits.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
   const dispsOf = id => APP.disps.filter(v => v.patientId === id).sort((a, b) => (a.tarih || '').localeCompare(b.tarih || ''));
-  async function savePatient(p) { p.updatedAt = new Date().toISOString(); await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
+  async function savePatient(p) { p.updatedAt = new Date().toISOString(); if (!p.merkez && APP.myCenter) { p.merkez = APP.myCenter(); if (p.tur !== 'kontrol' && !p.donem && APP.cs) p.donem = APP.cs().donem; } await DB.put('patients', p); const L = p.tur === 'kontrol' ? (APP.controls = APP.controls || []) : APP.patients; const i = L.findIndex(x => x.id === p.id); if (i < 0) L.push(p); else L[i] = p; }
   async function saveVisit(v) { await DB.put('visits', v); const i = APP.visits.findIndex(x => x.id === v.id); if (i < 0) APP.visits.push(v); else APP.visits[i] = v; }
   async function saveDisp(v) { await DB.put('disps', v); const i = APP.disps.findIndex(x => x.id === v.id); if (i < 0) APP.disps.push(v); else APP.disps[i] = v; }
-  async function nextCode() { const pre = APP.settings.kodOnEk || 'SBP'; const mx = APP.patients.reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta('codeSeq')) || 0, mx) + 1; await DB.meta('codeSeq', n); return `${APP.settings.kodOnEk || 'SBP'}-${String(n).padStart(4, '0')}`; }
+  async function nextCode() { const pre = (APP.cs ? APP.cs().kodOnEk : APP.settings.kodOnEk) || 'SBP'; const mx = APP.patients.reduce((m, p) => { const k = String(p.kod || ''); return k.startsWith(pre + '-') ? Math.max(m, parseInt(k.slice(pre.length + 1), 10) || 0) : m; }, 0); const n = Math.max((await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre)) || 0, mx) + 1; await DB.meta(pre === 'SBP' ? 'codeSeq' : 'codeSeq_' + pre, n); return `${pre}-${String(n).padStart(4, '0')}`; }
 
   // hasta özet göstergeleri
   function summary(p) {
@@ -2457,7 +2462,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const h = new Date().getHours(); const greet = h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
     const months = []; for (let i = 11; i >= 0; i--) { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); months.push({ l: d.toLocaleDateString('tr-TR', { month: 'short' }), v: P.filter(p => (p.basvuru || '').slice(0, 7) === k).length }); }
     const tp = A.tp.map(x => ({ l: x.ad, v: x.itt.n ? Math.round(100 * x.itt.k / x.itt.n) : 0, c: 'var(--teal)' }));
-    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}, ${esc(s.hekim)}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(s.kurum3)}</p></div>
+    main(`<section class="hero"><div style="position:relative;z-index:1"><h1>${greet}</h1><p>${esc(new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))} · ${esc(APP.cs ? APP.cs().kurum1 + ' · ' + APP.cs().kurum3 : s.kurum3)}</p></div>
       <div class="hero-kpi"><div class="hk"><b>${bugun.length}</b><span>Bugün kontrol</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 7) === ay).length}</b><span>Bu ay yeni hasta</span></div><div class="hk"><b>${P.filter(p => (p.basvuru || '').slice(0, 4) === yil).length}</b><span>${yil} başvuru</span></div></div></section>
       <div class="stats">
         <a class="stat link ${late.length ? 'warn' : ''}" href="#/takvim"><span class="stat-ic"><i data-i="alert"></i></span><span><span class="stat-n">${late.length}</span><span class="stat-l">Geciken kontrol</span></span></a>
@@ -2558,6 +2563,62 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   });
 
   Object.assign(APP, { $, $$, esc, num, today, trDate, fmt, icons, svgIcon, toast, modal, confirmBox, download, fileName, main, copyText, form, bind, debounce, barChart, kmChart, router, loadAll, saveSettings, patient, pname, initials, visitsOf, dispsOf, savePatient, saveVisit, saveDisp, nextCode, summary, durumPill, dueList, plist, idForm });
+})();
+</script><script>/* Çok merkezli kullanım: merkez profilleri (kurum adı, logo, sorumlu hekim, telefon, kod öneki),
+   kullanıcı–merkez eşlemesi, kayıtlara merkez ve çalışma dönemi etiketi, diğer merkezin hastalarında kimlik gizleme. */
+(function () {
+  'use strict';
+  const A = window.APP;
+  const DEF = [
+    { id: 'tobb', ad: 'TOBB ETÜ', kurum1: 'TOBB ETÜ Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Doç. Dr. Bilge YILMAZ KARA', polTel: '', kodOnEk: 'SBP', donem: 'Uygulama', logo: null, varsayilanLogo: true },
+    { id: 'rteu', ad: 'RTEÜ', kurum1: 'Recep Tayyip Erdoğan Üniversitesi Tıp Fakültesi', kurum2: 'Göğüs Hastalıkları Anabilim Dalı', kurum3: 'Sigara Bırakma Polikliniği', hekim: 'Prof. Dr. Dilek KARADOĞAN', polTel: '', kodOnEk: 'RTEU', donem: 'Dönem 2 – uygulama', logo: null, varsayilanLogo: false }
+  ];
+  A.MERKEZ_DEF = DEF;
+  A.merkezler = () => { const s = A.settings; if (!Array.isArray(s.merkezler) || !s.merkezler.length) s.merkezler = JSON.parse(JSON.stringify(DEF));
+    DEF.forEach(d => { if (!s.merkezler.some(m => m.id === d.id)) s.merkezler.push(JSON.parse(JSON.stringify(d))); }); return s.merkezler; };
+  const dev = () => { try { return localStorage.getItem('sbp-merkez') || ''; } catch (e) { return ''; } };
+  A.setDeviceCenter = id => { try { localStorage.setItem('sbp-merkez', id); } catch (e) { } };
+  // Giriş yapan kullanıcının merkezi → cihazın son merkezi → ilk profil
+  A.myCenter = () => { const M = A.merkezler(), map = A.settings.kullaniciMerkez || {}, u = A.user && A.user.u;
+    const id = (u && map[u]) || dev() || M[0].id; return M.some(m => m.id === id) ? id : M[0].id; };
+  A.center = id => { const M = A.merkezler(); return M.find(m => m.id === (id || A.myCenter())) || M[0]; };
+  // Okuma amaçlı birleşik ayar: merkez profili genel ayarların üzerine yazılır
+  A.cs = id => { const c = A.center(id), o = Object.assign({}, A.settings);
+    ['kurum1', 'kurum2', 'kurum3', 'hekim', 'polTel', 'kodOnEk'].forEach(k => { if (c[k] != null && c[k] !== '') o[k] = c[k]; });
+    o.logo = c.logo || (c.varsayilanLogo ? (A.settings.logo || null) : null); o.logoPdf = c.logo || (c.varsayilanLogo ? (A.settings.logo || window.DEFAULT_LOGO_PNG) : null);
+    o.merkezId = c.id; o.merkezAd = c.ad; o.donem = c.donem || ''; return o; };
+  A.recCenter = p => (p && p.merkez) || A.merkezler()[0].id;
+  A.foreign = p => !!(p && A.user && A.recCenter(p) !== A.myCenter());
+  // Selamlama için kullanıcının adı (boşsa yalnız selam)
+  A.userName = () => (A.user && A.user.ad) || '';
+})();
+/* Ayarlar: merkez profilleri kartı */
+(function () {
+  'use strict';
+  const A = window.APP;
+  const F = [['ad', 'Kısa ad', 3], ['kodOnEk', 'Hasta kodu öneki', 3], ['donem', 'Yeni kayıtların dönem etiketi', 6], ['kurum1', 'Kurum (1. satır)', 6], ['kurum2', 'Anabilim dalı (2. satır)', 6], ['kurum3', 'Birim (3. satır)', 6], ['hekim', 'Sorumlu hekim (PDF imza satırı)', 6], ['polTel', 'Poliklinik telefonu', 6]];
+  A.merkezCardHTML = () => {
+    const M = A.merkezler(), map = A.settings.kullaniciMerkez || {}, esc = A.esc;
+    const users = [...new Set([...(A.users ? A.users().map(u => u.u) : []), ...Object.keys(map)])].filter(Boolean);
+    return `<div class="card" id="mcard"><div class="card-h"><h2>Merkez profilleri</h2><span class="muted sm">Aktif: <b>${esc(A.center().ad)}</b></span></div>
+      <p class="muted sm">Her merkezin kurum adı, logosu, sorumlu hekimi ve telefonu; o merkeze bağlı kullanıcının ekranında, PDF’lerde, hasta telefon sayfasında ve mesajlarda kullanılır. Kayıtlar açıldıkları merkezle etiketlenir; diğer merkezin hastaları yalnız çalışma koduyla görünür.</p>
+      <div class="mgrid">${M.map(m => `<div class="mprof" data-m="${m.id}"><div class="mprof-h"><img src="${m.logo || (m.varsayilanLogo ? (A.settings.logo || 'app-icon.svg') : 'app-icon.svg')}" alt=""><b>${esc(m.ad)}</b><label class="btn ghost sm"><input type="file" accept="image/*" data-ml="${m.id}" hidden>Logo</label>${m.logo ? `<button class="btn ghost sm" data-mlr="${m.id}">Kaldır</button>` : ''}</div>
+        <div class="grid">${F.map(([k, l, w]) => `<div class="fld w${w}"><label class="lbl">${l}</label><input data-mk="${k}" value="${esc(m[k] || '')}"></div>`).join('')}</div></div>`).join('')}</div>
+      <h3 class="sm" style="margin:14px 0 6px">Kullanıcı – merkez eşlemesi</h3>
+      <div class="tbl-scroll"><table class="tbl"><thead><tr><th>Kullanıcı adı</th><th>Merkez</th></tr></thead><tbody>${users.map(u => `<tr><td><b>${esc(u)}</b></td><td><select data-um="${esc(u)}">${M.map(m => `<option value="${m.id}" ${(map[u] || M[0].id) === m.id ? 'selected' : ''}>${esc(m.ad)}</option>`).join('')}</select></td></tr>`).join('')}
+        <tr><td><input id="mu_new" placeholder="kullanıcı adı ekle"></td><td><select id="mu_newc">${M.map(m => `<option value="${m.id}">${esc(m.ad)}</option>`).join('')}</select> <button class="btn ghost sm" id="mu_add">Ekle</button></td></tr></tbody></table></div>
+      <div class="fld" style="margin-top:10px;max-width:360px"><label class="lbl">Bu cihazın merkezi (giriş ekranı ve tek kullanıcılı kullanım)</label><select id="mdev">${M.map(m => `<option value="${m.id}" ${A.myCenter() === m.id ? 'selected' : ''}>${esc(m.ad)}</option>`).join('')}</select></div></div>`;
+  };
+  A.bindMerkez = (save) => {
+    const r = document.getElementById('mcard'); if (!r) return; const M = A.merkezler(), $$ = (s) => [...r.querySelectorAll(s)];
+    $$('[data-m]').forEach(box => { const m = M.find(x => x.id === box.dataset.m); box.querySelectorAll('[data-mk]').forEach(inp => inp.oninput = () => { m[inp.dataset.mk] = inp.value; save(); }); });
+    $$('[data-ml]').forEach(inp => inp.onchange = e => { const fl = e.target.files[0]; if (!fl) return; const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = Math.min(1, 256 / Math.max(img.width, img.height)); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); M.find(x => x.id === inp.dataset.ml).logo = c.toDataURL('image/png'); save(true); }; img.src = rd.result; }; rd.readAsDataURL(fl); });
+    $$('[data-mlr]').forEach(b => b.onclick = () => { M.find(x => x.id === b.dataset.mlr).logo = null; save(true); });
+    const map = A.settings.kullaniciMerkez = A.settings.kullaniciMerkez || {};
+    $$('[data-um]').forEach(sel => sel.onchange = () => { map[sel.dataset.um] = sel.value; save(true); });
+    r.querySelector('#mu_add').onclick = () => { const u = r.querySelector('#mu_new').value.trim(); if (!u) return; map[u] = r.querySelector('#mu_newc').value; save(true); };
+    r.querySelector('#mdev').onchange = e => { A.setDeviceCenter(e.target.value); save(true); };
+  };
 })();
 </script><script>/* Sigara içme durumu zaman çizelgesi (hasta ve kontrol).
    Durumlar: icer (içiyor), birakti (içmiyor), kayma (kayma/hata), azaltti (azalttı), bilinmiyor.
@@ -3047,7 +3108,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       };
       const save = debounce(async () => { const R = KB.REGIMENS.find(r => r.id === pl.rejimId); pl.rejim = R ? R.ad : pl.rejimId === 'yok' ? 'Yalnız davranışsal destek' : ''; pl.motorOneri = rec.top ? rec.top.R.id : ''; await savePatient(p); $('#ss').textContent = 'Kaydedildi ' + new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }); });
       bind($('#planf'), pl, k => { if (k === 'birakmaTarihi' && pl.birakmaTarihi && !pl.ilkKontrol) { pl.ilkKontrol = E.addDays(pl.birakmaTarihi, 7); $('[data-b="ilkKontrol"]').value = pl.ilkKontrol; } upd(); save(); });
-      if (!pl.hekim) { pl.hekim = A.settings.hekim; $('[data-b="hekim"]').value = pl.hekim; }
+      if (!pl.hekim) { pl.hekim = A.cs().hekim; $('[data-b="hekim"]').value = pl.hekim; }
       upd(); A.leave = () => save.flush();
       $('#dozAl').onclick = () => { const R = KB.REGIMENS.find(r => r.id === pl.rejimId); if (!R) return toast('Önce farmakoterapiyi seçin.', 'warn'); pl.doz = R.ilac.map(d => `${KB.DRUGS[d].ad} (${KB.DRUGS[d].urun}):\n` + KB.DOSE[d](ctx).map(x => '• ' + x).join('\n')).join('\n\n'); $('[data-b="doz"]').value = pl.doz; save(); };
       $('#gerAl').onclick = () => {
@@ -3395,7 +3456,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const bas = u.baslangic || pl.tedaviBaslangic || (pk && pl.birakmaTarihi ? E.addDays(pl.birakmaTarihi, -((pk.P.birakma || 1) - 1)) : null) || (ds[0] && ds[0].tarih);
     const kut = pk && bas ? pk.kutular.map((k, i) => ({ i, ad: (k.ad || '').split(/[—:]/)[0].trim() || (i + 1) + '. kutu', tarih: E.addDays(bas, k.gun) })) : [];
     const kNext = kut.find(k => k.i >= ds.length && k.i > 0);
-    const kz = A.kazanim(p), s = A.settings;
+    const kz = A.kazanim(p), s = A.cs(A.recCenter(p));
     return { ad: `${p.ad || ''} ${p.soyad || ''}`.trim(), ilkAd: p.ad || '', qd: pl.birakmaTarihi, next, late, kut, kNext, kz, ilac: A.appliedName ? A.appliedName(p) : (pl.rejim || ''), pol: `${s.kurum1 || ''} ${s.kurum3 || ''}`.trim(), tel: s.polTel || '', hekim: pl.hekim || s.hekim || '' };
   }
   const telTxt = c => c.tel ? ` Bize ${c.tel} numarasından ulaşabilirsiniz.` : '';
@@ -3538,7 +3599,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
 
   // Hastaya giden en az veri: T.C. no, soyadın tamamı, tanı ve öykü yok
   A.hastaPayload = p => {
-    const pl = p.plan || {}, s = A.settings, rid = A.currentId ? A.currentId(p) : pl.rejimId, pk = A.protoKutular && A.protoKutular(p), u = p.uyg || {}, ds = A.dispsOf(p.id);
+    const pl = p.plan || {}, s = A.cs(A.recCenter(p)), rid = A.currentId ? A.currentId(p) : pl.rejimId, pk = A.protoKutular && A.protoKutular(p), u = p.uyg || {}, ds = A.dispsOf(p.id);
     const bas = u.baslangic || pl.tedaviBaslangic || (pk && pl.birakmaTarihi ? E.addDays(pl.birakmaTarihi, -((pk.P.birakma || 1) - 1)) : null) || (ds[0] && ds[0].tarih) || '';
     const o = { v: 1, n: `${p.ad || ''} ${(p.soyad || '').slice(0, 1)}.`.trim(), q: pl.birakmaTarihi || '', b: bas, r: rid || '', pv: pk && pk.varyant || '', a: +((p.ilk || {}).adet) || 0, f: +s.paketFiyat || 0,
       t: s.polTel || '', h: pl.hekim || s.hekim || '', k: [s.kurum1, s.kurum3].filter(Boolean).join(' · '), i: today() };
@@ -3819,7 +3880,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
 
   // ------------------------------------------------------------ örnek kontroller
   A.demoControls = async (rnd, pick) => {
-    const AD_K = ['Derya', 'Nur', 'Aslı', 'Ebru', 'Sibel', 'Özlem'], AD_E = ['Kemal', 'Serkan', 'Cem', 'Onur', 'Tolga', 'Yusuf'], SOY = ['Arslan', 'Koç', 'Kurt', 'Özkan', 'Polat', 'Erdem', 'Güneş'];
+    const AD_K = ['A.', 'B.', 'C.', 'D.', 'E.', 'F.', 'G.', 'H.', 'İ.', 'K.', 'L.', 'M.', 'N.', 'O.', 'S.', 'Ş.', 'T.', 'Y.', 'Z.'], AD_E = AD_K, SOY = AD_K; // KVKK: örnek verilerde yalnız uydurma baş harfler
     for (let n = 0; n < 34; n++) {
       const smk = n % 6 < 2, exs = !smk && n % 6 < 4, kad = rnd() < 0.4, yas = 24 + Math.floor(rnd() * 45), tr = new Date(Date.now() - Math.floor(rnd() * 300) * 864e5).toISOString().slice(0, 10);
       const g = (m, s, d = 1) => +(m + (rnd() + rnd() + rnd() - 1.5) * s).toFixed(d), adet = smk ? pick([10, 15, 20, 20, 25, 30]) : 0, f = smk ? 1 + adet / 60 : 1;
@@ -3846,7 +3907,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   const A = window.APP;
   const C = window.CLOUD = { on: false, cfg: null, st: 'kapalı', pending: 0 };
   const DOMAIN = 'tobbetu-sbp.app', SYNC = ['patients', 'visits', 'disps'];
-  const SHARED = ['kurum1', 'kurum2', 'kurum3', 'hekim', 'altBilgi', 'logo', 'coCut', 'ftndOlcek', 'bantProtokol', 'kodOnEk', 'hedef1y', 'mevcut', 'sbpKural', 'polTel', 'paketFiyat'];
+  const SHARED = ['kurum1', 'kurum2', 'kurum3', 'hekim', 'altBilgi', 'logo', 'coCut', 'ftndOlcek', 'bantProtokol', 'kodOnEk', 'hedef1y', 'mevcut', 'sbpKural', 'polTel', 'paketFiyat', 'merkezler', 'kullaniciMerkez'];
   const te = new TextEncoder(), td = new TextDecoder();
   const esc = t => A.esc(t);
   const b64 = u8 => { u8 = new Uint8Array(u8); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
@@ -4062,7 +4123,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const l = document.createElement('div'); l.id = 'lock'; document.body.appendChild(l);
     let setupMode = false;
     if (navigator.onLine) { try { await sdk(); setupMode = !(await F.getDoc(D('meta', 'setup'))).exists(); } catch (e) { } }
-    const s = A.settings;
+    const s = A.cs ? A.cs() : A.settings;
     l.innerHTML = `<form class="lock-box login" onsubmit="return false"><img src="${s.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(s.kurum1)}</b><span>${esc(s.kurum2)}</span><em>${esc(s.kurum3)}</em></div>
       <h2>${setupMode ? 'Ortak kayıt — ilk kurulum' : 'Oturum aç'}</h2>
       ${setupMode ? '<p class="muted sm" style="text-align:center;margin:0 0 4px">Yönetici hesabını oluşturun. Bu cihazdaki kayıtlar ortak kayda şifreli olarak eklenir.</p><label class="lbl">Kullanıcı adı</label><input id="lu" autocapitalize="off" spellcheck="false" value="' + esc(prefill || '') + '"><label class="lbl">Ad soyad / unvan</label><input id="la" placeholder="ör. Doç. Dr. Bilge YILMAZ KARA">' : `<label class="lbl">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}">`}
@@ -4212,7 +4273,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const i = p.ilk || {}, pl = p.plan || {}, ctx = E.context(p, A.settings), Sm = summary(p), vs = visitsOf(p.id), ds = dispsOf(p.id);
     const boy = num(i.boy), kilo = num(i.kilo);
     const r = {
-      kod: p.kod, yas: Sm.yas, cinsiyet: p.cinsiyet, egitim: p.egitim, medeni: p.medeni, calisma: p.calisma, basvuru_ay: (p.basvuru || '').slice(0, 7), basvuru_yolu: i.yonlendiren,
+      kod: p.kod, merkez: A.center(A.recCenter(p)).ad, donem: p.donem || '', yas: Sm.yas, cinsiyet: p.cinsiyet, egitim: p.egitim, medeni: p.medeni, calisma: p.calisma, basvuru_ay: (p.basvuru || '').slice(0, 7), basvuru_yolu: i.yonlendiren,
       urun_sigara: B((i.urunler || []).includes('Sigara')), urun_sarma: B((i.urunler || []).includes('Sarma tütün')), urun_nargile: B((i.urunler || []).includes('Nargile')), urun_esigara: B((i.urunler || []).includes('Elektronik sigara')), urun_isitilmis: B((i.urunler || []).includes('Isıtılmış tütün')),
       baslama_yasi: num(i.baslamaYasi), adet_gun: num(i.adet), icilen_yil: num(i.yil), paket_yil: Sm.pky != null ? +Sm.pky.toFixed(1) : null, gece_icme: i.geceIcme, evde_icen: i.evdeIcen,
       ...Object.fromEntries(KB.FTND.map(q => [q.k + '_puan', (q.o.find(o => o[0] === i[q.k]) || [])[1] ?? null])),
@@ -4257,7 +4318,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     birakma_gun: ['Başvurudan bırakma gününe kadar geçen gün', 'gün'], nuks_sure_gun: ['Bırakma gününden nükse ya da son izleme kadar süre', 'gün'], nuks_olay: ['Nüks (>5 sigara ya da nüks/bırakmadı kaydı)', '0 = sansürlü, 1 = olay']
   };
   TP.forEach(t => { LABELS[t.k + '_uygun'] = [`${t.ad} değerlendirmesi için süre doldu ya da pencere içinde izlem var`, '0/1']; LABELS[t.k + '_izlendi'] = [`${t.ad} penceresinde izlem yapıldı (${t.gun - t.wb}–${t.gun + t.wa}. gün)`, '0/1']; LABELS[t.k + '_ppa7_beyan'] = [`${t.ad} 7 günlük nokta prevalans abstinans, beyan (İTT)`, '0/1']; LABELS[t.k + '_ppa7_co'] = [`${t.ad} 7 günlük PPA, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_surekli'] = [`${t.ad} sürekli abstinans, Russell standardı (≤5 sigara), beyan (İTT)`, '0/1']; LABELS[t.k + '_surekli_co'] = [`${t.ad} sürekli abstinans, CO doğrulamalı (İTT)`, '0/1']; LABELS[t.k + '_co'] = [`${t.ad} soluk CO`, 'ppm']; });
-  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); Object.assign(LABELS, A.uygLabels()); Object.assign(LABELS, { iletisim_sayisi: ['İletişim kaydı sayısı (ALO 171 hariç)', 'sayı'], mesaj_sayisi: ['Gönderilen mesaj (SMS / WhatsApp / e-posta)', 'sayı'], arama_sayisi: ['Poliklinik telefon araması', 'sayı'], alo171_7g: ['ALO 171 beyanı, 7. gün (öz bildirim)', 'İçmiyor / Kayma / Azalttı / İçiyor / Ulaşılamadı'], alo171_1a: ['ALO 171 beyanı, 1. ay', 'aynı'], alo171_3a: ['ALO 171 beyanı, 3. ay', 'aynı'], alo171_6a: ['ALO 171 beyanı, 6. ay', 'aynı'], alo171_12a: ['ALO 171 beyanı, 12. ay', 'aynı'], icmeme_gun_kesintisiz: ['Güncel kesintisiz içmeme süresi', 'gün'], icilmeyen_sigara: ['İçilmeyen sigara (kesintisiz içmeme × günlük adet)', 'adet'], tasarruf_tl: ['Tasarruf (Ayarlar’daki paket fiyatıyla)', 'TL'] }); KB.LABF.forEach(x => LABELS['lab_' + x.k] = ['Başlangıç: ' + x.ad, x.sel ? x.sel.join(' / ') : x.u]); Object.assign(LABELS, { lab_tarih: ['Başlangıç laboratuvar tarihi', 'tarih'], lab_egfr_hesap: ['eGFR (elle girilen ya da CKD-EPI 2021)', 'mL/dk/1,73 m²'], lab_kdigo_g: ['KDIGO GFR evresi', 'G1–G5'], lab_kdigo_a: ['KDIGO albüminüri evresi (ACR)', 'A1–A3'], lab_nlr: ['Nötrofil/lenfosit oranı', 'oran'], lab_plr: ['Trombosit/lenfosit oranı', 'oran'], lab_sii: ['Sistemik immün-inflamasyon indeksi', 'trombosit×nötrofil/lenfosit, ×10⁹/L'], lab_mlr: ['Monosit/lenfosit oranı', 'oran'], lab_ldl_hesap: ['LDL (Friedewald; ölçülmemişse)', 'mg/dL'], lab_nonhdl: ['non-HDL kolesterol', 'mg/dL'], lab_tg_hdl: ['TG/HDL oranı', 'oran'], lab_ca_duz: ['Albüminle düzeltilmiş kalsiyum', 'mg/dL'], kronik_en_uzun_yil: ['En uzun süreli kronik hastalığın süresi', 'yıl'], lab12_nlr: ['12. ay NLR', 'oran'], lab12_egfr: ['12. ay eGFR', 'mL/dk/1,73 m²'] }); ['hb', 'wbc', 'neu', 'lym', 'plt', 'hdl', 'ldl', 'tg', 'glu', 'hba1c', 'kreatinin', 'crp', 'cohb'].forEach(k => { const x = KB.LABF.find(f => f.k === k); LABELS['lab12_' + k] = ['12. ay: ' + x.ad, x.u]; }); [...Object.keys(KB.COND).filter(k => !KB.CHRONIC_NOT.includes(k)).map(k => [k, KB.COND[k].ad]), ...KB.COMORB_EXTRA.map(c => ['e_' + c.k, c.ad])].forEach(([k, ad]) => LABELS['yil_' + k] = [ad + ' — süre', 'yıl']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.k === 'diger' ? 'Diğer ek hastalık (listede olmayan)' : c.ad, '0/1']); LABELS.h_diger_metin = ['Diğer ek hastalıkların adı', 'serbest metin']; KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
+  Object.entries(KB.COND).forEach(([k, c]) => LABELS['k_' + k] = [c.ad, '0/1']); Object.assign(LABELS, A.uygLabels()); Object.assign(LABELS, { merkez: ['Merkez', 'TOBB ETÜ / RTEÜ'], donem: ['Çalışma dönemi (RTEÜ: Dönem 1 olağan bakım / Dönem 2 uygulama)', 'metin'] }); Object.assign(LABELS, { iletisim_sayisi: ['İletişim kaydı sayısı (ALO 171 hariç)', 'sayı'], mesaj_sayisi: ['Gönderilen mesaj (SMS / WhatsApp / e-posta)', 'sayı'], arama_sayisi: ['Poliklinik telefon araması', 'sayı'], alo171_7g: ['ALO 171 beyanı, 7. gün (öz bildirim)', 'İçmiyor / Kayma / Azalttı / İçiyor / Ulaşılamadı'], alo171_1a: ['ALO 171 beyanı, 1. ay', 'aynı'], alo171_3a: ['ALO 171 beyanı, 3. ay', 'aynı'], alo171_6a: ['ALO 171 beyanı, 6. ay', 'aynı'], alo171_12a: ['ALO 171 beyanı, 12. ay', 'aynı'], icmeme_gun_kesintisiz: ['Güncel kesintisiz içmeme süresi', 'gün'], icilmeyen_sigara: ['İçilmeyen sigara (kesintisiz içmeme × günlük adet)', 'adet'], tasarruf_tl: ['Tasarruf (Ayarlar’daki paket fiyatıyla)', 'TL'] }); KB.LABF.forEach(x => LABELS['lab_' + x.k] = ['Başlangıç: ' + x.ad, x.sel ? x.sel.join(' / ') : x.u]); Object.assign(LABELS, { lab_tarih: ['Başlangıç laboratuvar tarihi', 'tarih'], lab_egfr_hesap: ['eGFR (elle girilen ya da CKD-EPI 2021)', 'mL/dk/1,73 m²'], lab_kdigo_g: ['KDIGO GFR evresi', 'G1–G5'], lab_kdigo_a: ['KDIGO albüminüri evresi (ACR)', 'A1–A3'], lab_nlr: ['Nötrofil/lenfosit oranı', 'oran'], lab_plr: ['Trombosit/lenfosit oranı', 'oran'], lab_sii: ['Sistemik immün-inflamasyon indeksi', 'trombosit×nötrofil/lenfosit, ×10⁹/L'], lab_mlr: ['Monosit/lenfosit oranı', 'oran'], lab_ldl_hesap: ['LDL (Friedewald; ölçülmemişse)', 'mg/dL'], lab_nonhdl: ['non-HDL kolesterol', 'mg/dL'], lab_tg_hdl: ['TG/HDL oranı', 'oran'], lab_ca_duz: ['Albüminle düzeltilmiş kalsiyum', 'mg/dL'], kronik_en_uzun_yil: ['En uzun süreli kronik hastalığın süresi', 'yıl'], lab12_nlr: ['12. ay NLR', 'oran'], lab12_egfr: ['12. ay eGFR', 'mL/dk/1,73 m²'] }); ['hb', 'wbc', 'neu', 'lym', 'plt', 'hdl', 'ldl', 'tg', 'glu', 'hba1c', 'kreatinin', 'crp', 'cohb'].forEach(k => { const x = KB.LABF.find(f => f.k === k); LABELS['lab12_' + k] = ['12. ay: ' + x.ad, x.u]; }); [...Object.keys(KB.COND).filter(k => !KB.CHRONIC_NOT.includes(k)).map(k => [k, KB.COND[k].ad]), ...KB.COMORB_EXTRA.map(c => ['e_' + c.k, c.ad])].forEach(([k, ad]) => LABELS['yil_' + k] = [ad + ' — süre', 'yıl']); KB.COMORB_EXTRA.forEach(c => LABELS['h_' + c.k] = [c.k === 'diger' ? 'Diğer ek hastalık (listede olmayan)' : c.ad, '0/1']); LABELS.h_diger_metin = ['Diğer ek hastalıkların adı', 'serbest metin']; KB.SIDE.forEach(s => LABELS['ye_' + s] = ['Yan etki: ' + s + ' (herhangi bir izlemde)', '0/1']);
   Object.entries(KB.PRODUCTS).forEach(([k, P]) => LABELS['kutu_' + k] = ['Verilen kutu: ' + P.ad, 'sayı']);
 
   // ------------------------------------------------------------ filtre
@@ -4331,7 +4392,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     return { head: ['Yan etki', ...groups.map((g, i) => `${g} (n=${G[i].length})`)], rows };
   }
   function methodsText(P, an) {
-    const s = A.settings, n = P.length;
+    const s = A.cs(), n = P.length;
     return `Yöntem (taslak)\n\n${s.kurum1} ${s.kurum2} ${s.kurum3}'nde ${trDate(P.map(p => p.basvuru).filter(Boolean).sort()[0])}–${trDate(P.map(p => p.basvuru).filter(Boolean).sort().slice(-1)[0])} tarihleri arasında başvuran ${n} hastanın verileri prospektif olarak yapılandırılmış elektronik formla kaydedildi. Değerlendirmede tütün kullanım öyküsü, paket-yıl, önceki bırakma girişimleri, bırakma isteği ve değişim evresi (Prochaska–DiClemente), Fagerström Nikotin Bağımlılık Testi (FTND; Heatherton ve ark. 1991, Türkçe güvenilirlik Uysal ve ark. 2004), Heaviness of Smoking Index, eşlik eden kronik hastalıklar ve süreleri, kullanılan ilaçlar, soluk karbonmonoksit (CO) ölçümü ve başlangıç laboratuvar tetkikleri (tam kan sayımı, açlık kan şekeri ve gerektiğinde HbA1c, lipid profili, üre, kreatinin, eGFR [CKD-EPI 2021], ürik asit, elektrolitler, ALT, AST, ALP, GGT, total protein, albümin, LDH ve proteinüri) yer aldı. Tam kan sayımından nötrofil/lenfosit oranı (NLR), trombosit/lenfosit oranı (PLR) ve sistemik immün-inflamasyon indeksi (SII = trombosit × nötrofil / lenfosit) hesaplandı; LDL ölçülmediğinde Friedewald formülü (TG <400 mg/dL) kullanıldı. Laboratuvar tetkikleri kontrol ziyaretlerinde (1., 3., 6. ve 12. ay) tekrarlanabildi. Her izlemde sigara durumu yapılandırılmış bir sorguyla (şu anki içme durumu, bırakma tarihinden beri içme, son 7 günde içmeme, günlük sigara sayısı, yeniden başlama ve yeniden bırakma tarihleri, soluk CO) kaydedildi ve her katılımcı için içme, bırakma ve yeniden başlama dönemlerini gösteren bir zaman çizelgesi oluşturuldu; kontrol gruplarında da aynı sorgu her görüşmede uygulandı.${(A.controls || []).some(c => F.ornek || !c.ornek) ? ' Çalışma grupları: (1) SBP sonrası sigarayı bırakan hastalar, (2) içmeye devam edenler — SBP\'de bırakamayan hastalar (2a) ve bırakma girişimi olmayan içici kontroller (2b), (3) en az 1 yıldır içmeyen eski içiciler ve (4) hiç içmemiş (ömür boyu <100 sigara) bireyler. Kontrol grupları kronik hastalığı, düzenli ilaç kullanımı ve son 4 haftada akut enfeksiyonu olmayan erişkinlerden oluşturuldu; içmeyen gruplarda soluk CO ≤6 ppm ile doğrulandı. Grup 1\'in başlangıç ve 12. ay değerleri eşleştirilmiş Wilcoxon testiyle karşılaştırıldı.' : ''} Karar destek önerisi, hekim planı ve gerçekte uygulanan tedavi ayrı ayrı kaydedildi; aralarındaki farkın ve tedavi sürecindeki değişikliklerin nedenleri yapılandırılmış olarak (hekim, hasta, erişim/sistem ve tedavi sırasında ortaya çıkan nedenler) belgelendi ve tedavi grupları uygulanan tedaviye göre oluşturuldu. Farmakoterapi seçimi, T.C. Sağlık Bakanlığı Tütün Ürünleri ve Nikotin Bağımlılığı Tedavisi El Kitabı (2026) ve ürün kısa ürün bilgilerine dayalı kural tabanlı bir karar destek aracı ile önerildi; nihai karar hekim tarafından verildi ve öneri ile uyum kaydedildi.\n\nİzlemler bırakma gününden sonra 1., 2. ve 4. hafta ile 3., 6. ve 12. ayda yüz yüze ya da telefonla yapıldı. Birincil sonlanım Russell standardına (West ve ark. 2005) uygun olarak bırakma gününden itibaren toplam ≤5 sigara ile tanımlanan sürekli abstinanstı; ikincil sonlanım 7 günlük nokta prevalans abstinansıydı (PPA). Biyokimyasal doğrulamada soluk CO ≤${s.coCut} ppm eşiği kullanıldı (Benowitz ve ark. 2020). Analizler tedavi niyetine göre (İTT) yapıldı; izlem penceresinde ulaşılamayan hasta sigara içiyor kabul edildi. Zaman pencereleri: 1. ay 21–42, 3. ay 70–121, 6. ay 150–230, 12. ay 330–425. gün. Oranlar Wilson yöntemiyle %95 güven aralığıyla verildi. Gruplar arası karşılaştırmada kategorik değişkenler için Fisher kesin testi ya da Pearson ki-kare, sürekli değişkenler için Kruskal–Wallis testi kullanıldı. Nükse kadar geçen süre Kaplan–Meier yöntemiyle hesaplandı (nüks: >5 sigara ya da nüks kaydı; son izlemde sansürlendi) ve gruplar log-rank testiyle karşılaştırıldı. p<0,05 anlamlı kabul edildi. Çalışma Helsinki Bildirgesi'ne uygun yürütüldü; ${P.filter(p => p.arastirmaOnam === 'Alındı').length}/${n} hastadan araştırma onamı alındı. Etik kurul onayı: [karar no]. Veriler KVKK'ya uygun olarak takma ad (çalışma kodu) ile analiz edildi.`;
   }
 
@@ -4385,12 +4446,12 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   });
 
   function exportExcel(P) {
-    const an = analytics(P), s = A.settings;
+    const an = analytics(P), s = A.cs();
     const title = (t, sub) => [[t], [sub || `${s.kurum1} · ${s.kurum2} · ${s.kurum3} · oluşturma ${new Date().toLocaleString('tr-TR')}`]];
     const sheets = [];
     // 1. Hastalar (kimlikli)
     const ph = ['Çalışma kodu', 'Dosya no', 'T.C.', 'Ad', 'Soyad', 'Doğum', 'Yaş', 'Cinsiyet', 'Telefon', 'Başvuru', 'Adet/gün', 'Paket-yıl', 'FTND', 'Evre', 'Tedavi', 'Bırakma tarihi', 'Durum', 'Araştırma onamı', 'HSYS işleme alındı'];
-    sheets.push({ name: 'Hastalar (kimlikli)', title: true, filter: true, rows: [...title('Hasta listesi — kimlik bilgisi içerir (KVKK: kurum dışına çıkarmayın)'), ph, ...P.map(p => { const Sm = summary(p); return [p.kod, p.dosyaNo, p.tc, p.ad, p.soyad, p.dogum, Sm.yas, p.cinsiyet, p.tel, p.basvuru, num((p.ilk || {}).adet), Sm.pky != null ? +Sm.pky.toFixed(1) : '', Sm.ft, Sm.st ? Sm.st.ad : '', Sm.rejim || '', p.plan && p.plan.birakmaTarihi, Sm.durum, p.arastirmaOnam, (p.hsys || {}).islemeAlindi]; })] });
+    sheets.push({ name: 'Hastalar (kimlikli)', title: true, filter: true, rows: [...title('Hasta listesi — kimlik bilgisi içerir (KVKK: kurum dışına çıkarmayın); yalnız bu merkezin hastaları'), ph, ...P.filter(p => !A.foreign(p)).map(p => { const Sm = summary(p); return [p.kod, p.dosyaNo, p.tc, p.ad, p.soyad, p.dogum, Sm.yas, p.cinsiyet, p.tel, p.basvuru, num((p.ilk || {}).adet), Sm.pky != null ? +Sm.pky.toFixed(1) : '', Sm.ft, Sm.st ? Sm.st.ad : '', Sm.rejim || '', p.plan && p.plan.birakmaTarihi, Sm.durum, p.arastirmaOnam, (p.hsys || {}).islemeAlindi]; })] });
     // 2. Araştırma veri seti
     const rs = P.map(p => rowOf(p, an)); const keys = Object.keys(rs[0] || rowOf({ ilk: {}, plan: {}, id: 'x' }, an));
     sheets.push({ name: 'Araştırma veri seti', header: 0, filter: true, rows: [keys, ...rs.map(r => keys.map(k => r[k] == null ? '' : r[k]))] });
@@ -4472,10 +4533,11 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const s = A.settings; const f = A.form(s);
     if (A.cloud && !A.isAdmin()) { main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ortak kayıt</p></div></div>${CLOUD.accountHTML()}<div class="card"><p class="muted">Kurum ayarları, kullanıcılar, yedek ve toplu işlemler yalnızca yönetici tarafından yönetilir.</p></div>`); CLOUD.bindAccount(); return; }
     main(`<div class="page-h"><div><h1>Ayarlar</h1><p class="muted">Sürüm ${esc(window.APP_VERSION)} · ${A.cloud ? 'ortak kayıt (uçtan uca şifreli) + bu cihazda çevrimdışı kopya' : 'veriler yalnız bu cihazda (IndexedDB)'}</p></div></div>${A.cloud ? CLOUD.accountHTML() : ''}
-      <div class="card" id="sf"><div class="card-h"><h2>Kurum ve hekim</h2></div><div class="grid">
+      <div class="card" id="sf"><div class="card-h"><h2>Varsayılan kurum bilgileri</h2><span class="muted sm">Merkez profilinde boş bırakılan alanlar için</span></div><div class="grid">
         ${f.text('kurum1', 'Kurum (1. satır)', { w: 4 })}${f.text('kurum2', 'Anabilim dalı (2. satır)', { w: 4 })}${f.text('kurum3', 'Birim (3. satır)', { w: 4 })}
         ${f.text('hekim', 'Sorumlu hekim', { w: 6 })}${f.text('altBilgi', 'PDF alt bilgi (adres, telefon)', { w: 6 })}
         <div class="fld w6"><label class="lbl">Kurum logosu (PDF ve başlık)</label><div class="logo-pick"><img src="${s.logo || 'app-icon.svg'}" alt="" id="lg"><label class="btn ghost sm"><input type="file" accept="image/*" id="lf" hidden><i data-i="upload"></i> Yükle</label>${s.logo ? '<button class="btn ghost sm" id="lr">Varsayılan</button>' : ''}</div></div></div></div>
+      ${A.merkezCardHTML()}
       <div class="card" id="cf"><div class="card-h"><h2>Klinik ve araştırma</h2></div><div class="grid">
         ${f.text('coCut', 'CO doğrulama eşiği', { w: 3, type: 'number', unit: 'ppm', hint: 'SRNT 2020: 5–6 ppm; Türkiye\'de sık 6–10 ppm' })}
         ${f.seg('ftndOlcek', 'FTND düzey gösterimi', [['3', 'El Kitabı (3 düzey)'], ['5', 'SBP formu (5 düzey)']], { w: 5 })}
@@ -4495,7 +4557,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
         <button class="btn ghost" id="demo"><i data-i="spark"></i> Örnek veri yükle</button><button class="btn ghost" id="demox">Örnek verileri sil</button><button class="btn danger ghost" id="wipe"><i data-i="trash"></i> Tüm verileri sil</button></div>
         <p class="small-note">Yedek dosyası şifrelenmemiştir ve kimlik bilgisi içerir; kurumun güvenli depolama alanında saklayın (KVKK). Tarayıcı verilerinin silinmesi kayıtları da siler. Cihazlar arası aktarım yedek dosyasıyla yapılır.</p></div>`);
     const save = A.debounce(async () => { s.coCut = num(s.coCut) || 6; s.ftndOlcek = +s.ftndOlcek || 5; await A.saveSettings(); header(); });
-    A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.leave = () => save.flush();
+    A.bind($('#sf'), s, save); A.bind($('#cf'), s, save); A.bindMerkez(async re => { save(); if (re) { await save.flush(); A.router(); } }); A.leave = () => save.flush();
     $$('[data-mv]').forEach(b => b.onclick = () => { const k = b.getAttribute('data-mv'); s.mevcut[k] = s.mevcut[k] === false; b.classList.toggle('on', s.mevcut[k] !== false); save(); });
     $('#sbpk').onchange = e => { s.sbpKural = e.target.checked; save(); };
     $('#lf').onchange = e => { const fl = e.target.files[0]; if (!fl) return; const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const k = Math.min(1, 400 / Math.max(img.width, img.height)); c.width = img.width * k; c.height = img.height * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); s.logo = c.toDataURL('image/png'); save.flush(); A.router(); }; img.src = r.result; }; r.readAsDataURL(fl); };
@@ -4555,7 +4617,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   // ------------------------------------------------------------ örnek veri (gösterim ve test)
   async function demo() {
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const pick = a => a[Math.floor(rnd() * a.length)];
-    const AD_K = ['Ayşe', 'Fatma', 'Elif', 'Zeynep', 'Hatice', 'Emine', 'Selin', 'Merve', 'Gül', 'Sevgi'], AD_E = ['Mehmet', 'Ahmet', 'Mustafa', 'Ali', 'Hasan', 'Hüseyin', 'İbrahim', 'Murat', 'Emre', 'Burak'], SOY = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Koç', 'Kurt'];
+    const AD_K = ['A.', 'B.', 'C.', 'D.', 'E.', 'F.', 'G.', 'H.', 'İ.', 'K.', 'L.', 'M.', 'N.', 'O.', 'S.', 'Ş.', 'T.', 'Y.', 'Z.'], AD_E = AD_K, SOY = AD_K; // KVKK: örnek verilerde yalnız uydurma baş harfler
     const now = new Date();
     for (let n = 0; n < 48; n++) {
       const kad = rnd() < 0.38, yas = 24 + Math.floor(rnd() * 50), bas = new Date(now.getTime() - Math.floor(rnd() * 470) * 864e5).toISOString().slice(0, 10);
@@ -4564,7 +4626,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
       const kos = []; if (rnd() < .18) kos.push('htKontrollu'); if (rnd() < .12) kos.push('dmT2'); if (rnd() < .1) kos.push('stabilKVH'); if (rnd() < .14) kos.push('depresyon'); if (rnd() < .05) kos.push('epilepsi');
       const ek = []; if (rnd() < .22) ek.push('koah'); if (rnd() < .1) ek.push('astim'); if (rnd() < .15) ek.push('dislipidemi');
       const tutum = rnd() < .75 ? 'İstiyor' : rnd() < .6 ? 'Kararsız' : 'İstemiyor';
-      const p = { id: DB.uid('p'), ornek: true, ad: kad ? pick(AD_K) : pick(AD_E), soyad: pick(SOY), cinsiyet: kad ? 'Kadın' : 'Erkek', dogum: `${now.getFullYear() - yas}-0${1 + Math.floor(rnd() * 9)}-1${Math.floor(rnd() * 9)}`, basvuru: bas, tel: '05' + String(300000000 + Math.floor(rnd() * 99999999)), egitim: pick(['İlkokul', 'Lise', 'Üniversite', 'Ortaokul']), meslek: pick(['Memur', 'Esnaf', 'Öğretmen', 'Emekli', 'Mühendis', 'Ev hanımı', 'İşçi']), arastirmaOnam: rnd() < .9 ? 'Alındı' : 'Alınmadı', izlemDurum: 'Aktif', createdAt: new Date().toISOString(),
+      const p = { id: DB.uid('p'), ornek: true, ad: kad ? pick(AD_K) : pick(AD_E), soyad: pick(SOY), cinsiyet: kad ? 'Kadın' : 'Erkek', dogum: `${now.getFullYear() - yas}-0${1 + Math.floor(rnd() * 9)}-1${Math.floor(rnd() * 9)}`, basvuru: bas, tel: '0500 000 00 ' + String(10 + Math.floor(rnd() * 89)), egitim: pick(['İlkokul', 'Lise', 'Üniversite', 'Ortaokul']), meslek: pick(['Memur', 'Esnaf', 'Öğretmen', 'Emekli', 'Mühendis', 'Ev hanımı', 'İşçi']), arastirmaOnam: rnd() < .9 ? 'Alındı' : 'Alınmadı', izlemDurum: 'Aktif', createdAt: new Date().toISOString(),
         ilk: { tarih: bas, yonlendiren: pick(['Kendisi', 'Hekim yönlendirmesi', 'ALO 171']), durum: 'Her gün kullanıyor', urunler: rnd() < .15 ? ['Sigara', 'Nargile'] : ['Sigara'], adet: String(adet), yil: String(yil), baslamaYasi: String(14 + Math.floor(rnd() * 8)), geceIcme: rnd() < .2 ? 'Evet' : 'Hayır', evdeIcen: rnd() < .4 ? 'Var' : 'Yok',
           f1: f, f2: rnd() < .5 ? 'Evet' : 'Hayır', f3: f === '≤5 dk' || rnd() < .4 ? 'Sabah ilk sigara' : 'Diğerleri', f4: KB.adetToF4(adet), f5: rnd() < .5 ? 'Evet' : 'Hayır', f6: rnd() < .25 ? 'Evet' : 'Hayır',
           girisim: rnd() < .65 ? 'Var' : 'Yok', girisimSayisi: String(1 + Math.floor(rnd() * 4)), tutum, zaman: tutum === 'İstiyor' ? 'Önümüzdeki 30 gün içinde' : '1–6 ay içinde', istek: String(5 + Math.floor(rnd() * 6)), onem: String(6 + Math.floor(rnd() * 5)), guven: String(3 + Math.floor(rnd() * 7)),
@@ -4611,7 +4673,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: it, hash: 'SHA-256' }, key, 256);
     return { salt: b64(salt), hash: b64(new Uint8Array(bits)), it }; };
   A.user = null;
-  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid } : null; try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
+  A.login = u => { A.user = u ? { u: u.u, ad: u.ad, rol: u.rol || 'yonetici', uid: u.uid } : null; if (A.user && A.myCenter) { A.setDeviceCenter(A.myCenter()); try { header(); } catch (e) { } } try { u ? sessionStorage.setItem('sbp-user', JSON.stringify(Object.assign({}, A.user, { ts: Date.now() }))) : sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); resetIdle(); if (window.CLOUD) CLOUD.chip(); };
   A.isAdmin = () => !A.cloud || !!(A.user && A.user.rol === 'yonetici');
   A.logout = () => { A.leave && A.leave(); const last = A.user && A.user.u; A.user = null; try { sessionStorage.removeItem('sbp-user'); } catch (e) { } userChip(); if (A.cloud) CLOUD.stop(); lock(last); };
   function userChip() { const b = $('#userBtn'); if (!b) return; b.hidden = !A.user; if (A.user) { $('#userT').textContent = A.user.u; b.title = `${A.user.ad || A.user.u}${A.cloud ? ' · ' + (A.user.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı') : ''} — oturumu kapat`; } }
@@ -4640,7 +4702,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
     A.leave && A.leave();
     const l = document.createElement('div'); l.id = 'lock';
     const pinMode = !needLogin();
-    l.innerHTML = `<form class="lock-box login" autocomplete="on" onsubmit="return false"><img src="${A.settings.logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
+    l.innerHTML = `<form class="lock-box login" autocomplete="on" onsubmit="return false"><img src="${A.cs().logo || 'app-icon.svg'}" alt=""><div class="lg-t"><b>${esc(A.settings.kurum1)}</b><span>${esc(A.settings.kurum2)}</span><em>${esc(A.settings.kurum3)}</em></div>
       <h2>${pinMode ? 'Uygulama kilitli' : 'Oturum aç'}</h2>
       ${pinMode ? `<input type="password" inputmode="numeric" maxlength="8" id="lp" placeholder="PIN" autocomplete="off">` : `<label class="lbl">Kullanıcı adı</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(prefill || '')}"><label class="lbl">Şifre</label><div class="pwwrap"><input type="password" id="lp" autocomplete="current-password"><button type="button" class="pweye" id="pweye" title="Şifreyi göster">${A.svgIcon('eye')}</button></div>`}
       <button class="btn primary block" id="lb" type="submit">${pinMode ? 'Aç' : 'Giriş'}</button>${pinMode ? '' : '<button type="button" class="lg-link" id="lforgot">Şifremi unuttum</button>'}<p class="lg-err" id="lerr"></p><p class="muted sm lg-n">Veriler yalnızca bu cihazda saklanır.</p></form>`;
@@ -4684,7 +4746,7 @@ window.ICONS={"flask": {"s": 1, "b": "<path d=\"M10 2v7.527a2 2 0 0 1-.211.896L4
   A.setTheme = t => { document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('sbp-theme', t); } catch (e) { } const b = $('#themeBtn'); if (b) { b.innerHTML = `${A.svgIcon(THEMES[t][0])}<b>${THEMES[t][1]}</b>`; } };
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   if (mq) { const f = () => document.documentElement.classList.toggle('sys-dark', mq.matches); f(); (mq.addEventListener ? mq.addEventListener('change', f) : mq.addListener(f)); }
-  function header() { const s = A.settings; $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; }
+  function header() { const s = A.cs(); $('#brandLogo').src = s.logo || 'app-icon.svg'; $('#k1t').textContent = s.kurum1; $('#k2t').textContent = s.kurum2; $('#k3t').textContent = s.kurum3; }
 
   async function boot() {
     await A.loadAll(); await loadRemoteUsers(); await CLOUD.loadConfig(); header(); A.setTheme(A.theme());
@@ -4757,10 +4819,10 @@ window.HDATA = {
   }
   function ensure(doc, y, need) { if (y + need > H(doc) - BOT) { doc.addPage(); markPage(doc); return TOP; } return y; }
   function decorate(doc) {
-    const st = A.settings, n = doc.internal.getNumberOfPages();
+    const st = A.cs(A._pdfC || undefined), n = doc.internal.getNumberOfPages();
     for (let i = 1; i <= n; i++) {
       doc.setPage(i); const m = doc._meta[i] || {}, w = W(doc), h = H(doc);
-      const logo = st.logo || window.DEFAULT_LOGO_PNG; try { if (logo) doc.addImage(logo, 'PNG', M, 7, 19, 19, 'lg1', 'FAST'); } catch (e) { }
+      const logo = st.logoPdf; try { if (logo) doc.addImage(logo, 'PNG', M, 7, 19, 19, 'lg1', 'FAST'); } catch (e) { }
       doc.setTextColor(...NAVY); doc.setFont('OS', 'bold'); doc.setFontSize(11.5); doc.text(st.kurum1 || '', w / 2, 11.5, { align: 'center' });
       doc.setFontSize(10); doc.text(st.kurum2 || '', w / 2, 16.5, { align: 'center' });
       doc.setFont('OS', 'normal'); doc.setTextColor(...TEAL); doc.setFontSize(9.5); doc.text(st.kurum3 || '', w / 2, 21.3, { align: 'center' });
@@ -4786,7 +4848,7 @@ window.HDATA = {
   function para(doc, y, t, o = {}) { doc.setFont('OS', o.bold ? 'bold' : 'normal'); doc.setFontSize(o.size || 8.8); doc.setTextColor(...(o.color || INK)); const lines = doc.splitTextToSize(t, W(doc) - 2 * M - (o.indent || 0)); for (const l of lines) { y = ensure(doc, y, 5); doc.text(l, M + (o.indent || 0), y + 3.4); y += (o.size || 8.8) * 0.47; } return y + 1.5; }
   function bullets(doc, y, arr, o = {}) { arr.forEach(t => { y = ensure(doc, y, 6); doc.setFillColor(...(o.color || TEAL)); doc.circle(M + 1.6, y + 2.2, 0.7, 'F'); y = para(doc, y, t, { indent: 4, size: o.size }) - 1; }); return y + 1.5; }
   function alertBox(doc, y, t, kind) { doc.setFontSize(8.6); const lines = doc.splitTextToSize(t, W(doc) - 2 * M - 8); const h = lines.length * 4 + 4; y = ensure(doc, y, h + 2); doc.setFillColor(...LVF[kind === 'bad' ? 'bad' : 'warn']); doc.setDrawColor(...(kind === 'bad' ? BAD : WARN)); doc.roundedRect(M, y, W(doc) - 2 * M, h, 1.5, 1.5, 'FD'); doc.setFont('OS', 'normal'); doc.setTextColor(...(kind === 'bad' ? BAD : WARN)); doc.text(lines, M + 4, y + 4.6); return y + h + 2.5; }
-  function sign(doc, y, who, tight) { if (tight) { y = ensure(doc, y, 17) - 9; } else y = ensure(doc, y + 6, 24); const w = W(doc); doc.setDrawColor(...LINE); doc.line(w - M - 70, y + 14, w - M, y + 14); doc.setFont('OS', 'bold'); doc.setFontSize(9); doc.setTextColor(...NAVY); doc.text(who || A.settings.hekim, w - M - 35, y + 18.5, { align: 'center' }); doc.setFont('OS', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED); doc.text('İmza / kaşe', w - M - 35, y + 22.5, { align: 'center' }); return y + (tight ? 25 : 26); }
+  function sign(doc, y, who, tight) { if (tight) { y = ensure(doc, y, 17) - 9; } else y = ensure(doc, y + 6, 24); const w = W(doc); doc.setDrawColor(...LINE); doc.line(w - M - 70, y + 14, w - M, y + 14); doc.setFont('OS', 'bold'); doc.setFontSize(9); doc.setTextColor(...NAVY); doc.text(who || A.cs(A._pdfC || undefined).hekim, w - M - 35, y + 18.5, { align: 'center' }); doc.setFont('OS', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...MUTED); doc.text('İmza / kaşe', w - M - 35, y + 22.5, { align: 'center' }); return y + (tight ? 25 : 26); }
   const lvCell = lv => { const L = KB.LV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], fontStyle: 'bold' } }; };
   const ixCell = lv => { const L = KB.IXLV[lv]; return { content: L.l, styles: { textColor: LVC[L.c], fillColor: LVF[L.c], halign: 'center' } }; };
   const pid = p => `Kayıt no: ${p.kod || '—'}${p.dosyaNo ? ' · Dosya ' + p.dosyaNo : ''}`;
@@ -5048,7 +5110,7 @@ window.HDATA = {
     // ALO 171 bandı + imza
     y = ensure(doc, y + 2, 26); const bw = w - 2 * M - 74; grad(doc, M, y, bw, 20, HX.navy, [20, 70, 100]); ms(doc, 17, 1); doc.setTextColor(255, 255, 255); doc.text('ALO 171', M + 6, y + 12.5);
     os(doc, 8, 1); doc.text('Sigara Bırakma Danışma Hattı', M + 40, y + 7.5); os(doc, 7.4); doc.setTextColor(200, 225, 235); doc.text(lines(doc, '7 gün 24 saat ücretsiz. Bırakma gününüzden sonra sizi de arayacaktır.' + (A.settings.altBilgi ? ' ' + A.settings.altBilgi : ''), bw - 44).slice(0, 2), M + 40, y + 11.5);
-    const sx = w - M - 66; doc.setDrawColor(...HX.line); doc.setLineWidth(0.3); doc.line(sx, y + 13, w - M, y + 13); os(doc, 9, 1); doc.setTextColor(...HX.navy); doc.text(pl.hekim || A.settings.hekim || '', sx + 33, y + 17, { align: 'center' }); os(doc, 7.4); doc.setTextColor(...HX.mut); doc.text('İmza / kaşe', sx + 33, y + 20.5, { align: 'center' });
+    const sx = w - M - 66; doc.setDrawColor(...HX.line); doc.setLineWidth(0.3); doc.line(sx, y + 13, w - M, y + 13); os(doc, 9, 1); doc.setTextColor(...HX.navy); doc.text(pl.hekim || A.cs(A._pdfC || undefined).hekim || '', sx + 33, y + 17, { align: 'center' }); os(doc, 7.4); doc.setTextColor(...HX.mut); doc.text('İmza / kaşe', sx + 33, y + 20.5, { align: 'center' });
     if (opt.blob) { decorate(doc); return { blob: doc.output('blob'), name: A.fileName(`SBP_hasta_bilgilendirme_${p.soyad || ''}`) + '.pdf' }; }
     save(doc, `SBP_hasta_bilgilendirme_${p.soyad || ''}`);
   }
@@ -5085,7 +5147,7 @@ window.HDATA = {
   }
   function analysis(o) {
     const { P, an, t1, ot, km, se, bg, methods, filt } = o;
-    const doc = begin('Sigara bırakma polikliniği analiz raporu', `${P.length} hasta`, `${A.settings.kurum3} · Analiz raporu · ${trDate(A.today())}`);
+    const doc = begin('Sigara bırakma polikliniği analiz raporu', `${P.length} hasta`, `${A.cs().kurum3} · Analiz raporu · ${trDate(A.today())}`);
     let y = heading(doc, TOP + 1, 'Sigara Bırakma Polikliniği — Analiz Raporu', [filt.bas || filt.bit ? `Başvuru ${trDate(filt.bas) || '…'} – ${trDate(filt.bit) || '…'}` : 'Tüm dönem', filt.rejim, filt.cins, filt.onam ? 'yalnız araştırma onamı olanlar' : '', filt.ornek ? '' : 'örnek veri hariç'].filter(Boolean).join(' · '));
     y = sec(doc, y, 'Akış');
     y = at(doc, { startY: y, head: [['Başvuran', 'FTND tamam', 'Bırakma tarihi belirlenen', ...an.tp.map(t => `${t.ad} uygun / izlenen`)]], body: [[String(P.length), String(P.filter(p => A.summary(p).ft != null).length), String(an.withQ.length), ...an.tp.map(t => `${t.n} / ${t.takip}`)]], styles: { font: 'OS', fontSize: 8, halign: 'center' } }) + 3.5;
@@ -5177,7 +5239,8 @@ window.HDATA = {
     return { doc, name: `Takip_tablosu_${P.urun}_${p.soyad || ''}` };
   }
 
-  A.PDF = { patientFile, decision, patientInfo, hsys, analysis, consult, treatmentChart };
+  const W1 = fn => async (p, ...r) => { A._pdfC = p && p.id ? A.recCenter(p) : null; try { return await fn(p, ...r); } finally { A._pdfC = null; } };
+  A.PDF = { patientFile: W1(patientFile), decision: W1(decision), patientInfo: W1(patientInfo), hsys: W1(hsys), analysis, consult: W1(consult), treatmentChart: W1(treatmentChart) };
 })();
 </script>
 </body></html>
